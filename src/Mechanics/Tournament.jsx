@@ -692,6 +692,11 @@ function TournamentFinalStandings({ tournament }) {
             <span className="wc-tourney-finals-standing-copy">
               <strong>{fighterName(entry.fighter)}</strong>
               <small>{entry.status}</small>
+              {entry.fighter.id !== tournament.player.id && (
+                <small className={"wc-tourney-ai-difficulty is-" + (entry.fighter.tournamentDifficulty || "Normal").toLowerCase()}>
+                  AI · {entry.fighter.tournamentDifficulty || "Normal"}
+                </small>
+              )}
             </span>
           </li>
         ))}
@@ -818,6 +823,11 @@ function TournamentPlacementList({ placements }) {
               <div className="wc-tourney-placement-name">
                 <strong>{fighter ? fighterName(fighter) : "UNKNOWN FIGHTER"}</strong>
                 <small>{rank === 4 ? "FOURTH PLACE" : "TOURNAMENT FINISH"}</small>
+                {fighter && fighter.id !== "player" && fighter.tournamentDifficulty && (
+                  <small className={"wc-tourney-ai-difficulty is-" + fighter.tournamentDifficulty.toLowerCase()}>
+                    AI · {fighter.tournamentDifficulty}
+                  </small>
+                )}
               </div>
             </article>
           );
