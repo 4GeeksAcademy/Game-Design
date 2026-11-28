@@ -46,7 +46,12 @@ function simulateCpuMatch(one, two) {
     image: fighter.image,
     rosterId: fighter.id,
   });
-  const battle = createWatchBattle(toBot(one), toBot(two), "Normal", "Normal");
+  const battle = createWatchBattle(
+    toBot(one),
+    toBot(two),
+    one.tournamentDifficulty || "Normal",
+    two.tournamentDifficulty || "Normal",
+  );
   let steps = 0;
 
   while (!battle.finished && steps < 3000) {
@@ -1406,10 +1411,15 @@ export default function Tournament() {
       return;
     }
 
+    const difficulties = ["Easy", "Normal", "Hard"];
+    const randomizedCpu = selectedCpu.map((fighter) => ({
+      ...fighter,
+      tournamentDifficulty: difficulties[Math.floor(Math.random() * difficulties.length)],
+    }));
     const finalParticipants = [
       tournament.player,
-      selectedCpu[0],
-      ...selectedCpu.slice(1).sort(() => Math.random() - 0.5),
+      randomizedCpu[0],
+      ...randomizedCpu.slice(1).sort(() => Math.random() - 0.5),
     ];
 
     setDrawParticipants(finalParticipants);
@@ -1474,7 +1484,8 @@ export default function Tournament() {
         playerId: tournament.player.id,
         opponentId: opponent.id,
         teamSize: "1v1",
-        difficulty: "Normal",
+        difficulty: opponent.tournamentDifficulty || "Normal",
+        opponentDifficulty: opponent.tournamentDifficulty || "Normal",
         teamControl: "single-player",
         localPvP: false,
         playerCount: 1,
@@ -1497,7 +1508,8 @@ export default function Tournament() {
         playerId: tournament.player.id,
         opponentId: opponent.id,
         teamSize: "1v1",
-        difficulty: "Normal",
+        difficulty: opponent.tournamentDifficulty || "Normal",
+        opponentDifficulty: opponent.tournamentDifficulty || "Normal",
         teamControl: "single-player",
         localPvP: false,
         playerCount: 1,
