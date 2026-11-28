@@ -6150,3 +6150,29 @@
   .wc-tourney-contender-row small { grid-column: 3; text-align: left; }
   .wc-tourney-draw-dialog { padding: 14px; }
 }
+
+
+/* CPU difficulty labels in tournament rankings */
+.wc-tourney-ai-difficulty {
+  display: inline-flex;
+  align-self: flex-start;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: .43rem !important;
+  font-weight: 950 !important;
+  letter-spacing: .1em !important;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.wc-tourney-ai-difficulty.is-easy {
+  color: #75d99b !important;
+}
+.wc-tourney-ai-difficulty.is-normal {
+  color: #76cfff !important;
+}
+.wc-tourney-ai-difficulty.is-hard {
+  color: #ff7181 !important;
+}
