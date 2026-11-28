@@ -208,6 +208,7 @@ function BattleMatch() {
   const navigate = useNavigate();
   const levelConfig = location.state ?? {};
   const isStoryMode = levelConfig.gameMode === "story";
+  const cpuDifficulty = levelConfig.opponentDifficulty ?? levelConfig.difficulty ?? "Easy";
 
   // Resolve both fighters directly from CharacterSelection's shared roster.
   const requestedPlayerId = location.state?.playerId;
@@ -223,11 +224,11 @@ function BattleMatch() {
       : "mina";
 
   const [character, setCharacter] = useState(() =>
-    createBattleFighter(playerId, "player", location.state?.difficulty ?? "Easy"),
+    createBattleFighter(playerId, "player", cpuDifficulty),
   );
 
   const [opponent, setOpponent] = useState(() =>
-    createBattleFighter(opponentId, "opponent", location.state?.difficulty ?? "Easy"),
+    createBattleFighter(opponentId, "opponent", cpuDifficulty),
   );
 
   const [damageDealt, setDamageDealt] = useState(0);
@@ -332,8 +333,8 @@ function BattleMatch() {
     aiControllerRef.current = null;
     aiAttackHealthBeforeRef.current = null;
     hardSavingStateRef.current = createHardSavingState();
-    setCharacter(createBattleFighter(playerId, "player", location.state?.difficulty ?? "Easy"));
-    setOpponent(createBattleFighter(opponentId, "opponent", location.state?.difficulty ?? "Easy"));
+    setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
+    setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
     setDamageDealt(0); setCombatDefense(0); setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
     setComboState(null); setComboBreakState(null); setHighestCombo(0);
@@ -465,7 +466,7 @@ function BattleMatch() {
       !comboBreakState
     ) {
       turn(character, opponent);
-      if ((location.state?.difficulty ?? "Easy") === "Hard") {
+      if ((cpuDifficulty) === "Hard") {
         recordHardPressureOutcome(hardSavingStateRef.current, character);
       }
 
@@ -569,7 +570,7 @@ function BattleMatch() {
   useEffect(() => {
     if (currentTurn !== "ai" || isPaused) return;
 
-    const difficulty = location.state?.difficulty ?? "Easy";
+    const difficulty = cpuDifficulty;
 
     if (difficulty === "Normal" || difficulty === "Hard") {
       const createController = difficulty === "Hard"
@@ -710,7 +711,7 @@ function BattleMatch() {
   useEffect(() => {
     if (!isStoryMode && !levelConfig.tournament && showResults && knockout && !rewardPaidRef.current) {
       rewardPaidRef.current = true;
-      const multiplier = ({ Easy: 1, Normal: 2, Hard: 3 })[levelConfig.difficulty ?? "Easy"] ?? 1;
+      const multiplier = ({ Easy: 1, Normal: 2, Hard: 3 })[cpuDifficulty] ?? 1;
       addCoins(Math.floor((damageDealt + combatDefense) * multiplier * Math.max(1, highestCombo)));
     }
   }, [showResults, knockout, isStoryMode, levelConfig.tournament, levelConfig.difficulty, damageDealt, combatDefense, highestCombo]);
@@ -1175,7 +1176,7 @@ const stunOptions = {
           damageDealt={damageDealt}
           combatDefense={combatDefense}
           attacksUsed={attacksUsed}
-          difficulty={levelConfig.difficulty ?? "Easy"}
+          difficulty={cpuDifficulty}
           comboMultiplier={Math.max(1, highestCombo)}
           onRematch={resetBattle}
           onTournamentComplete={levelConfig.tournament ? () => navigate("/tournament", {
@@ -1413,7 +1414,7 @@ const stunOptions = {
               currentTurn={currentTurn}
               showCombatMessage={showCombatMessage}
               openingTurnActive={roundNumber === 1}
-              difficulty={location.state?.difficulty ?? "Easy"}
+              difficulty={cpuDifficulty}
               onCombatEffect={triggerCombatEffect}
               onComboEvent={recordComboOutcome}
             />
