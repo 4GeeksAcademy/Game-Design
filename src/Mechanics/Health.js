@@ -505,6 +505,25 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
     return null;
   }
 
+  // Self-targeted healing skills (such as Creation Rebirth) resolve without an enemy target.
+  if (ATK.heal?.target === "self") {
+    const sacrificeHealth = Math.max(0, Number(ATK.sacrifice?.health) || 0);
+    if (attacker.health <= sacrificeHealth) return null;
+    attacker.mana -= attackCost ?? 0;
+    attacker.health -= sacrificeHealth;
+    const healing = applyHeal(ATK, attacker);
+    consumeAttack(ATK);
+    return {
+      attacker,
+      defender,
+      damageReceived: 0,
+      buffsApplied: healing.buffsApplied,
+      debuffsApplied: {},
+      healingReceived: healing.healed + healing.regenerationHealed,
+      action: "heal",
+    };
+  }
+
   // Calculate the health cost of a sacrifice attack.
   const sacrificeHealth = Math.max(0, Number(ATK.sacrifice?.health) || 0);
 
