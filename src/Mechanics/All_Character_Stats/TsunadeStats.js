@@ -168,6 +168,9 @@ const Tsunade = {
       turnCooldown: 3,
       state: true,
       uses: 1,
+      buff: {
+        mana: 12,
+      },
       heal: {
         amount: 52,
         target: "all",
@@ -187,14 +190,18 @@ const Tsunade = {
       uses: 1,
       turnCooldown: 5,
       state: true,
-      buff: {
-        mana: 190,
-      },
       heal: {
-        amount: 88,
+        amount: 0,
         target: "self",
       },
-      duration: 5,
+      regeneration: {
+        amount: 190,
+        duration: 3, // Total healing ticks, including the immediate activation tick.
+        onExpireDebuff: {
+          // Add stat reductions here; values are positive and are subtracted when the effect expires.
+          // Example: { defense: 20, agility: 10, manaRegen: 15 }
+        },
+      },
        attackModifiers: {
         targetAttackIds: null, // or attack id
         stats: {
