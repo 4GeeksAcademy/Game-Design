@@ -138,6 +138,8 @@ const Tsunade = {
     },
     {
       name: "Katsuyu: Immense Network Healing",
+      locked: true,
+      unlockCost: 70000,
       description:
         "Tsunade summons Katsuyu to distribute medical chakra and heal the entire allied team.",
       damage: 0,
