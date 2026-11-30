@@ -28,6 +28,10 @@ function hasMeaningfulDebuff(attack, defender) {
 }
 
 function normalDefendOrEvade(attack, attacker, defender, options = {}) {
+  // Self-targeted healing does not require a defensive response from the opponent.
+  if (attack?.heal?.target === "self") {
+    return attackCharacter(attack, attacker, defender, 0, options);
+  }
   if (!attack || !attacker || !defender) return null;
 
   const defense = getModifiedCharacterStat(defender, "defense");
