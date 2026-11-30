@@ -237,48 +237,105 @@ function applyEffects(effects, character, direction = 1) {
   return applied;
 }
 
+const SUPPORTED_BUFF_STATS = [
+  "maximumHealth", "maximumMana", "manaRegen", "health", "mana",
+  "defense", "agility", "cooldown", "maximumCooldown", "recovery",
+];
+
+function startRegenerationEffect(character, regeneration) {
+  if (!character || character.health <= 0 || !regeneration) return 0;
+
+  const amount = Math.max(0, Number(regeneration.amount) || 0);
+  const duration = Math.max(1, Math.floor(Number(regeneration.duration) || 1));
+  if (!amount) return 0;
+
+  // The first regeneration tick happens immediately on activation.
+  const previousHealth = character.health;
+  applyEffects({ health: amount }, character);
+  const healed = character.health - previousHealth;
+
+  character.activeRegenerationEffects ??= [];
+  if (duration > 1) {
+    character.activeRegenerationEffects.push({
+      id: regeneration.id || "creation-rebirth",
+      amount,
+      remainingTicks: duration - 1,
+      onExpireDebuff: { ...(regeneration.onExpireDebuff ?? {}) },
+    });
+  } else if (Object.keys(regeneration.onExpireDebuff ?? {}).length) {
+    applyEffects(regeneration.onExpireDebuff, character, -1);
+  }
+
+  return healed;
+}
+
+function tickRegenerationEffects(character) {
+  if (!character || character.health <= 0) return [];
+
+  const outcomes = [];
+  const active = Array.isArray(character.activeRegenerationEffects)
+    ? character.activeRegenerationEffects
+    : [];
+
+  character.activeRegenerationEffects = active.flatMap((effect) => {
+    if (character.health <= 0) return [];
+
+    const previousHealth = character.health;
+    applyEffects({ health: Math.max(0, Number(effect.amount) || 0) }, character);
+    const healed = character.health - previousHealth;
+    const remainingTicks = Math.max(0, Number(effect.remainingTicks) || 0) - 1;
+
+    if (remainingTicks <= 0) {
+      const debuff = effect.onExpireDebuff ?? {};
+      const debuffsApplied = Object.keys(debuff).length
+        ? applyEffects(debuff, character, -1)
+        : {};
+      outcomes.push({ id: effect.id, healed, expired: true, debuffsApplied });
+      return [];
+    }
+
+    outcomes.push({ id: effect.id, healed, expired: false, debuffsApplied: {} });
+    return [{ ...effect, remainingTicks }];
+  });
+
+  return outcomes;
+}
+
 function applyHeal(attack, recipient) {
   const heal = attack?.heal;
 
   if (!heal || !recipient || recipient.health <= 0) {
-    return {
-      healed: 0,
-      buffsApplied: {},
-    };
+    return { healed: 0, buffsApplied: {}, regenerationHealed: 0 };
   }
 
   const previousHealth = recipient.health;
-
-  // Main HP restoration
   applyEffects({ health: Math.max(0, Number(heal.amount) || 0) }, recipient);
 
-  // Additional immediate resource restoration
-  const instantEffects = {};
+  // A healing attack can also grant buffs from either its own buff property
+  // or heal.buff. Every supported character stat uses the shared effect logic.
+  const combinedBuffs = { ...(heal.buff ?? {}), ...(attack.buff ?? {}) };
+  const immediateEffects = {};
   const temporaryEffects = {};
+  const immediateStats = ["health", "mana", "cooldown"];
 
-  const instantStats = ["health", "mana", "cooldown"];
-
-  Object.entries(heal.buff ?? {}).forEach(([stat, amount]) => {
-    if (typeof amount !== "number" || amount === 0) return;
-
-    if (instantStats.includes(stat)) {
-      instantEffects[stat] = amount;
-    } else {
-      temporaryEffects[stat] = amount;
-    }
+  Object.entries(combinedBuffs).forEach(([stat, amount]) => {
+    if (!SUPPORTED_BUFF_STATS.includes(stat) || typeof amount !== "number" || amount === 0) return;
+    if (immediateStats.includes(stat)) immediateEffects[stat] = amount;
+    else temporaryEffects[stat] = amount;
   });
 
-  applyEffects(instantEffects, recipient);
-
-  // Apply stat buffs to the teammate
+  applyEffects(immediateEffects, recipient);
   const buffsApplied = applyEffects(temporaryEffects, recipient);
-
-  // Reuse the existing temporary-effect expiration system
   recordTemporaryEffects(attack, recipient, buffsApplied);
 
+  const regenerationHealed = attack.regeneration
+    ? startRegenerationEffect(recipient, attack.regeneration)
+    : 0;
+
   return {
-    healed: recipient.health - previousHealth,
+    healed: recipient.health - previousHealth - regenerationHealed,
     buffsApplied,
+    regenerationHealed,
   };
 }
 
