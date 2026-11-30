@@ -163,6 +163,11 @@ function resolveBotAttack(
     fighters,
   };
 
+  // Self-healing moves do not trigger an opponent defense response.
+  if (attack?.heal?.target === "self") {
+    return attackCharacter(attack, attacker, defender, 0, options);
+  }
+
   if (defenderDifficulty === "Hard") {
     return hardDefendOrEvade(attack, attacker, defender, options);
   }
