@@ -1050,8 +1050,8 @@ export default function TeamBattle() {
       return;
     }
 
-    // Healing everyone requires no target selection.
-    if (attack.heal.target === "all") {
+    // Self and team-wide healing require no target selection.
+    if (attack.heal.target === "all" || attack.heal.target === "self") {
       useAttack(fighterId, attackIndex);
       return;
     }
