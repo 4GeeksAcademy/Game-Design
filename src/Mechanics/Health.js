@@ -270,7 +270,12 @@ function startRegenerationEffect(character, regeneration) {
 }
 
 function tickRegenerationEffects(character) {
-  if (!character || character.health <= 0) return [];
+  if (!character) return [];
+  if (character.health <= 0) {
+    // Being knocked out cancels the effect without triggering its expiration debuff.
+    character.activeRegenerationEffects = [];
+    return [];
+  }
 
   const outcomes = [];
   const active = Array.isArray(character.activeRegenerationEffects)
