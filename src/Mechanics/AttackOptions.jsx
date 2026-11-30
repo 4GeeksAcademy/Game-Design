@@ -4,7 +4,7 @@ import { normalDefendOrEvade } from "./AI_NormalDifficulty.js";
 import { hardDefendOrEvade } from "./AI_HardDifficulty.js";
 import { getModifiedAttackStat } from "./Modifiers.js";
 import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
-import { canUseAttack } from "./Health.js";
+import { attackCharacter, canUseAttack } from "./Health.js";
 import StunTargetSelector from "./StunTargetSelector.jsx";
 import "./BattleUI.css";
 import { playGameSound } from "../audio/audioManager.js";
@@ -121,8 +121,9 @@ function AttackOptions({
       };
 
       const opponentHealthBefore = Math.max(0, Number(opponent.health) || 0);
-      const result =
-        difficulty === "Hard"
+      const result = attack.heal?.target === "self"
+        ? attackCharacter(attack, character, opponent, 0, stunOptions)
+        : difficulty === "Hard"
           ? hardDefendOrEvade(attack, character, opponent, stunOptions)
           : difficulty === "Normal"
             ? normalDefendOrEvade(attack, character, opponent, stunOptions)
@@ -223,7 +224,7 @@ function AttackOptions({
         }
       }, 640);
 
-      const healingReceived = Math.max(0, Number(result.buffsApplied?.health) || 0);
+      const healingReceived = Math.max(0, Number(result.healingReceived ?? result.buffsApplied?.health) || 0);
       if (healingReceived > 0 || selfBuffs.length) {
         window.setTimeout(() => {
           onCombatEffect?.({
