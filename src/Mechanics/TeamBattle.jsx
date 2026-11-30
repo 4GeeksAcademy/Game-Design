@@ -1086,6 +1086,10 @@ export default function TeamBattle() {
 
     const updatedPlayers = teams.player.map((fighter) => ({
       ...fighter,
+      activeRegenerationEffects: (fighter.activeRegenerationEffects ?? []).map((effect) => ({
+        ...effect,
+        onExpireDebuff: { ...(effect.onExpireDebuff ?? {}) },
+      })),
       activeModifiers: (fighter.activeModifiers ?? []).map((modifier) => ({
         ...modifier,
       })),
@@ -1249,7 +1253,7 @@ export default function TeamBattle() {
         const healEffectId = Date.now() + Math.random();
         setCombatEffects((current) => ({ ...current, [recipient.id]: {
           id: healEffectId, type: "heal",
-          damage: Math.max(0, Number(result.healed) || 0),
+          damage: Math.max(0, Number(result.healed + (result.regenerationHealed ?? 0)) || 0),
           tier: "light", message: "HEALED!", effects: [],
         }}));
         window.setTimeout(() => setCombatEffects((current) =>
