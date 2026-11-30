@@ -1,6 +1,17 @@
+import TsunadeArenaImage from "../../assets/img/Tsunade.png";
+
+import StrengthSealImage from "../../assets/img/Attack_IMAGES/Strength of a Hundred Seal.jpeg";
+import ChakraPunchImage from "../../assets/img/Attack_IMAGES/Chakra Enhanced Punch.jpeg";
+import HeavenlyFootImage from "../../assets/img/Attack_IMAGES/Heavenly Foot of Pain.jpeg";
+import UppercutImage from "../../assets/img/Attack_IMAGES/Chakra-Enhanced Uppercut.jpeg";
+import EarthbreakerImage from "../../assets/img/Attack_IMAGES/Earthbreaker Slam.jpeg";
+import MysticalPalmImage from "../../assets/img/Attack_IMAGES/Mystical Palm Technique.jpeg";
+import NetworkHealingImage from "../../assets/img/Attack_IMAGES/Immense Network Healing.jpeg";
+import CreationRebirthImage from "../../assets/img/Attack_IMAGES/Creation Rebirth.jpeg";
+
 const Tsunade = {
   name: "Tsunade",
-  image: null, // Add the Tsunade character artwork when the asset is ready.
+  image: TsunadeArenaImage,
 
   slot: 9,
 
@@ -27,6 +38,7 @@ const Tsunade = {
 
     {
       name: "Strength of a Hundred Seal",
+      image: StrengthSealImage,
       description:
         "Tsunade releases stored chakra from her forehead seal, empowering her body and reinforcing her defenses.",
       damage: 0,
@@ -55,6 +67,7 @@ const Tsunade = {
     },
     {
       name: "Chakra Enhanced Punch",
+      image: ChakraPunchImage,
       description:
         "Tsunade focuses chakra into her fist and releases it at the moment of impact, delivering a devastating close-range blow.",
       damage: 130,
@@ -64,6 +77,7 @@ const Tsunade = {
     },
     {
       name: "Heavenly Foot of Pain",
+      image: HeavenlyFootImage,
       description:
         "Tsunade channels chakra into her leg and smashes the ground with tremendous force.",
       damage: 158,
@@ -92,6 +106,7 @@ const Tsunade = {
     },
     {
       name: "Chakra-Enhanced Uppercut",
+      image: UppercutImage,
       description:
         "Tsunade concentrates chakra into a powerful upward strike, launching the opponent with her immense physical strength.",
       damage: 140,
@@ -101,6 +116,7 @@ const Tsunade = {
     },
     {
       name: "Earthbreaker Slam",
+      image: EarthbreakerImage,
       description:
         "Tsunade drives a chakra-powered punch into the ground, sending a destructive shock through the battlefield.",
       damage: 64,
@@ -124,6 +140,7 @@ const Tsunade = {
    
     {
       name: "Mystical Palm Technique",
+      image: MysticalPalmImage,
       description:
         "Tsunade uses precise medical chakra to rapidly heal one selected ally.",
       damage: 0,
@@ -138,6 +155,7 @@ const Tsunade = {
     },
     {
       name: "Katsuyu: Immense Network Healing",
+      image: NetworkHealingImage,
       description:
         "Tsunade summons Katsuyu to distribute medical chakra and heal the entire allied team.",
       damage: 0,
@@ -154,6 +172,7 @@ const Tsunade = {
     
     {
       name: "Creation Rebirth",
+      image: CreationRebirthImage,
       locked: true,
       unlockCost: 250000,
       description:
