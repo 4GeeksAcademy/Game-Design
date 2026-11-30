@@ -2,7 +2,7 @@ const Tsunade = {
   name: "Tsunade",
   image: null, // Add the Tsunade character artwork when the asset is ready.
 
-  slot: 6,
+  slot: 9,
 
   health: 250,
   maximumHealth: 250,
@@ -49,6 +49,42 @@ const Tsunade = {
       debuffRequiresHit: true,
       debuff: {
         agility: 8,
+      },
+    },
+    {
+      name: "Katsuyu: Acid Spray",
+      description:
+        "Tsunade summons Katsuyu, who spits a stream of highly corrosive acid at the opponent.",
+      damage: 46,
+      speed: 38,
+      cost: 32,
+      state: true,
+      debuffRequiresHit: true,
+      debuff: {
+        defense: 10,
+      },
+    },
+    {
+      name: "Chakra-Enhanced Uppercut",
+      description:
+        "Tsunade concentrates chakra into a powerful upward strike, launching the opponent with her immense physical strength.",
+      damage: 50,
+      speed: 34,
+      cost: 26,
+      state: true,
+    },
+    {
+      name: "Earthbreaker Slam",
+      description:
+        "Tsunade drives a chakra-powered punch into the ground, sending a destructive shock through the battlefield.",
+      damage: 64,
+      speed: 22,
+      cost: 40,
+      turnCooldown: 3,
+      state: true,
+      debuffRequiresHit: true,
+      debuff: {
+        agility: 10,
       },
     },
     {
