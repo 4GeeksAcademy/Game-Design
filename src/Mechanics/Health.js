@@ -727,6 +727,8 @@ export {
   evadeAttack,
   applyEffects,
   applyHeal,
+  startRegenerationEffect,
+  tickRegenerationEffects,
   consumeAttack,
   canUseAttack,
   canFighterUseAttack,
