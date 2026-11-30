@@ -12,6 +12,7 @@ import Ochaco from "../All_Character_Stats/OchacoStats.js";
 import Luffy from "../All_Character_Stats/LuffyStats.js";
 import Ichigo from "../All_Character_Stats/IchigoStats.js";
 import Naruto from "../All_Character_Stats/NarutoStats.js";
+import Tsunade from "../All_Character_Stats/TsunadeStats.js";
 import Yoruichi from "../All_Character_Stats/YoruichiStats.js";
 
 import {
@@ -38,6 +39,7 @@ const fighters = [
   { id: "luffy", data: Luffy, cost: 5000, unlockable: true },
   { id: "ichigo", data: Ichigo, cost: 5000, unlockable: true },
   { id: "naruto", data: Naruto, cost: 5000, unlockable: true },
+  { id: "tsunade", data: Tsunade, cost: 5000, unlockable: true },
   { id: "yoruichi", data: Yoruichi, cost: 4500, unlockable: true },
 ];
 
