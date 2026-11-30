@@ -24,26 +24,51 @@ const Tsunade = {
   recovery: 1,
 
   attacks: [
+
     {
-      name: "Chakra Enhanced Strength",
+      name: "Strength of a Hundred Seal",
+      description:
+        "Tsunade releases stored chakra from her forehead seal, empowering her body and reinforcing her defenses.",
+      damage: 0,
+      speed: 0,
+      cost: 0,
+      turnCooldown: 4,
+      state: true,
+      buff: {
+        defense: 18,
+        manaRegen: 10,
+      },
+        duration: 1, // this modifies the attackModifiers and characterModifiers where it temporarily increases/decreases the stats for each attack applied.
+      // Not to be confused with turnCooldown where it disables the attack after use.
+
+      attackModifiers: {
+        targetAttackIds: null, // or attack id
+        stats: {
+          damage: {
+            multiplier: 1.4, 
+          },
+          
+        },
+      },
+
+      
+    },
+    {
+      name: "Chakra Enhanced Punch",
       description:
         "Tsunade focuses chakra into her fist and releases it at the moment of impact, delivering a devastating close-range blow.",
-      damage: 42,
+      damage: 130,
       speed: 32,
-      cost: 18,
+      cost: 28,
       state: true,
-      debuffRequiresHit: true,
-      debuff: {
-        defense: 8,
-      },
     },
     {
       name: "Heavenly Foot of Pain",
       description:
         "Tsunade channels chakra into her leg and smashes the ground with tremendous force.",
-      damage: 58,
-      speed: 24,
-      cost: 30,
+      damage: 158,
+      speed: 27,
+      cost: 34,
       turnCooldown: 2,
       state: true,
       debuffRequiresHit: true,
@@ -56,11 +81,12 @@ const Tsunade = {
       description:
         "Tsunade summons Katsuyu, who spits a stream of highly corrosive acid at the opponent.",
       damage: 46,
-      speed: 38,
-      cost: 32,
+      speed: 58,
+      cost: 42,
       state: true,
       debuffRequiresHit: true,
       debuff: {
+        health: 20,
         defense: 10,
       },
     },
@@ -68,7 +94,7 @@ const Tsunade = {
       name: "Chakra-Enhanced Uppercut",
       description:
         "Tsunade concentrates chakra into a powerful upward strike, launching the opponent with her immense physical strength.",
-      damage: 50,
+      damage: 140,
       speed: 34,
       cost: 26,
       state: true,
@@ -86,15 +112,25 @@ const Tsunade = {
       debuff: {
         agility: 10,
       },
+       stun: {
+        type: "random", 
+        amount: 3, 
+        duration: 1, // how long it will last
+      },
+
+      // Only apply stun if the attack successfully hits.
+      stunRequiresHit: true,
     },
+   
     {
       name: "Mystical Palm Technique",
       description:
         "Tsunade uses precise medical chakra to rapidly heal one selected ally.",
       damage: 0,
       speed: 0,
-      cost: 24,
+      cost: 74,
       state: true,
+      turnCooldown: 3,
       heal: {
         amount: 48,
         target: "selected",
@@ -106,44 +142,48 @@ const Tsunade = {
         "Tsunade summons Katsuyu to distribute medical chakra and heal the entire allied team.",
       damage: 0,
       speed: 0,
-      cost: 58,
+      cost: 72,
       turnCooldown: 3,
       state: true,
+      uses: 1,
       heal: {
-        amount: 32,
+        amount: 52,
         target: "all",
       },
-      buff: {
-        mana: 12,
-      },
     },
-    {
-      name: "Strength of a Hundred Seal",
-      description:
-        "Tsunade releases stored chakra from her forehead seal, empowering her body and reinforcing her defenses.",
-      damage: 0,
-      speed: 0,
-      cost: 42,
-      turnCooldown: 4,
-      state: true,
-      buff: {
-        defense: 18,
-        manaRegen: 10,
-      },
-    },
+    
     {
       name: "Creation Rebirth",
+      locked: true,
+      unlockCost: 250000,
       description:
         "Tsunade releases the chakra stored in her Strength of a Hundred Seal to regenerate severe injuries.",
       damage: 0,
       speed: 0,
-      cost: 68,
+      cost: 0,
+      uses: 1,
       turnCooldown: 5,
       state: true,
+      buff: {
+        mana: 190,
+      },
       heal: {
         amount: 88,
         target: "self",
       },
+      duration: 5,
+       attackModifiers: {
+        targetAttackIds: null, // or attack id
+        stats: {
+          damage: {
+            multiplier: 1.5,
+            amount: 20, 
+          },
+          
+        },
+      },
+
+      
     },
   ],
 };
