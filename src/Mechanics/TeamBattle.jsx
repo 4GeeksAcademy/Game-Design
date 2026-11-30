@@ -11,6 +11,7 @@ import {
   canUseAttack,
   canFighterUseAttack,
   applyHeal,
+  tickRegenerationEffects,
   consumeAttack,
 } from "./Health.js";
 import {
@@ -1209,6 +1210,8 @@ export default function TeamBattle() {
       if (attack.heal.target === "all") {
         // Heal every living teammate, including the caster.
         recipients = updatedPlayers.filter((fighter) => fighter.health > 0);
+      } else if (attack.heal.target === "self") {
+        recipients = [attacker];
       } else if (attack.heal.target === "selected") {
         // Heal only the selected living teammate.
         const target = updatedPlayers.find(
@@ -1253,7 +1256,8 @@ export default function TeamBattle() {
           current[recipient.id]?.id === healEffectId
             ? { ...current, [recipient.id]: null } : current
         ), 1900);
-        addLog(`💚 ${attacker.name} healed ${recipient.name} for ${result.healed} HP!`, "buff");
+        const totalHealing = result.healed + (result.regenerationHealed ?? 0);
+        addLog(`💚 ${attacker.name} healed ${recipient.name} for ${totalHealing} HP!`, "buff");
         describeEffects(result.buffsApplied, recipient.name, "buff").forEach(
           (message) => addLog(message, "buff"),
         );
@@ -2098,7 +2102,8 @@ export default function TeamBattle() {
             attacks: fighter.attacks,
           };
 
-          // Expire one duration only after this round's recovery is complete.
+          // Regeneration ticks after recovery, then temporary modifiers expire.
+          tickRegenerationEffects(updatedFighter);
           tickSelfModifiers(updatedFighter);
 
           return updatedFighter;
@@ -2533,7 +2538,8 @@ export default function TeamBattle() {
               ),
             };
 
-            // Tick modifiers after this round's resource recovery.
+            // Regeneration ticks after recovery, then temporary modifiers expire.
+            tickRegenerationEffects(updatedFighter);
             tickSelfModifiers(updatedFighter);
 
             return updatedFighter;
