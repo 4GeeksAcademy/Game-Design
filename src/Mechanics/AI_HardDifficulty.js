@@ -89,6 +89,10 @@ function getHardDebuffThreat(attack, defender) {
 }
 
 function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {}) {
+  // Self-targeted healing does not require a defensive response from the opponent.
+  if (attack?.heal?.target === "self") {
+    return attackCharacter(attack, attacker, defender, 0, options);
+  }
   if (!attack || !attacker || !defender) return null;
 
   const health = Math.max(0, Number(defender.health) || 0);
