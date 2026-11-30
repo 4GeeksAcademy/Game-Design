@@ -324,9 +324,10 @@ function applyHeal(attack, recipient) {
     else temporaryEffects[stat] = amount;
   });
 
-  applyEffects(immediateEffects, recipient);
-  const buffsApplied = applyEffects(temporaryEffects, recipient);
-  recordTemporaryEffects(attack, recipient, buffsApplied);
+  const immediateBuffsApplied = applyEffects(immediateEffects, recipient);
+  const temporaryBuffsApplied = applyEffects(temporaryEffects, recipient);
+  const buffsApplied = { ...immediateBuffsApplied, ...temporaryBuffsApplied };
+  recordTemporaryEffects(attack, recipient, temporaryBuffsApplied);
 
   const regenerationHealed = attack.regeneration
     ? startRegenerationEffect(recipient, attack.regeneration)
