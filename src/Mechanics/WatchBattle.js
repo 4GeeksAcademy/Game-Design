@@ -20,6 +20,7 @@ export function createWatchBattle(
   difficultyOne = "Normal",
   difficultyTwo = "Normal",
   roundLimit = MAX_ROUNDS,
+  drawOnRoundLimit = false,
 ) {
   const botOne = cloneFighter(fighterOne);
   const botTwo = cloneFighter(fighterTwo);
@@ -33,6 +34,7 @@ export function createWatchBattle(
     difficulties: [difficultyOne, difficultyTwo],
     round: 1,
     roundLimit: Math.max(1, Number(roundLimit) || MAX_ROUNDS),
+    drawOnRoundLimit: Boolean(drawOnRoundLimit),
     turnPosition: 0,
     attacksThisTurn: 0,
     finished: false,
@@ -592,6 +594,10 @@ function finishBattle(battle) {
     battle.winner = fighterTwo.name;
   } else if (fighterTwo.health <= 0) {
     battle.winner = fighterOne.name;
+  } else if (battle.drawOnRoundLimit && battle.round > battle.roundLimit) {
+    // Leaderboard tournament matches must be won by knockout.
+    // Surviving the final round without a knockout is always a draw.
+    battle.winner = null;
   } else if (fighterOne.health > fighterTwo.health) {
     battle.winner = fighterOne.name;
   } else if (fighterTwo.health > fighterOne.health) {
