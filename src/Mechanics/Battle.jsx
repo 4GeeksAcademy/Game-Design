@@ -232,6 +232,8 @@ function BattleMatch() {
   );
 
   const [damageDealt, setDamageDealt] = useState(0);
+  const [opponentDamageDealt, setOpponentDamageDealt] = useState(0);
+  const [opponentAttacksUsed, setOpponentAttacksUsed] = useState(0);
   const [combatDefense, setCombatDefense] = useState(0);
   const lastRewardedDamage = useRef(0);
   const rewardPaidRef = useRef(false);
@@ -335,7 +337,7 @@ function BattleMatch() {
     hardSavingStateRef.current = createHardSavingState();
     setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
     setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
-    setDamageDealt(0); setCombatDefense(0); setAttacksUsed(0);
+    setDamageDealt(0); setOpponentDamageDealt(0); setOpponentAttacksUsed(0); setCombatDefense(0); setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
     setComboState(null); setComboBreakState(null); setHighestCombo(0);
     lastRewardedDamage.current = 0; lastRecordedAttacks.current = 0;
@@ -607,6 +609,8 @@ function BattleMatch() {
         onResolveAttack: (attack, currentAI, currentPlayer, result) => {
           const before = Number(aiAttackHealthBeforeRef.current ?? currentPlayer.health);
           const damage = Math.max(0, before - Math.max(0, Number(currentPlayer.health) || 0));
+          setOpponentAttacksUsed((count) => count + 1);
+          if (damage > 0) setOpponentDamageDealt((total) => total + damage);
           const targetEffects = Object.entries(result?.debuffsApplied ?? {})
             .filter(([, amount]) => Number(amount) !== 0)
             .map(([stat, amount]) => ({ stat, kind: "debuff", label: `↓ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` }));
@@ -681,6 +685,8 @@ function BattleMatch() {
     }, 2, (attack, currentAI, currentPlayer, result) => {
       const before = Number(aiAttackHealthBeforeRef.current ?? currentPlayer.health);
       const damage = Math.max(0, before - Math.max(0, Number(currentPlayer.health) || 0));
+          setOpponentAttacksUsed((count) => count + 1);
+          if (damage > 0) setOpponentDamageDealt((total) => total + damage);
       const targetEffects = Object.entries(result?.debuffsApplied ?? {})
         .filter(([, amount]) => Number(amount) !== 0)
         .map(([stat, amount]) => ({ stat, kind: "debuff", label: `↓ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` }));
@@ -1210,6 +1216,9 @@ const stunOptions = {
                       won: knockout.defeatedTeam === "opponent",
                       draw: knockout.defeatedTeam === "draw",
                       damageDealt,
+                      opponentDamageDealt,
+                      attacksUsed,
+                      opponentAttacksUsed,
                     },
                   },
                 })
