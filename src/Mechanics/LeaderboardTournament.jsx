@@ -468,16 +468,20 @@ export default function LeaderboardTournament() {
       setShowChallengeReveal(true);
       setMessage("The championship continues. Two more fighters will be eliminated after this block.");
     } else {
+      const nextChallenge = rollLeaderboardChallenge();
+      participants = participants.map((fighter) => ({ ...fighter, phaseStats: { damage: 0, hits: 0, wins: 0 } }));
       setTournament({
         ...tournament,
         participants,
         challengeHistory,
+        phaseChallenge: nextChallenge,
         phaseIndex: LEADERBOARD_PHASES.length + 1,
         specialBlock: { id: "grand-final", label: "GRAND FINAL", matches: 1, roundLimit: 10, eliminate: 0 },
         matchDay: 0,
         matchDayStarted: false,
         status: "ready",
       });
+      setShowChallengeReveal(true);
       setMessage("Only two contenders remain. The grand final begins!");
     }
   };
