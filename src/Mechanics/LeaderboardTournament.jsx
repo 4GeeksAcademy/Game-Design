@@ -8,6 +8,8 @@ import { createWatchBattle, nextWatchAction } from "./WatchBattle.js";
 import {
   LEADERBOARD_PHASES,
   LEADERBOARD_TOURNAMENT_REWARDS,
+  rollLeaderboardChallenge,
+  getLeaderboardChallengeWinner,
   applyLeaderboardMatch,
   createLeaderboardPairings,
   createLeaderboardTournament,
@@ -47,6 +49,8 @@ function simulateCpuMatch(one, two, roundLimit) {
     winnerId: winner?.id,
     damageOne: Math.max(0, Number(makeBot(one).health) - first.health),
     damageTwo: Math.max(0, Number(makeBot(two).health) - second.health),
+    hitsOne: battle.log.filter((entry) => entry.attackerId === "botOne" && entry.damage > 0).length,
+    hitsTwo: battle.log.filter((entry) => entry.attackerId === "botTwo" && entry.damage > 0).length,
   };
 }
 
@@ -71,6 +75,10 @@ export default function LeaderboardTournament() {
   const [selectedPlayerId, setSelectedPlayerId] = useState(() => getUnlockedCharacters().find((id) => id !== "yoruichi") || "");
   const [message, setMessage] = useState("");
   const [showStandings, setShowStandings] = useState(true);
+  const [showTournamentIntro, setShowTournamentIntro] = useState(false);
+  const [showChallengeReveal, setShowChallengeReveal] = useState(false);
+  const [challengeResultReveal, setChallengeResultReveal] = useState(null);
+  const [specialPhaseReveal, setSpecialPhaseReveal] = useState(null);
   const processedResultIdsRef = useRef(new Set());
   const playNextMatchLockRef = useRef(false);
 
@@ -157,6 +165,15 @@ export default function LeaderboardTournament() {
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, tournament, navigate, player?.id]);
 
+  useEffect(() => {
+    if (!showTournamentIntro && !showChallengeReveal) return undefined;
+    const timer = window.setTimeout(() => {
+      setShowTournamentIntro(false);
+      setShowChallengeReveal(false);
+    }, 3600);
+    return () => window.clearTimeout(timer);
+  }, [showTournamentIntro, showChallengeReveal]);
+
   const beginTournament = () => {
     const selected = selectableFighters.find((fighter) => fighter.id === selectedPlayerId);
     if (!selected) {
@@ -176,6 +193,8 @@ export default function LeaderboardTournament() {
     next.status = "ready";
     next.playerSeed = 0;
     setTournament(next);
+    setShowTournamentIntro(true);
+    setShowChallengeReveal(true);
     setMessage("Your 16-fighter league is ready. Every active fighter will receive an opponent.");
   };
 
