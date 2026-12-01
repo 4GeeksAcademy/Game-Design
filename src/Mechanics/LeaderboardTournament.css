@@ -49,3 +49,6 @@
 .wcl-rank-reveal-card.down{color:#ff496b;border-color:#ff496b;box-shadow:0 0 80px #ff496b44}
 .wcl-rank-reveal-card.same{color:#c5d2df;border-color:#9aabba;box-shadow:0 0 80px #9aabba33}
 @keyframes wclRankSymbolPop{0%{opacity:0;transform:scale(.25) rotate(-25deg)}65%{opacity:1;transform:scale(1.16) rotate(5deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+
+/* The challenge leaderboard is the closing beat of the challenge reveal. */
+.wcl-challenge-final-leaderboard{width:100%;max-width:620px;margin:14px auto 0;text-align:left}.wcl-challenge-final-leaderboard>p{margin:0 0 10px;color:#ffcf58;font-size:.62rem;font-weight:1000;letter-spacing:.2em;text-align:center}.wcl-challenge-final-leaderboard .wcl-standings-list{max-height:48vh;overflow-y:auto;padding-right:4px}.wcl-challenge-final-leaderboard .wcl-standings-list li{min-height:42px}.wcl-challenge-final-leaderboard .wcl-standings-list img{width:34px;height:34px}
