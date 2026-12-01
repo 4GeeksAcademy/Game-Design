@@ -568,6 +568,7 @@ export default function LeaderboardTournament() {
     saveLeaderboardTournament(null);
     setTournament(null);
     setOpponentIntro(null);
+    setRankMovementReveal(null);
     setShowResumePrompt(false);
     setSelectedPlayerId(selectableFighters[0]?.id || "");
     setMessage("");
@@ -653,14 +654,6 @@ export default function LeaderboardTournament() {
             </div>
 
             {message && <p className="wcl-message" role="status">{message}</p>}
-            {tournament.rankMovement && (
-              <div className={"wcl-rank-movement " + (tournament.rankMovement.delta > 0 ? "up" : tournament.rankMovement.delta < 0 ? "down" : "same")}>
-                {tournament.rankMovement.delta > 0 ? "▲" : tournament.rankMovement.delta < 0 ? "▼" : "◆"}
-                {tournament.rankMovement.delta > 0 ? "MOVED UP" : tournament.rankMovement.delta < 0 ? "MOVED DOWN" : "RANK UNCHANGED"}
-                {" · #"}{tournament.rankMovement.from}{" → #"}{tournament.rankMovement.to}
-              </div>
-            )}
-
             {isFinished ? (
               <section className="wcl-finish">
                 <p className="wcl-kicker">FINAL STANDINGS</p>
