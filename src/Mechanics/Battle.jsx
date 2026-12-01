@@ -505,6 +505,13 @@ function BattleMatch() {
     setIsKnockoutFadingOut(false);
     setShowResults(false);
 
+    // A tournament draw has no knockout. Skip the K.O. cutscene entirely
+    // and transition directly to the dedicated DRAW result screen.
+    if (knockout.defeatedTeam === "draw") {
+      const resultsTimer = setTimeout(() => setShowResults(true), 900);
+      return () => clearTimeout(resultsTimer);
+    }
+
     // Let the combo-break rating finish before the K.O. cutscene takes over.
     const comboDelay = comboBreakState || comboStreakRef.current >= 3 ? 3300 : 0;
     if (comboStreakRef.current >= 3) endComboStreak();
@@ -1197,8 +1204,8 @@ const stunOptions = {
       ) : !isStoryMode && knockout && showResults ? (
         <BattleResultScreen
           won={knockout.defeatedTeam === "opponent"}
-          defeated={knockout.defeatedTeam === "draw" ? character : knockout.defeatedTeam === "player" ? character : opponent}
-          winner={knockout.defeatedTeam === "draw" ? opponent : knockout.defeatedTeam === "player" ? opponent : character}
+          defeated={knockout.defeatedTeam === "draw" ? [character] : knockout.defeatedTeam === "player" ? character : opponent}
+          winner={knockout.defeatedTeam === "draw" ? [opponent] : knockout.defeatedTeam === "player" ? opponent : character}
           damageDealt={damageDealt}
           combatDefense={combatDefense}
           attacksUsed={attacksUsed}
