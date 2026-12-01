@@ -195,6 +195,7 @@ export default function LeaderboardTournament() {
           challenge: tournament.phaseChallenge,
           winnerId: finalChallengeWinner?.id ?? null,
           winningScore: finalChallengeWinner ? Number(finalChallengeWinner.phaseStats?.[tournament.phaseChallenge.metric]) || 0 : 0,
+          bonusPoints: finalChallengeWinner ? LEADERBOARD_CHALLENGE_BONUS : 0,
         }]
       : tournament.challengeHistory;
     if (isFinalMatch && tournament.phaseChallenge) {
@@ -556,7 +557,27 @@ export default function LeaderboardTournament() {
             <p className="wcl-kicker">YOUR LEAGUE IS WAITING</p>
             <h1>CONTINUE YOUR TOURNAMENT?</h1>
             <p>Saved progress found · {savedTournament.participants?.filter((fighter) => !fighter.eliminated).length ?? 0} fighters remain · Phase {(savedTournament.phaseIndex ?? 0) + 1}</p>
-            <button type="button" className="wcl-primary" onClick={() => { setTournament(savedTournament); setShowResumePrompt(false); }}>CONTINUE TOURNAMENT</button>
+            {savedTournament.pendingHumanMatch ? (
+              <button type="button" className="wcl-primary" onClick={() => {
+                const savedPlayer = savedTournament.participants.find((fighter) => fighter.isPlayer);
+                const [oneId, twoId] = savedTournament.pendingHumanMatch.fighterIds;
+                const opponentId = oneId === savedPlayer?.id ? twoId : oneId;
+                const savedOpponent = savedTournament.participants.find((fighter) => fighter.id === opponentId);
+                const savedPhase = getLeaderboardPhase(savedTournament);
+                setTournament(savedTournament);
+                setShowResumePrompt(false);
+                setOpponentIntro({
+                  match: savedTournament.pendingHumanMatch,
+                  opponentId,
+                  opponent: savedOpponent,
+                  position: getLeaderboardStandings(savedTournament.participants).findIndex((fighter) => fighter.id === opponentId) + 1,
+                  roundLimit: savedPhase.roundLimit,
+                  isFinal: Boolean(savedTournament.pendingHumanMatch.isFinal),
+                });
+              }}>CONTINUE MATCH ▶</button>
+            ) : (
+              <button type="button" className="wcl-primary" onClick={() => { setTournament(savedTournament); setShowResumePrompt(false); }}>CONTINUE TOURNAMENT</button>
+            )}
             <button type="button" className="wcl-secondary" onClick={resetTournament}>RESET & START NEW TOURNAMENT</button>
           </div>
         </section>
