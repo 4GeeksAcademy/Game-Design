@@ -35,10 +35,17 @@ export function getLeaderboardStandings(participants) {
 }
 
 export function createLeaderboardTournament(player, eligibleFighters) {
-  if (!player || eligibleFighters.length < 16) {
-    throw new Error("The leaderboard tournament requires 16 unique eligible fighters.");
+  if (!player || eligibleFighters.length !== 16) {
+    throw new Error("The leaderboard tournament requires exactly 16 participants.");
   }
-  const chosen = eligibleFighters.slice(0, 16);
+  const chosen = [...eligibleFighters];
+  const uniqueIds = new Set(chosen.map((fighter) => fighter.id));
+  if (uniqueIds.size !== 16) {
+    throw new Error("Tournament entrants must be 16 unique fighters.");
+  }
+  if (chosen.some((fighter) => fighter.id === "yoruichi" || fighter.isSecretUnlock)) {
+    throw new Error("Yoruichi is reserved for the secret champion challenge.");
+  }
   if (!chosen.some((fighter) => fighter.id === player.id)) {
     throw new Error("The selected player fighter is not eligible for this tournament.");
   }
