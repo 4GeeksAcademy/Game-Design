@@ -116,19 +116,21 @@ function pairKey(one, two) {
 }
 
 export function createLeaderboardPairings(participants, pairHistory = []) {
+  // Pair adjacent positions in the live standings: 1st vs 2nd, 3rd vs 4th,
+  // and so on. Pair history must not pull a fighter away from their adjacent
+  // rank; the leaderboard position determines the opponent every matchday.
   const active = getLeaderboardStandings(participants.filter((fighter) => !fighter.eliminated));
   if (active.length % 2 !== 0) {
     throw new Error("Tournament matchmaking stopped: an odd number of active fighters would create a bye.");
   }
-  const history = new Set(pairHistory);
-  const remaining = [...active];
   const pairings = [];
-  while (remaining.length) {
-    const first = remaining.shift();
-    let opponentIndex = remaining.findIndex((candidate) => !history.has(pairKey(first, candidate)));
-    if (opponentIndex < 0) opponentIndex = 0;
-    const [second] = remaining.splice(opponentIndex, 1);
-    pairings.push({ id: `match-${first.id}-${second.id}-${pairings.length}`, fighterIds: [first.id, second.id] });
+  for (let index = 0; index < active.length; index += 2) {
+    const first = active[index];
+    const second = active[index + 1];
+    pairings.push({
+      id: `match-${first.id}-${second.id}-${pairings.length}`,
+      fighterIds: [first.id, second.id],
+    });
   }
   return pairings;
 }
