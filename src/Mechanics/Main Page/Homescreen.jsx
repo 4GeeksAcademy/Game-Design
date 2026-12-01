@@ -863,6 +863,19 @@ const renderSinglePlayer = () => (
       </button>
 
       <button
+        className="mode-card mode-card--tournament"
+        onClick={() => navigate("/leaderboard-tournament")}
+      >
+        <span className="mode-card-art"><span className="mode-art-symbol">♜</span></span>
+        <span className="mode-card-info">
+          <span className="mode-card-number">03 / LEAGUE</span>
+          <strong>LEADERBOARD TOURNAMENT</strong>
+          <span>Fight your way up the standings.</span>
+        </span>
+        <span className="mode-card-arrow">↗</span>
+      </button>
+
+      <button
         className="mode-card mode-card--story"
         onClick={() => navigate("/story-mode")}
       >
