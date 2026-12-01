@@ -1197,8 +1197,8 @@ const stunOptions = {
       ) : !isStoryMode && knockout && showResults ? (
         <BattleResultScreen
           won={knockout.defeatedTeam === "opponent"}
-          defeated={knockout.defeatedTeam === "player" ? character : opponent}
-          winner={knockout.defeatedTeam === "player" ? opponent : character}
+          defeated={knockout.defeatedTeam === "draw" ? character : knockout.defeatedTeam === "player" ? character : opponent}
+          winner={knockout.defeatedTeam === "draw" ? opponent : knockout.defeatedTeam === "player" ? opponent : character}
           damageDealt={damageDealt}
           combatDefense={combatDefense}
           attacksUsed={attacksUsed}
