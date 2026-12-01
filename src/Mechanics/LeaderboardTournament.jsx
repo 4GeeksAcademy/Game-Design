@@ -81,6 +81,8 @@ export default function LeaderboardTournament() {
   const [challengeResultReveal, setChallengeResultReveal] = useState(null);
   const [specialPhaseReveal, setSpecialPhaseReveal] = useState(null);
   const [eliminationReveal, setEliminationReveal] = useState(null);
+  const [finalResultsReveal, setFinalResultsReveal] = useState(null);
+  const finalRevealStartedRef = useRef(false);
   const processedResultIdsRef = useRef(new Set());
   const playNextMatchLockRef = useRef(false);
 
@@ -106,6 +108,24 @@ export default function LeaderboardTournament() {
     // Never erase a saved league just because the resume screen is being shown.
     if (tournament) saveLeaderboardTournament(tournament);
   }, [tournament]);
+
+  useEffect(() => {
+    if (!isFinished || finalRevealStartedRef.current) return;
+    finalRevealStartedRef.current = true;
+    const lowerPlacements = standings.slice(3).reverse();
+    const podium = [standings[2], standings[1], standings[0]].filter(Boolean);
+    setFinalResultsReveal({ lowerPlacements, podium, stage: 0 });
+  }, [isFinished, standings]);
+
+  useEffect(() => {
+    if (!finalResultsReveal) return undefined;
+    const isLastReveal = finalResultsReveal.stage >= 3;
+    const timer = window.setTimeout(() => {
+      if (isLastReveal) setFinalResultsReveal(null);
+      else setFinalResultsReveal((current) => current ? { ...current, stage: current.stage + 1 } : current);
+    }, finalResultsReveal.stage === 0 ? 1800 : 2100);
+    return () => window.clearTimeout(timer);
+  }, [finalResultsReveal]);
 
   useEffect(() => {
     const refreshUnlocks = () => setUnlockedIds(getUnlockedCharacters());
@@ -604,6 +624,40 @@ export default function LeaderboardTournament() {
             <h2>{specialPhaseReveal.title}</h2>
             <strong>{specialPhaseReveal.message}</strong>
             <button className="wcl-primary" type="button" onClick={() => setSpecialPhaseReveal(null)}>UNDERSTOOD</button>
+          </div>
+        </div>
+      )}
+      {finalResultsReveal && (
+        <div className="wcl-cinematic-overlay wcl-final-results-overlay">
+          <div className="wcl-final-results-card">
+            <p>THE LEAGUE HAS ENDED</p>
+            {finalResultsReveal.stage === 0 ? (
+              <>
+                <h2>FINAL PLACEMENTS</h2>
+                <div className="wcl-lower-placements">
+                  {finalResultsReveal.lowerPlacements.map((fighter, index) => (
+                    <div className="wcl-lower-placement" style={{ "--reveal-index": index }} key={fighter.id}>
+                      <span>#{standings.findIndex((entry) => entry.id === fighter.id) + 1}</span>
+                      <img src={imageFor(fighterFor(fighter.id))} alt="" />
+                      <strong>{fighter.name}</strong>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="wcl-podium-place">{finalResultsReveal.stage === 1 ? "3RD PLACE" : finalResultsReveal.stage === 2 ? "2ND PLACE" : "1ST PLACE"}</span>
+                <h2 className="wcl-podium-title">{finalResultsReveal.stage === 3 ? "THE CHAMPION" : "THE PODIUM"}</h2>
+                {(() => {
+                  const fighter = finalResultsReveal.podium[finalResultsReveal.stage - 1];
+                  return fighter ? <div className={"wcl-podium-winner place-" + finalResultsReveal.stage}>
+                    <img src={imageFor(fighterFor(fighter.id))} alt="" />
+                    <strong>{fighter.name}</strong>
+                    <span>{fighter.points} POINTS</span>
+                  </div> : null;
+                })()}
+              </>
+            )}
           </div>
         </div>
       )}
