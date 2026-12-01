@@ -1,6 +1,27 @@
 export const LEADERBOARD_TOURNAMENT_KEY = "wildCardsLeaderboardTournament";
 export const LEADERBOARD_TOURNAMENT_REWARDS = { 1: 250000, 2: 175000, 3: 125000, 4: 75000, 5: 25000 };
 
+export const LEADERBOARD_CHALLENGES = [
+  { id: "damage", title: "DAMAGE DOMINATOR", description: "Deal the most total damage this phase.", metric: "damage" },
+  { id: "hits", title: "PRECISION STRIKER", description: "Land the most successful attacks this phase.", metric: "hits" },
+  { id: "wins", title: "WIN STREAK", description: "Earn the most match victories this phase.", metric: "wins" },
+];
+
+export function rollLeaderboardChallenge() {
+  return LEADERBOARD_CHALLENGES[Math.floor(Math.random() * LEADERBOARD_CHALLENGES.length)];
+}
+
+export function getLeaderboardChallengeWinner(participants, challenge) {
+  if (!challenge) return null;
+  return [...participants]
+    .filter((fighter) => !fighter.eliminated)
+    .sort((a, b) =>
+      (Number(b.phaseStats?.[challenge.metric]) || 0) -
+      (Number(a.phaseStats?.[challenge.metric]) || 0) ||
+      (b.points - a.points)
+    )[0] ?? null;
+}
+
 export const LEADERBOARD_PHASES = [
   { id: "qualifying", label: "QUALIFYING ROUND", matches: 4, roundLimit: 5, eliminate: 2 },
   { id: "phase-2", label: "SECOND PHASE", matches: 3, roundLimit: 7, eliminate: 2 },
@@ -58,6 +79,7 @@ export function createLeaderboardTournament(player, eligibleFighters) {
     draws: 0,
     losses: 0,
     damageDealt: 0,
+    phaseStats: { damage: 0, hits: 0, wins: 0 },
     seed: index,
     isPlayer: fighter.id === player.id,
     eliminated: false,
@@ -74,6 +96,8 @@ export function createLeaderboardTournament(player, eligibleFighters) {
     completedMatchIds: [],
     pairHistory: [],
     specialBlock: null,
+    phaseChallenge: rollLeaderboardChallenge(),
+    challengeHistory: [],
     rewardClaimed: false,
     createdAt: new Date().toISOString(),
   };
@@ -111,12 +135,20 @@ export function applyLeaderboardMatch(participants, fighterOneId, fighterTwoId, 
   } else if (result.winnerId === one.id) {
     one.points += 5; two.points += 1;
     one.wins += 1; two.losses += 1;
+    one.phaseStats.wins += 1;
   } else {
     two.points += 5; one.points += 1;
     two.wins += 1; one.losses += 1;
+    two.phaseStats.wins += 1;
   }
-  one.damageDealt += Math.max(0, Number(result.damageOne) || 0);
-  two.damageDealt += Math.max(0, Number(result.damageTwo) || 0);
+  const damageOne = Math.max(0, Number(result.damageOne) || 0);
+  const damageTwo = Math.max(0, Number(result.damageTwo) || 0);
+  one.damageDealt += damageOne;
+  two.damageDealt += damageTwo;
+  one.phaseStats.damage += damageOne;
+  two.phaseStats.damage += damageTwo;
+  one.phaseStats.hits += Math.max(0, Number(result.hitsOne) || 0);
+  two.phaseStats.hits += Math.max(0, Number(result.hitsTwo) || 0);
   return participants;
 }
 
