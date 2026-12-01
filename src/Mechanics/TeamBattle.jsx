@@ -1396,6 +1396,8 @@ export default function TeamBattle() {
     const physicalDamage = Math.max(0, Number(result.damageReceived) || 0);
     const debuffDamage = Math.max(0, -Number(result.debuffsApplied?.health ?? 0));
     const nonHealthDebuffs = appliedDebuffs.filter((effect) => effect.stat !== "health");
+    // Count each successfully applied poison stack as its own combo hit.
+    (result.poisonApplied ?? []).forEach(() => recordComboOutcome(true));
     if (physicalDamage > 0) recordComboOutcome(true);
     if (debuffDamage > 0) {
       window.setTimeout(() => {
@@ -2052,6 +2054,7 @@ export default function TeamBattle() {
       const allFighters = [...teams.player, ...teams.opponent].map(
         (fighter) => ({
           ...fighter,
+          activePoisonStacks: (fighter.activePoisonStacks ?? []).map((stack) => ({ ...stack })),
           activeModifiers: (fighter.activeModifiers ?? []).map((modifier) => ({
             ...modifier,
           })),
