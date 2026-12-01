@@ -80,7 +80,7 @@ export default function BattleResultScreen({
           </>
         )}
       </div>
-      <p className="wild-result-footer">{won ? "A NEW LEGEND RISES." : "EVERY DEFEAT IS ANOTHER CHANCE TO GROW."}</p>
+      <p className="wild-result-footer">{draw ? "NO WINNER THIS TIME. BOTH FIGHTERS LIVE TO FIGHT AGAIN." : won ? "A NEW LEGEND RISES." : "EVERY DEFEAT IS ANOTHER CHANCE TO GROW."}</p>
     </main>
   );
 }
