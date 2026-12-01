@@ -2786,3 +2786,13 @@ body {
   42% { transform:translateX(24px) scale(.985); }
   68% { transform:translateX(17px) scale(.99); }
 }
+
+
+/* Persistent poison status indicator. */
+.solo-poison-status strong {
+  color: #72c86b;
+  text-shadow: 0 0 10px #1c8f3f88;
+}
+.solo-poison-status span {
+  color: #b8d9ad;
+}
