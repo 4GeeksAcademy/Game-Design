@@ -374,7 +374,7 @@ function tickRegenerationEffects(character) {
   return outcomes;
 }
 
-function applyHeal(attack, recipient) {
+function applyHeal(attack, recipient, options = {}) {
   const heal = attack?.heal;
 
   if (!heal || !recipient || recipient.health <= 0) {
@@ -405,11 +405,15 @@ function applyHeal(attack, recipient) {
   const regenerationHealed = attack.regeneration
     ? startRegenerationEffect(recipient, attack.regeneration)
     : 0;
+  const cleanseResult = attack.cleanse
+    ? cleanseStatusEffects(recipient, attack.cleanse, options.fighters ?? [recipient])
+    : null;
 
   return {
     healed: recipient.health - previousHealth - regenerationHealed,
     buffsApplied,
     regenerationHealed,
+    cleanseResult,
   };
 }
 
