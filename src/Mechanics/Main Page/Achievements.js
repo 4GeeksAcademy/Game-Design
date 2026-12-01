@@ -1,5 +1,6 @@
 
 import RockLeeArena from "../../assets/img/RockLeeArena.jpg";
+import YoruichiArenaImage from "../../assets/img/Yoruichi.png";
 
 const ACHIEVEMENTS_KEY = "fightersArenaAchievements";
 
@@ -12,6 +13,15 @@ export const ACHIEVEMENTS = {
       "Your fighting skills have earned Rock Lee's respect.",
     requirement: "Win both battles in Story Mode Level 1.",
     artwork: RockLeeArena,
+  },
+
+  "yoruichi-conqueror": {
+    id: "yoruichi-conqueror",
+    title: "THE SECRET CHAMPION",
+    category: "SPECIAL CHALLENGE",
+    description: "You defeated Yoruichi and earned her trust.",
+    requirement: "Win the hidden Yoruichi challenge on HARD difficulty after winning the Leaderboard Tournament.",
+    artwork: YoruichiArenaImage,
   },
 
   // Future achievements go here.
