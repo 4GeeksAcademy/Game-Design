@@ -479,12 +479,12 @@ function BattleMatch() {
         // Tournament time limits are never decided by remaining health.
         // If neither fighter was knocked out by the final round, the result is a draw.
         setKnockout({
-          defeated: "DRAW",
-          winner: "DRAW",
-          defeatedImage: "",
-          winnerImage: "",
-          winnerHealth: 0,
-          winnerMaximumHealth: 0,
+          defeated: character.name,
+          winner: opponent.name,
+          defeatedImage: character.image,
+          winnerImage: opponent.image,
+          winnerHealth: opponentHealth,
+          winnerMaximumHealth: opponent.maximumHealth,
           defeatedTeam: "draw",
         });
         return;
@@ -1117,7 +1117,7 @@ const stunOptions = {
       )}
 
       {/* Individual K.O. cutscene. */}
-      {knockout && !comboBreakState && !showFinishOverlay && !showResults && (
+      {knockout && knockout.defeatedTeam !== "draw" && !comboBreakState && !showFinishOverlay && !showResults && (
         <KnockoutOverlay
           fighter={{ name: knockout.defeated, image: knockout.defeatedImage }}
           defeatedTeam={knockout.defeatedTeam}
