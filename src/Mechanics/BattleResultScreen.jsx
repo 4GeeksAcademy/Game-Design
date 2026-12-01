@@ -4,6 +4,7 @@ import "./BattleUI.css";
 
 export default function BattleResultScreen({
   won,
+  draw = false,
   defeated,
   winner,
   damageDealt = 0,
@@ -28,8 +29,8 @@ export default function BattleResultScreen({
       {won && <div className="wild-result-particles" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>}
       {!won && <div className="wild-result-defeat-atmosphere" aria-hidden="true" />}
       <p className="wild-result-eyebrow">WILD CARDS · MATCH COMPLETE</p>
-      <h1 className="wild-result-title">{won ? "VICTORY!" : "GAME OVER"}</h1>
-      <p className="wild-result-subtitle">{won ? `${winningFighters.map((fighter) => fighter.name).join(" & ")} CLAIM THE WIN!` : "YOUR FIGHT ENDS HERE — RISE AGAIN."}</p>
+      <h1 className="wild-result-title">{draw ? "DRAW!" : won ? "VICTORY!" : "GAME OVER"}</h1>
+      <p className="wild-result-subtitle">{draw ? "BOTH FIGHTERS FINISH EVEN." : won ? `${winningFighters.map((fighter) => fighter.name).join(" & ")} CLAIM THE WIN!` : "YOUR FIGHT ENDS HERE — RISE AGAIN."}</p>
 
       <section className="wild-result-matchup" aria-label="Match results">
         <div className="wild-result-side wild-result-defeated">
@@ -46,7 +47,7 @@ export default function BattleResultScreen({
         </div>
         <div className="wild-result-divider" aria-hidden="true"><span>VS</span></div>
         <div className="wild-result-side wild-result-winner">
-          <span className="wild-result-side-label">{won ? "CHAMPION" : "WINNER"}</span>
+          <span className="wild-result-side-label">{draw ? "DRAW" : won ? "CHAMPION" : "WINNER"}</span>
           <div className="wild-result-character-group">
             {winningFighters.map((fighter, index) => (
               <div className="wild-result-character" key={fighter.id ?? `${fighter.name}-${index}`}>
@@ -71,7 +72,7 @@ export default function BattleResultScreen({
 
       <div className="wild-result-actions">
         {onTournamentComplete ? (
-          <button type="button" className="wild-result-rematch" onClick={onTournamentComplete}>RETURN TO BRACKET ▶</button>
+          <button type="button" className="wild-result-rematch" onClick={onTournamentComplete}>RETURN TO TOURNAMENT ▶</button>
         ) : (
           <>
             <button type="button" className="wild-result-rematch" onClick={onRematch}>↻ REMATCH</button>

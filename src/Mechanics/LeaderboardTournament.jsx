@@ -1,0 +1,462 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { roster } from "./Main Page/CharacterSelection.jsx";
+import { getUnlockedCharacters, addCoins, unlockCharacter } from "./Currency.js";
+import { unlockAchievement } from "./Main Page/Achievements.js";
+import { getCharacterImage } from "./SkinManager.js";
+import { createWatchBattle, nextWatchAction } from "./WatchBattle.js";
+import {
+  LEADERBOARD_PHASES,
+  LEADERBOARD_TOURNAMENT_REWARDS,
+  applyLeaderboardMatch,
+  createLeaderboardPairings,
+  createLeaderboardTournament,
+  getLeaderboardEliminationCount,
+  getLeaderboardPhase,
+  getLeaderboardStandings,
+  loadLeaderboardTournament,
+  saveLeaderboardTournament,
+} from "./LeaderboardTournamentEngine.js";
+import "./LeaderboardTournament.css";
+
+const fighterFor = (id) => roster.find((fighter) => fighter.id === id);
+const displayName = (fighter) => fighter?.data?.name || fighter?.name || fighter?.id || "Unknown";
+const imageFor = (fighter) => fighter ? getCharacterImage(fighter.id, fighter.image) : "";
+
+function simulateCpuMatch(one, two, roundLimit) {
+  const makeBot = (fighter) => {
+    const source = fighterFor(fighter.id);
+    return { ...(source?.data || {}), image: imageFor(source), rosterId: fighter.id };
+  };
+  const battle = createWatchBattle(
+    makeBot(one),
+    makeBot(two),
+    one.difficulty === "PLAYER" ? "Normal" : one.difficulty,
+    two.difficulty === "PLAYER" ? "Normal" : two.difficulty,
+    roundLimit,
+  );
+  let safety = 0;
+  while (!battle.finished && safety < 3000) {
+    nextWatchAction(battle);
+    safety += 1;
+  }
+  const [first, second] = battle.fighters;
+  const winner = battle.winner === first.name ? one : battle.winner === second.name ? two : null;
+  return {
+    draw: !winner,
+    winnerId: winner?.id,
+    damageOne: Math.max(0, Number(makeBot(one).health) - first.health),
+    damageTwo: Math.max(0, Number(makeBot(two).health) - second.health),
+  };
+}
+
+function FighterCard({ fighter, selected, onClick }) {
+  const source = fighterFor(fighter.id);
+  return (
+    <button type="button" className={`wcl-fighter-choice ${selected ? "is-selected" : ""}`} onClick={onClick}>
+      <img src={imageFor(source)} alt="" />
+      <strong>{displayName(source)}</strong>
+      <span>{selected ? "SELECTED FIGHTER" : "CHOOSE FIGHTER"}</span>
+    </button>
+  );
+}
+
+export default function LeaderboardTournament() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [tournament, setTournament] = useState(() => loadLeaderboardTournament());
+  const [unlockedIds, setUnlockedIds] = useState(() => getUnlockedCharacters());
+  const [selectedPlayerId, setSelectedPlayerId] = useState(() => getUnlockedCharacters().find((id) => id !== "yoruichi") || "");
+  const [message, setMessage] = useState("");
+  const [showStandings, setShowStandings] = useState(true);
+
+  const unlocked = useMemo(() => new Set(unlockedIds), [unlockedIds]);
+  const eligibleFighters = useMemo(
+    () => roster.filter((fighter) =>
+      fighter.id !== "yoruichi" &&
+      (!fighter.isFestivalSecret || unlocked.has(fighter.id))
+    ),
+    [unlocked],
+  );
+  const selectableFighters = eligibleFighters.filter((fighter) => unlocked.has(fighter.id));
+  const standings = useMemo(
+    () => tournament ? getLeaderboardStandings(tournament.participants) : [],
+    [tournament],
+  );
+  const phase = tournament ? getLeaderboardPhase(tournament) : LEADERBOARD_PHASES[0];
+  const activeCount = tournament?.participants.filter((fighter) => !fighter.eliminated).length || 0;
+  const player = tournament?.participants.find((fighter) => fighter.isPlayer);
+  const isFinished = tournament?.status === "complete";
+
+  useEffect(() => {
+    saveLeaderboardTournament(tournament);
+  }, [tournament]);
+
+  useEffect(() => {
+    const refreshUnlocks = () => setUnlockedIds(getUnlockedCharacters());
+    window.addEventListener("unlocksUpdated", refreshUnlocks);
+    return () => window.removeEventListener("unlocksUpdated", refreshUnlocks);
+  }, []);
+
+  useEffect(() => {
+    const secretResult = location.state?.leaderboardYoruichiResult;
+    if (secretResult) {
+      if (secretResult.won) {
+        unlockCharacter("yoruichi");
+        unlockAchievement("yoruichi-conqueror");
+        setUnlockedIds(getUnlockedCharacters());
+        setMessage("Yoruichi has joined your roster! Secret achievement unlocked.");
+      } else {
+        setMessage("Yoruichi defeated you. The secret challenge remains available.");
+      }
+      navigate(location.pathname, { replace: true, state: null });
+      return;
+    }
+    const result = location.state?.leaderboardTournamentResult;
+    if (!result || !tournament?.pendingHumanMatch) return;
+    if (tournament.completedMatchIds.includes(result.matchId)) {
+      navigate(location.pathname, { replace: true, state: null });
+      return;
+    }
+    const [oneId, twoId] = tournament.pendingHumanMatch.fighterIds;
+    const playerWon = Boolean(result.won);
+    const draw = Boolean(result.draw);
+    const winnerId = draw ? null : playerWon ? player?.id : (oneId === player?.id ? twoId : oneId);
+    const updatedParticipants = applyLeaderboardMatch(
+      tournament.participants.map((fighter) => ({ ...fighter })),
+      oneId,
+      twoId,
+      { draw, winnerId, damageOne: result.damageDealt || 0, damageTwo: 0 },
+    );
+    const isFinalMatch = Boolean(tournament.pendingHumanMatch.isFinal);
+    const finalWinnerId = isFinalMatch
+      ? getLeaderboardStandings(updatedParticipants.filter((fighter) => !fighter.eliminated))[0]?.id
+      : null;
+    setTournament((current) => ({
+      ...current,
+      participants: updatedParticipants,
+      matchDay: current.matchDay + 1,
+      matchDayStarted: false,
+      pendingHumanMatch: null,
+      completedMatchIds: [...current.completedMatchIds, result.matchId],
+      pairHistory: [...current.pairHistory, [oneId, twoId].sort().join("::")],
+      status: isFinalMatch ? "complete" : "ready",
+      winnerId: finalWinnerId || current.winnerId,
+    }));
+    setMessage(draw ? "The match ended in a draw. Both fighters earned 3 points." : playerWon ? "Victory! You earned 5 points." : "Defeat. You earned 1 point.");
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, tournament, navigate, player?.id]);
+
+  const beginTournament = () => {
+    const selected = eligibleFighters.find((fighter) => fighter.id === selectedPlayerId);
+    if (!selected || selectableFighters.length === 0) {
+      setMessage("Choose one of your unlocked fighters before starting.");
+      return;
+    }
+    if (eligibleFighters.length < 16) {
+      setMessage(`The tournament needs 16 eligible fighters. There are currently ${eligibleFighters.length}.`);
+      return;
+    }
+    const playerIndex = eligibleFighters.findIndex((fighter) => fighter.id === selected.id);
+    const ordered = [selected, ...eligibleFighters.filter((fighter) => fighter.id !== selected.id)];
+    const next = createLeaderboardTournament(selected, ordered);
+    next.status = "ready";
+    next.playerSeed = playerIndex;
+    setTournament(next);
+    setMessage("Your 16-fighter league is ready. Every active fighter will receive an opponent.");
+  };
+
+  const simulateCpuPairings = (current, pairings, roundLimit) => {
+    let participants = current.participants.map((fighter) => ({ ...fighter }));
+    const completedIds = [];
+    const history = [];
+    let humanPair = null;
+    pairings.forEach((pair) => {
+      const [oneId, twoId] = pair.fighterIds;
+      const one = participants.find((fighter) => fighter.id === oneId);
+      const two = participants.find((fighter) => fighter.id === twoId);
+      if (!one || !two) return;
+      if (one.isPlayer || two.isPlayer) {
+        humanPair = pair;
+        return;
+      }
+      const result = simulateCpuMatch(one, two, roundLimit);
+      participants = applyLeaderboardMatch(participants, oneId, twoId, result);
+      completedIds.push(pair.id);
+      history.push([oneId, twoId].sort().join("::"));
+    });
+    return { participants, humanPair, completedIds, history };
+  };
+
+  const playNextMatch = () => {
+    if (!tournament || tournament.status === "complete") return;
+    if (tournament.participants.filter((fighter) => !fighter.eliminated).length % 2 !== 0) {
+      setMessage("Matchmaking blocked: the active participant count must always be even.");
+      return;
+    }
+    const currentPhase = getLeaderboardPhase(tournament);
+    const pairings = createLeaderboardPairings(
+      tournament.participants,
+      tournament.pairHistory,
+    );
+    const isGrandFinal = tournament.phaseIndex >= LEADERBOARD_PHASES.length + 1;
+    if (isGrandFinal) {
+      const finalPair = pairings[0];
+      if (!finalPair) {
+        setMessage("The grand final could not be paired. The active roster must contain exactly two fighters.");
+        return;
+      }
+      const [oneId, twoId] = finalPair.fighterIds;
+      const one = tournament.participants.find((fighter) => fighter.id === oneId);
+      const two = tournament.participants.find((fighter) => fighter.id === twoId);
+      if (one.isPlayer || two.isPlayer) {
+        const opponentId = one.isPlayer ? twoId : oneId;
+        const finalMatch = { ...finalPair, isFinal: true };
+        setTournament({ ...tournament, pendingHumanMatch: finalMatch, matchDayStarted: true });
+        navigate("/battle", {
+          state: {
+            gameMode: "leaderboard-tournament",
+            leaderboardTournament: true,
+            leaderboardTournamentId: tournament.id,
+            leaderboardTournamentMatchId: finalPair.id,
+            leaderboardTournamentRoundLimit: currentPhase.roundLimit,
+            playerId: player.id,
+            opponentId,
+            difficulty: (one.isPlayer ? two : one).difficulty || "Normal",
+            opponentDifficulty: (one.isPlayer ? two : one).difficulty || "Normal",
+          },
+        });
+        return;
+      }
+      const finalResult = simulateCpuMatch(one, two, currentPhase.roundLimit);
+      const finalParticipants = applyLeaderboardMatch(
+        tournament.participants.map((fighter) => ({ ...fighter })),
+        oneId,
+        twoId,
+        finalResult,
+      );
+      const champion = getLeaderboardStandings(finalParticipants.filter((fighter) => !fighter.eliminated))[0];
+      setTournament({
+        ...tournament,
+        participants: finalParticipants,
+        status: "complete",
+        winnerId: champion?.id,
+        matchDay: 1,
+        matchDayStarted: false,
+        completedMatchIds: [...tournament.completedMatchIds, finalPair.id],
+        pairHistory: [...tournament.pairHistory, [oneId, twoId].sort().join("::")],
+      });
+      setMessage("The grand final is complete. The champion has been crowned!");
+      return;
+    }
+    const simulated = simulateCpuPairings(tournament, pairings, currentPhase.roundLimit);
+    const updated = {
+      ...tournament,
+      participants: simulated.participants,
+      completedMatchIds: [...tournament.completedMatchIds, ...simulated.completedIds],
+      pairHistory: [...tournament.pairHistory, ...simulated.history],
+      matchDayStarted: true,
+    };
+    if (simulated.humanPair) {
+      const [oneId, twoId] = simulated.humanPair.fighterIds;
+      const opponentId = oneId === player.id ? twoId : oneId;
+      updated.pendingHumanMatch = simulated.humanPair;
+      setTournament(updated);
+      const opponent = updated.participants.find((fighter) => fighter.id === opponentId);
+      navigate("/battle", {
+        state: {
+          gameMode: "leaderboard-tournament",
+          leaderboardTournament: true,
+          leaderboardTournamentId: tournament.id,
+          leaderboardTournamentMatchId: simulated.humanPair.id,
+          leaderboardTournamentRoundLimit: currentPhase.roundLimit,
+          playerId: player.id,
+          opponentId,
+          difficulty: opponent?.difficulty || "Normal",
+          opponentDifficulty: opponent?.difficulty || "Normal",
+        },
+      });
+      return;
+    }
+    updated.matchDay += 1;
+    updated.matchDayStarted = false;
+    setTournament(updated);
+    setMessage("CPU matchday simulated. Continue to the next matchday.");
+  };
+
+  const advancePhase = () => {
+    if (!tournament) return;
+    const currentPhase = getLeaderboardPhase(tournament);
+    const eliminationCount = getLeaderboardEliminationCount(tournament);
+    const ordered = getLeaderboardStandings(tournament.participants.filter((fighter) => !fighter.eliminated));
+    const eliminatedIds = new Set(ordered.slice(-eliminationCount).map((fighter) => fighter.id));
+    let participants = tournament.participants.map((fighter) => ({
+      ...fighter,
+      eliminated: fighter.eliminated || eliminatedIds.has(fighter.id),
+    }));
+    const remaining = participants.filter((fighter) => !fighter.eliminated).length;
+    if (remaining % 2 !== 0) {
+      setMessage("Elimination cancelled: it would leave an odd number of active fighters.");
+      return;
+    }
+    if (tournament.phaseIndex < LEADERBOARD_PHASES.length - 1) {
+      setTournament({ ...tournament, participants, phaseIndex: tournament.phaseIndex + 1, matchDay: 0, matchDayStarted: false, status: "ready" });
+      setMessage(`${eliminationCount} fighters eliminated. ${remaining} remain.`);
+      return;
+    }
+    const standingsNow = getLeaderboardStandings(participants.filter((fighter) => !fighter.eliminated));
+    if (remaining === 6) {
+      const leaderGap = standingsNow[0].points - standingsNow[1].points;
+      const lastGap = standingsNow[0].points - standingsNow[5].points;
+      const topThreeGap = standingsNow[0].points - standingsNow[2].points;
+      if (leaderGap > 17) {
+        participants = participants.map((fighter) => ({ ...fighter, eliminated: fighter.id !== standingsNow[0].id }));
+        setTournament({ ...tournament, participants, status: "complete", winnerId: standingsNow[0].id });
+        setMessage("The leader has an insurmountable 17-point lead. Tournament results are ready.");
+        return;
+      }
+      // Provisional interpretation for review: the "top three close" comparison
+      // uses first place versus third place. This is intentionally isolated here.
+      const specialBlock = lastGap <= 13
+        ? { id: "extended", label: "EXTENDED CHAMPIONSHIP", matches: 3, roundLimit: 10, eliminate: 2 }
+        : topThreeGap <= 13
+          ? { id: "close-top-three", label: "TOP-THREE SHOWDOWN", matches: 2, roundLimit: 10, eliminate: 4 }
+          : { id: "standard-championship", label: "CHAMPIONSHIP PHASE", matches: 2, roundLimit: 10, eliminate: 2 };
+      setTournament({ ...tournament, participants, phaseIndex: LEADERBOARD_PHASES.length, specialBlock, matchDay: 0, status: "ready" });
+      setMessage(`${specialBlock.label} begins. ${remaining} fighters remain.`);
+      return;
+    }
+    if (remaining > 2) {
+      const specialBlock = { ...(tournament.specialBlock || { id: "extended", label: "EXTENDED CHAMPIONSHIP", roundLimit: 10 }), matches: 3, eliminate: 2 };
+      setTournament({ ...tournament, participants, specialBlock, matchDay: 0, status: "ready" });
+      setMessage("The championship continues. Two more fighters will be eliminated after this block.");
+    } else {
+      setTournament({
+        ...tournament,
+        participants,
+        phaseIndex: LEADERBOARD_PHASES.length + 1,
+        specialBlock: { id: "grand-final", label: "GRAND FINAL", matches: 1, roundLimit: 10, eliminate: 0 },
+        matchDay: 0,
+        matchDayStarted: false,
+        status: "ready",
+      });
+      setMessage("Only two contenders remain. The grand final begins!");
+    }
+  };
+
+  const finishRewards = () => {
+    if (!tournament || tournament.rewardClaimed) return;
+    const finalStandings = getLeaderboardStandings(tournament.participants);
+    const place = finalStandings.findIndex((fighter) => fighter.isPlayer) + 1;
+    const reward = LEADERBOARD_TOURNAMENT_REWARDS[place] || 0;
+    if (reward > 0) addCoins(reward);
+    setTournament({ ...tournament, rewardClaimed: true, playerPlacement: place, playerReward: reward });
+    setMessage(reward ? `You earned ${reward.toLocaleString()} coins for ${place}${place === 1 ? "st" : place === 2 ? "nd" : place === 3 ? "rd" : "th"} place.` : "Tournament complete. Better luck next time!");
+  };
+
+  const resetTournament = () => {
+    saveLeaderboardTournament(null);
+    setTournament(null);
+    setSelectedPlayerId(selectableFighters[0]?.id || "");
+    setMessage("");
+  };
+
+  const canAdvancePhase = tournament && !tournament.pendingHumanMatch && !tournament.matchDayStarted &&
+    tournament.matchDay >= phase.matches;
+
+  return (
+    <main className="wcl-screen">
+      <header className="wcl-header">
+        <button type="button" onClick={() => navigate("/")}>← HOME</button>
+        <div><span>WILD CARDS</span><strong>LEADERBOARD TOURNAMENT</strong></div>
+        <span className="wcl-header-count">16 CONTENDERS</span>
+      </header>
+
+      {!tournament ? (
+        <section className="wcl-setup">
+          <p className="wcl-kicker">A DIFFERENT KIND OF CHAMPIONSHIP</p>
+          <h1>THE LEAGUE</h1>
+          <p>Sixteen fighters. No brackets. Every contender fights their way up the leaderboard.</p>
+          <div className="wcl-roster-grid">
+            {selectableFighters.map((fighter) => (
+              <FighterCard key={fighter.id} fighter={fighter} selected={selectedPlayerId === fighter.id} onClick={() => setSelectedPlayerId(fighter.id)} />
+            ))}
+          </div>
+          <button className="wcl-primary" type="button" disabled={!selectedPlayerId || eligibleFighters.length < 16} onClick={beginTournament}>START 16-FIGHTER LEAGUE</button>
+          {eligibleFighters.length < 16 && <p className="wcl-warning">You need {16 - eligibleFighters.length} more eligible fighters. Yoruichi is reserved for the secret challenge.</p>}
+        </section>
+      ) : (
+        <div className="wcl-layout">
+          <section className="wcl-main-panel">
+            <div className="wcl-phase-heading">
+              <div><span>PHASE {Math.min(tournament.phaseIndex + 1, 5)} · {phase.label}</span><h1>{isFinished ? "TOURNAMENT COMPLETE" : "THE LEAGUE CONTINUES"}</h1></div>
+              <div className="wcl-round-counter"><strong>{activeCount}</strong><span>FIGHTERS LEFT</span></div>
+            </div>
+            <div className="wcl-progress-track"><span style={{ width: `${Math.min(100, (tournament.phaseIndex / 5) * 100)}%` }} /></div>
+            <div className="wcl-match-summary">
+              <div><span>MATCHES THIS PHASE</span><strong>{Math.min(tournament.matchDay, phase.matches)} / {phase.matches}</strong></div>
+              <div><span>BATTLE ROUND CAP</span><strong>{phase.roundLimit} ROUNDS</strong></div>
+              <div><span>POINTS SYSTEM</span><strong>5 · 3 · 1</strong></div>
+            </div>
+
+            {message && <p className="wcl-message" role="status">{message}</p>}
+
+            {isFinished ? (
+              <section className="wcl-finish">
+                <p className="wcl-kicker">FINAL STANDINGS</p>
+                <h2>{player?.id === tournament.winnerId ? "CHAMPION!" : "TOURNAMENT COMPLETE"}</h2>
+                <p>{tournament.playerPlacement ? `You finished ${tournament.playerPlacement}${tournament.playerPlacement === 1 ? "st" : tournament.playerPlacement === 2 ? "nd" : tournament.playerPlacement === 3 ? "rd" : "th"}.` : "Your final placement is shown in the leaderboard."}</p>
+                {!tournament.rewardClaimed ? <button type="button" className="wcl-primary" onClick={finishRewards}>CLAIM TOURNAMENT REWARD</button> : <strong className="wcl-reward-claimed">+{(tournament.playerReward || 0).toLocaleString()} COINS</strong>}
+                {standings[0]?.isPlayer && !unlocked.has("yoruichi") && (
+                  <button
+                    type="button"
+                    className="wcl-primary wcl-secret-challenge"
+                    onClick={() => navigate("/battle", {
+                      state: {
+                        gameMode: "quick",
+                        playerId: player.id,
+                        opponentId: "yoruichi",
+                        difficulty: "Hard",
+                        opponentDifficulty: "Hard",
+                        leaderboardYoruichiChallenge: true,
+                      },
+                    })}
+                  >
+                    FACE THE SECRET CHAMPION · YORUICHI
+                  </button>
+                )}
+                {unlocked.has("yoruichi") && <p className="wcl-reward-claimed">SECRET CHAMPION DEFEATED · YORUICHI UNLOCKED</p>}
+                <button type="button" className="wcl-secondary" onClick={resetTournament}>START A NEW TOURNAMENT</button>
+              </section>
+            ) : (
+              <div className="wcl-actions">
+                {canAdvancePhase ? (
+                  <button type="button" className="wcl-primary" onClick={advancePhase}>REVEAL ELIMINATIONS & CONTINUE</button>
+                ) : (
+                  <button type="button" className="wcl-primary" onClick={playNextMatch} disabled={Boolean(tournament.pendingHumanMatch) || tournament.matchDayStarted}>
+                    {player?.eliminated ? "SIMULATE NEXT MATCHDAY" : "PLAY NEXT MATCH"}
+                  </button>
+                )}
+                {tournament.pendingHumanMatch && <p className="wcl-warning">Finish your battle to update the standings.</p>}
+              </div>
+            )}
+          </section>
+
+          <aside className="wcl-standings-panel">
+            <div className="wcl-standings-heading"><h2>LIVE STANDINGS</h2><button type="button" onClick={() => setShowStandings((value) => !value)}>{showStandings ? "HIDE" : "SHOW"}</button></div>
+            {showStandings && <ol className="wcl-standings-list">
+              {standings.map((fighter, index) => (
+                <li key={fighter.id} className={`${fighter.isPlayer ? "is-player" : ""} ${fighter.eliminated ? "is-eliminated" : ""}`}>
+                  <span className="wcl-rank">{index + 1}</span>
+                  <img src={imageFor(fighterFor(fighter.id))} alt="" />
+                  <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU" : fighter.difficulty}</small></span>
+                  <strong className="wcl-points">{fighter.points}</strong>
+                </li>
+              ))}
+            </ol>}
+          </aside>
+        </div>
+      )}
+    </main>
+  );
+}

@@ -137,6 +137,7 @@ export const roster = [
     data: Yoruichi,
     color: "yoruichi",
     description: "THE THUNDER GOD",
+    isSecretUnlock: true,
   },
   // =====================================
   // FESTIVAL SECRET CHARACTERS
@@ -389,7 +390,10 @@ function CharacterSelection() {
   const isUnlocked = (fighter) => unlockedIds.includes(fighter.id);
   const visibleRoster = roster
     .map((fighter, index) => ({ fighter, index }))
-    .filter(({ fighter }) => !fighter.isFestivalSecret || isUnlocked(fighter));
+    .filter(({ fighter }) =>
+      (!fighter.isFestivalSecret || isUnlocked(fighter)) &&
+      (!fighter.isSecretUnlock || isUnlocked(fighter))
+    );
 
   const changeFighter = (direction, playerId = "player1") => {
     if (phase !== "player" || (localPvP && pvpConfirmed[playerId])) return;
@@ -612,7 +616,8 @@ function CharacterSelection() {
       .filter(
         ({ fighter }) =>
           !playerIds.includes(fighter.id) &&
-          (!fighter.isFestivalSecret || unlockedIds.includes(fighter.id)),
+          (!fighter.isFestivalSecret || unlockedIds.includes(fighter.id)) &&
+          (!fighter.isSecretUnlock || unlockedIds.includes(fighter.id)),
       );
 
     if (eligibleOpponents.length < cpuFighterCount) {

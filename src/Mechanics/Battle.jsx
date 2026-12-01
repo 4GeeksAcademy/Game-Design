@@ -473,6 +473,23 @@ function BattleMatch() {
       setCharacter({ ...character });
       setOpponent({ ...opponent });
 
+      if (levelConfig.leaderboardTournament && roundNumber >= Number(levelConfig.leaderboardTournamentRoundLimit || 10)) {
+        const playerHealth = Math.max(0, Number(character.health) || 0);
+        const opponentHealth = Math.max(0, Number(opponent.health) || 0);
+        const draw = playerHealth === opponentHealth;
+        const playerLost = playerHealth < opponentHealth;
+        setKnockout({
+          defeated: draw ? "DRAW" : playerLost ? character.name : opponent.name,
+          winner: draw ? "DRAW" : playerLost ? opponent.name : character.name,
+          defeatedImage: draw ? "" : playerLost ? character.image : opponent.image,
+          winnerImage: draw ? "" : playerLost ? opponent.image : character.image,
+          winnerHealth: draw ? 0 : playerLost ? opponentHealth : playerHealth,
+          winnerMaximumHealth: draw ? 0 : playerLost ? opponent.maximumHealth : character.maximumHealth,
+          defeatedTeam: draw ? "draw" : playerLost ? "player" : "opponent",
+        });
+        return;
+      }
+
       setRoundNumber((round) => round + 1);
       setShowRoundIntro(true);
       setCurrentTurn("intro");
@@ -1179,7 +1196,24 @@ const stunOptions = {
           difficulty={cpuDifficulty}
           comboMultiplier={Math.max(1, highestCombo)}
           onRematch={resetBattle}
-          onTournamentComplete={levelConfig.tournament ? () => navigate("/tournament", {
+          draw={knockout.defeatedTeam === "draw"}
+          onTournamentComplete={levelConfig.leaderboardYoruichiChallenge
+            ? () => navigate("/leaderboard-tournament", {
+                state: { leaderboardYoruichiResult: { won: knockout.defeatedTeam === "opponent" } },
+              })
+            : levelConfig.leaderboardTournament
+              ? () => navigate("/leaderboard-tournament", {
+                  state: {
+                    leaderboardTournamentResult: {
+                      matchId: levelConfig.leaderboardTournamentMatchId,
+                      won: knockout.defeatedTeam === "opponent",
+                      draw: knockout.defeatedTeam === "draw",
+                      damageDealt,
+                    },
+                  },
+                })
+              : levelConfig.tournament
+                ? () => navigate("/tournament", {
             state: {
               tournament: levelConfig.tournament,
               tournamentResult: {
