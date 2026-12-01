@@ -1152,7 +1152,7 @@ const stunOptions = {
 
           <div className="battle-finish-versus">
             <div className="battle-finish-side defeated-side">
-              <h2>DEFEATED</h2>
+              <h2>{knockout.defeatedTeam === "draw" ? "FIGHTER 1" : "DEFEATED"}</h2>
 
               <div className="battle-finish-card is-defeated-card">
                 {knockout.defeatedImage && (
@@ -1160,14 +1160,14 @@ const stunOptions = {
                 )}
 
                 <strong>{knockout.defeated}</strong>
-                <span>K.O.</span>
+                <span>{knockout.defeatedTeam === "draw" ? `${character.health} HP REMAINING` : "K.O."}</span>
               </div>
             </div>
 
             <div className="battle-finish-vs">VS</div>
 
             <div className="battle-finish-side winning-side">
-              <h2>WINNER</h2>
+              <h2>{knockout.defeatedTeam === "draw" ? "FIGHTER 2" : "WINNER"}</h2>
 
               <div className="battle-finish-card is-winning-card">
                 {knockout.winnerImage && (
@@ -1175,7 +1175,7 @@ const stunOptions = {
                 )}
 
                 <strong>{knockout.winner}</strong>
-                <span>{knockout.winnerHealth} HP</span>
+                <span>{knockout.defeatedTeam === "draw" ? `${opponent.health} HP REMAINING` : `${knockout.winnerHealth} HP`}</span>
               </div>
             </div>
           </div>
