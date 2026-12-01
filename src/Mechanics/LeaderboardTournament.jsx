@@ -121,13 +121,17 @@ export default function LeaderboardTournament() {
     const [oneId, twoId] = tournament.pendingHumanMatch.fighterIds;
     const playerWon = Boolean(result.won);
     const draw = Boolean(result.draw);
-    const winnerId = draw ? null : playerWon ? player?.id : twoId;
+    const winnerId = draw ? null : playerWon ? player?.id : (oneId === player?.id ? twoId : oneId);
     const updatedParticipants = applyLeaderboardMatch(
-      tournament.participants,
+      tournament.participants.map((fighter) => ({ ...fighter })),
       oneId,
       twoId,
       { draw, winnerId, damageOne: result.damageDealt || 0, damageTwo: 0 },
     );
+    const isFinalMatch = Boolean(tournament.pendingHumanMatch.isFinal);
+    const finalWinnerId = isFinalMatch
+      ? getLeaderboardStandings(updatedParticipants.filter((fighter) => !fighter.eliminated))[0]?.id
+      : null;
     setTournament((current) => ({
       ...current,
       participants: updatedParticipants,
@@ -136,7 +140,8 @@ export default function LeaderboardTournament() {
       pendingHumanMatch: null,
       completedMatchIds: [...current.completedMatchIds, result.matchId],
       pairHistory: [...current.pairHistory, [oneId, twoId].sort().join("::")],
-      status: "ready",
+      status: isFinalMatch ? "complete" : "ready",
+      winnerId: finalWinnerId || current.winnerId,
     }));
     setMessage(draw ? "The match ended in a draw. Both fighters earned 3 points." : playerWon ? "Victory! You earned 5 points." : "Defeat. You earned 1 point.");
     navigate(location.pathname, { replace: true, state: null });
@@ -194,6 +199,56 @@ export default function LeaderboardTournament() {
       tournament.participants,
       tournament.pairHistory,
     );
+    const isGrandFinal = tournament.phaseIndex >= LEADERBOARD_PHASES.length + 1;
+    if (isGrandFinal) {
+      const finalPair = pairings[0];
+      if (!finalPair) {
+        setMessage("The grand final could not be paired. The active roster must contain exactly two fighters.");
+        return;
+      }
+      const [oneId, twoId] = finalPair.fighterIds;
+      const one = tournament.participants.find((fighter) => fighter.id === oneId);
+      const two = tournament.participants.find((fighter) => fighter.id === twoId);
+      if (one.isPlayer || two.isPlayer) {
+        const opponentId = one.isPlayer ? twoId : oneId;
+        const finalMatch = { ...finalPair, isFinal: true };
+        setTournament({ ...tournament, pendingHumanMatch: finalMatch, matchDayStarted: true });
+        navigate("/battle", {
+          state: {
+            gameMode: "leaderboard-tournament",
+            leaderboardTournament: true,
+            leaderboardTournamentId: tournament.id,
+            leaderboardTournamentMatchId: finalPair.id,
+            leaderboardTournamentRoundLimit: currentPhase.roundLimit,
+            playerId: player.id,
+            opponentId,
+            difficulty: (one.isPlayer ? two : one).difficulty || "Normal",
+            opponentDifficulty: (one.isPlayer ? two : one).difficulty || "Normal",
+          },
+        });
+        return;
+      }
+      const finalResult = simulateCpuMatch(one, two, currentPhase.roundLimit);
+      const finalParticipants = applyLeaderboardMatch(
+        tournament.participants.map((fighter) => ({ ...fighter })),
+        oneId,
+        twoId,
+        finalResult,
+      );
+      const champion = getLeaderboardStandings(finalParticipants.filter((fighter) => !fighter.eliminated))[0];
+      setTournament({
+        ...tournament,
+        participants: finalParticipants,
+        status: "complete",
+        winnerId: champion?.id,
+        matchDay: 1,
+        matchDayStarted: false,
+        completedMatchIds: [...tournament.completedMatchIds, finalPair.id],
+        pairHistory: [...tournament.pairHistory, [oneId, twoId].sort().join("::")],
+      });
+      setMessage("The grand final is complete. The champion has been crowned!");
+      return;
+    }
     const simulated = simulateCpuPairings(tournament, pairings, currentPhase.roundLimit);
     const updated = {
       ...tournament,
@@ -276,7 +331,16 @@ export default function LeaderboardTournament() {
       setTournament({ ...tournament, participants, specialBlock, matchDay: 0, status: "ready" });
       setMessage("The championship continues. Two more fighters will be eliminated after this block.");
     } else {
-      setTournament({ ...tournament, participants, status: "complete" });
+      setTournament({
+        ...tournament,
+        participants,
+        phaseIndex: LEADERBOARD_PHASES.length + 1,
+        specialBlock: { id: "grand-final", label: "GRAND FINAL", matches: 1, roundLimit: 10, eliminate: 0 },
+        matchDay: 0,
+        matchDayStarted: false,
+        status: "ready",
+      });
+      setMessage("Only two contenders remain. The grand final begins!");
     }
   };
 
