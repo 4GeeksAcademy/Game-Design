@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { roster } from "./Main Page/CharacterSelection.jsx";
 import { getUnlockedCharacters, addCoins, unlockCharacter } from "./Currency.js";
@@ -69,6 +69,8 @@ export default function LeaderboardTournament() {
   const [selectedPlayerId, setSelectedPlayerId] = useState(() => getUnlockedCharacters().find((id) => id !== "yoruichi") || "");
   const [message, setMessage] = useState("");
   const [showStandings, setShowStandings] = useState(true);
+  const processedResultIdsRef = useRef(new Set());
+  const playNextMatchLockRef = useRef(false);
 
   const unlocked = useMemo(() => new Set(unlockedIds), [unlockedIds]);
   // The player must own their selected fighter, but CPU entrants are drawn
@@ -114,10 +116,14 @@ export default function LeaderboardTournament() {
     }
     const result = location.state?.leaderboardTournamentResult;
     if (!result || !tournament?.pendingHumanMatch) return;
-    if (tournament.completedMatchIds.includes(result.matchId)) {
+    const resultId = result.matchId;
+    if (!resultId || tournament.completedMatchIds.includes(resultId) || processedResultIdsRef.current.has(resultId)) {
       navigate(location.pathname, { replace: true, state: null });
+      playNextMatchLockRef.current = false;
       return;
     }
+    // Protect against duplicate result navigation and React StrictMode effect replay.
+    processedResultIdsRef.current.add(resultId);
     const [oneId, twoId] = tournament.pendingHumanMatch.fighterIds;
     const playerWon = Boolean(result.won);
     const draw = Boolean(result.draw);
@@ -138,12 +144,13 @@ export default function LeaderboardTournament() {
       matchDay: current.matchDay + 1,
       matchDayStarted: false,
       pendingHumanMatch: null,
-      completedMatchIds: [...current.completedMatchIds, result.matchId],
+      completedMatchIds: [...current.completedMatchIds, resultId],
       pairHistory: [...current.pairHistory, [oneId, twoId].sort().join("::")],
       status: isFinalMatch ? "complete" : "ready",
       winnerId: finalWinnerId || current.winnerId,
     }));
     setMessage(draw ? "The match ended in a draw. Both fighters earned 3 points." : playerWon ? "Victory! You earned 5 points." : "Defeat. You earned 1 point.");
+    playNextMatchLockRef.current = false;
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, tournament, navigate, player?.id]);
 
@@ -192,9 +199,11 @@ export default function LeaderboardTournament() {
   };
 
   const playNextMatch = () => {
-    if (!tournament || tournament.status === "complete") return;
+    if (!tournament || tournament.status === "complete" || playNextMatchLockRef.current) return;
+    playNextMatchLockRef.current = true;
     if (tournament.participants.filter((fighter) => !fighter.eliminated).length % 2 !== 0) {
       setMessage("Matchmaking blocked: the active participant count must always be even.");
+      playNextMatchLockRef.current = false;
       return;
     }
     const currentPhase = getLeaderboardPhase(tournament);
@@ -207,6 +216,7 @@ export default function LeaderboardTournament() {
       const finalPair = pairings[0];
       if (!finalPair) {
         setMessage("The grand final could not be paired. The active roster must contain exactly two fighters.");
+        playNextMatchLockRef.current = false;
         return;
       }
       const [oneId, twoId] = finalPair.fighterIds;
@@ -250,6 +260,7 @@ export default function LeaderboardTournament() {
         pairHistory: [...tournament.pairHistory, [oneId, twoId].sort().join("::")],
       });
       setMessage("The grand final is complete. The champion has been crowned!");
+      playNextMatchLockRef.current = false;
       return;
     }
     const simulated = simulateCpuPairings(tournament, pairings, currentPhase.roundLimit);
@@ -285,6 +296,7 @@ export default function LeaderboardTournament() {
     updated.matchDayStarted = false;
     setTournament(updated);
     setMessage("CPU matchday simulated. Continue to the next matchday.");
+    playNextMatchLockRef.current = false;
   };
 
   const advancePhase = () => {
