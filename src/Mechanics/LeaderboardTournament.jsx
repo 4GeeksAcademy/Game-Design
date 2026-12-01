@@ -71,14 +71,14 @@ export default function LeaderboardTournament() {
   const [showStandings, setShowStandings] = useState(true);
 
   const unlocked = useMemo(() => new Set(unlockedIds), [unlockedIds]);
-  const eligibleFighters = useMemo(
-    () => roster.filter((fighter) =>
-      fighter.id !== "yoruichi" &&
-      (!fighter.isFestivalSecret || unlocked.has(fighter.id))
-    ),
-    [unlocked],
+  // The player must own their selected fighter, but CPU entrants are drawn
+  // from the complete character roster (including Festival fighters).
+  // Yoruichi is always reserved for the post-tournament secret challenge.
+  const tournamentRoster = useMemo(
+    () => roster.filter((fighter) => fighter.id !== "yoruichi" && !fighter.isSecretUnlock),
+    [],
   );
-  const selectableFighters = eligibleFighters.filter((fighter) => unlocked.has(fighter.id));
+  const selectableFighters = tournamentRoster.filter((fighter) => unlocked.has(fighter.id));
   const standings = useMemo(
     () => tournament ? getLeaderboardStandings(tournament.participants) : [],
     [tournament],
@@ -148,20 +148,23 @@ export default function LeaderboardTournament() {
   }, [location.state, tournament, navigate, player?.id]);
 
   const beginTournament = () => {
-    const selected = eligibleFighters.find((fighter) => fighter.id === selectedPlayerId);
-    if (!selected || selectableFighters.length === 0) {
+    const selected = selectableFighters.find((fighter) => fighter.id === selectedPlayerId);
+    if (!selected) {
       setMessage("Choose one of your unlocked fighters before starting.");
       return;
     }
-    if (eligibleFighters.length < 16) {
-      setMessage(`The tournament needs 16 eligible fighters. There are currently ${eligibleFighters.length}.`);
-      return;
+    const cpuPool = tournamentRoster.filter((fighter) => fighter.id !== selected.id);
+    // Fisher–Yates shuffle: all 15 CPU entrants are unique and randomized.
+    const randomizedCpuPool = [...cpuPool];
+    for (let index = randomizedCpuPool.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [randomizedCpuPool[index], randomizedCpuPool[swapIndex]] =
+        [randomizedCpuPool[swapIndex], randomizedCpuPool[index]];
     }
-    const playerIndex = eligibleFighters.findIndex((fighter) => fighter.id === selected.id);
-    const ordered = [selected, ...eligibleFighters.filter((fighter) => fighter.id !== selected.id)];
+    const ordered = [selected, ...randomizedCpuPool];
     const next = createLeaderboardTournament(selected, ordered);
     next.status = "ready";
-    next.playerSeed = playerIndex;
+    next.playerSeed = 0;
     setTournament(next);
     setMessage("Your 16-fighter league is ready. Every active fighter will receive an opponent.");
   };
@@ -382,8 +385,8 @@ export default function LeaderboardTournament() {
               <FighterCard key={fighter.id} fighter={fighter} selected={selectedPlayerId === fighter.id} onClick={() => setSelectedPlayerId(fighter.id)} />
             ))}
           </div>
-          <button className="wcl-primary" type="button" disabled={!selectedPlayerId || eligibleFighters.length < 16} onClick={beginTournament}>START 16-FIGHTER LEAGUE</button>
-          {eligibleFighters.length < 16 && <p className="wcl-warning">You need {16 - eligibleFighters.length} more eligible fighters. Yoruichi is reserved for the secret challenge.</p>}
+          <button className="wcl-primary" type="button" disabled={!selectedPlayerId} onClick={beginTournament}>START 16-FIGHTER LEAGUE</button>
+          <p className="wcl-roster-note">Your chosen fighter plus 15 randomly selected CPU contenders. Yoruichi is reserved for the secret champion challenge.</p>
         </section>
       ) : (
         <div className="wcl-layout">
