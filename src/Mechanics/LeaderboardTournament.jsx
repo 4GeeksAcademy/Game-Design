@@ -526,8 +526,11 @@ export default function LeaderboardTournament() {
   const resetTournament = () => {
     saveLeaderboardTournament(null);
     setTournament(null);
+    setOpponentIntro(null);
+    setShowResumePrompt(false);
     setSelectedPlayerId(selectableFighters[0]?.id || "");
     setMessage("");
+    playNextMatchLockRef.current = false;
   };
 
   const canAdvancePhase = tournament && !tournament.pendingHumanMatch && !tournament.matchDayStarted &&
@@ -537,7 +540,7 @@ export default function LeaderboardTournament() {
     <main className="wcl-screen">
       <header className="wcl-header">
         <button type="button" onClick={() => { if (tournament) saveLeaderboardTournament(tournament); navigate("/"); }}>{tournament ? "SAVE & EXIT" : "← HOME"}</button>
-        {tournament && <button type="button" onClick={() => { saveLeaderboardTournament(tournament); setMessage("Tournament progress saved. You can continue whenever you return."); }}>SAVE PROGRESS</button>}
+        {tournament && <><button type="button" onClick={() => { saveLeaderboardTournament(tournament); setMessage("Tournament progress saved. You can continue whenever you return."); }}>SAVE PROGRESS</button><button type="button" className="wcl-reset-header" onClick={resetTournament}>RESET TOURNAMENT</button></>}
         <div><span>WILD CARDS</span><strong>LEADERBOARD TOURNAMENT</strong></div>
         <span className="wcl-header-count">16 CONTENDERS</span>
       </header>
@@ -549,7 +552,7 @@ export default function LeaderboardTournament() {
             <h1>CONTINUE YOUR TOURNAMENT?</h1>
             <p>Saved progress found · {savedTournament.participants?.filter((fighter) => !fighter.eliminated).length ?? 0} fighters remain · Phase {(savedTournament.phaseIndex ?? 0) + 1}</p>
             <button type="button" className="wcl-primary" onClick={() => { setTournament(savedTournament); setShowResumePrompt(false); }}>CONTINUE TOURNAMENT</button>
-            <button type="button" className="wcl-secondary" onClick={() => { saveLeaderboardTournament(null); setShowResumePrompt(false); }}>START A NEW TOURNAMENT</button>
+            <button type="button" className="wcl-secondary" onClick={resetTournament}>RESET & START NEW TOURNAMENT</button>
           </div>
         </section>
       ) : (
@@ -626,7 +629,7 @@ export default function LeaderboardTournament() {
             ) : (
               <div className="wcl-actions">
                 {tournament.pendingHumanMatch ? (
-                  <button type="button" className="wcl-primary" onClick={resumePendingMatch}>RESUME YOUR MATCH ▶</button>
+                  <button type="button" className="wcl-primary" onClick={resumePendingMatch}>CONTINUE MATCH ▶</button>
                 ) : canAdvancePhase ? (
                   <button type="button" className="wcl-primary" onClick={advancePhase}>REVEAL ELIMINATIONS & CONTINUE</button>
                 ) : (
@@ -651,6 +654,24 @@ export default function LeaderboardTournament() {
               ))}
             </ol>}
           </aside>
+        </div>
+      )}
+      {opponentIntro && (
+        <div className="wcl-cinematic-overlay wcl-opponent-intro-overlay" role="dialog" aria-modal="true" aria-labelledby="wcl-opponent-intro-title">
+          <div className="wcl-opponent-intro-card">
+            <p className="wcl-kicker">{opponentIntro.isFinal ? "THE GRAND FINAL" : "YOUR NEXT LEAGUE MATCH"}</p>
+            <span className="wcl-opponent-intro-label">YOUR NEXT OPPONENT</span>
+            <img src={imageFor(fighterFor(opponentIntro.opponentId))} alt="" />
+            <h2 id="wcl-opponent-intro-title">{opponentIntro.opponent?.name || "UNKNOWN CONTENDER"}</h2>
+            <div className="wcl-opponent-intro-stats">
+              <span><small>LEADERBOARD POSITION</small><strong>#{opponentIntro.position || "—"}</strong></span>
+              <span><small>CPU DIFFICULTY</small><strong>{String(opponentIntro.opponent?.difficulty || "NORMAL").toUpperCase()}</strong></span>
+              <span><small>ROUND LIMIT</small><strong>{opponentIntro.roundLimit} ROUNDS</strong></span>
+            </div>
+            <p className="wcl-opponent-intro-copy">The next contender is waiting. Prepare yourself.</p>
+            <button className="wcl-primary" type="button" onClick={enterIntroducedMatch}>ENTER THE ARENA ▶</button>
+            <button className="wcl-secondary" type="button" onClick={() => setOpponentIntro(null)}>BACK TO LEADERBOARD</button>
+          </div>
         </div>
       )}
       {showTournamentIntro && (
