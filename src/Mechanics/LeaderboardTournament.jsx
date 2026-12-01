@@ -118,6 +118,15 @@ export default function LeaderboardTournament() {
   }, [isFinished, standings, challengeResultReveal, eliminationReveal, specialPhaseReveal]);
 
   useEffect(() => {
+    if (!challengeResultReveal?.revealPlacements) return undefined;
+    const timer = window.setTimeout(() => {
+      if (challengeResultReveal.stage >= 3) setChallengeResultReveal(null);
+      else setChallengeResultReveal((current) => current ? { ...current, stage: current.stage + 1 } : current);
+    }, challengeResultReveal.stage === 0 ? 2100 : 1900);
+    return () => window.clearTimeout(timer);
+  }, [challengeResultReveal]);
+
+  useEffect(() => {
     if (!finalResultsReveal) return undefined;
     const isLastReveal = finalResultsReveal.stage >= 3;
     const timer = window.setTimeout(() => {
@@ -408,7 +417,10 @@ export default function LeaderboardTournament() {
     const currentPhase = getLeaderboardPhase(tournament);
     const challengeWinner = getLeaderboardChallengeWinner(tournament.participants, tournament.phaseChallenge);
     const challengeHistory = [...(tournament.challengeHistory ?? []), { phaseIndex: tournament.phaseIndex, challenge: tournament.phaseChallenge, winnerId: challengeWinner?.id ?? null, winningScore: challengeWinner ? Number(challengeWinner.phaseStats?.[tournament.phaseChallenge?.metric]) || 0 : 0 }];
-    if (tournament.phaseChallenge) setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: challengeWinner });
+    if (tournament.phaseChallenge) {
+      const phaseStandings = getLeaderboardStandings(tournament.participants.filter((fighter) => !fighter.eliminated));
+      setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: challengeWinner, revealPlacements: true, lowerPlacements: phaseStandings.slice(3).reverse(), podium: [phaseStandings[2], phaseStandings[1], phaseStandings[0]].filter(Boolean), stage: 0 });
+    }
     const eliminationCount = getLeaderboardEliminationCount(tournament);
     const ordered = getLeaderboardStandings(tournament.participants.filter((fighter) => !fighter.eliminated));
     const eliminatedFighters = ordered.slice(-eliminationCount).reverse();
@@ -649,11 +661,36 @@ export default function LeaderboardTournament() {
       {challengeResultReveal && (
         <div className="wcl-cinematic-overlay wcl-result-reveal-overlay">
           <div className="wcl-challenge-result">
-            <p>PHASE CHALLENGE COMPLETE</p>
+            <p>PHASE {challengeResultReveal.revealPlacements ? (tournament?.phaseIndex ?? 0) + 1 : "CHALLENGE"} · RESULTS</p>
             <h2>{challengeResultReveal.challenge.title}</h2>
-            <strong>{challengeResultReveal.winner?.name || "NO CLEAR WINNER"}</strong>
-            <span>{challengeResultReveal.winner ? "TOP PERFORMER THIS PHASE" : "NO PERFORMANCE RECORDED"}</span>
-            <button className="wcl-primary" type="button" onClick={() => setChallengeResultReveal(null)}>CONTINUE</button>
+            {challengeResultReveal.revealPlacements && challengeResultReveal.stage === 0 ? (
+              <div className="wcl-lower-placements">
+                {challengeResultReveal.lowerPlacements.map((fighter, index) => (
+                  <div className="wcl-lower-placement" style={{ "--reveal-index": index }} key={fighter.id}>
+                    <span>#{getLeaderboardStandings(tournament.participants).findIndex((entry) => entry.id === fighter.id) + 1}</span>
+                    <img src={imageFor(fighterFor(fighter.id))} alt="" />
+                    <strong>{fighter.name}</strong>
+                  </div>
+                ))}
+              </div>
+            ) : challengeResultReveal.revealPlacements ? (
+              (() => {
+                const fighter = challengeResultReveal.podium[challengeResultReveal.stage - 1];
+                const place = 4 - challengeResultReveal.stage;
+                return fighter ? <div className={"wcl-podium-winner place-" + place}>
+                  <span className="wcl-podium-place">{place === 1 ? "1ST PLACE" : place === 2 ? "2ND PLACE" : "3RD PLACE"}</span>
+                  <img src={imageFor(fighterFor(fighter.id))} alt="" />
+                  <strong>{fighter.name}</strong>
+                  <span>{fighter.points} POINTS</span>
+                </div> : <strong>RESULTS RECORDED</strong>;
+              })()
+            ) : (
+              <>
+                <strong>{challengeResultReveal.winner?.name || "NO CLEAR WINNER"}</strong>
+                <span>{challengeResultReveal.winner ? "TOP PERFORMER THIS PHASE" : "NO PERFORMANCE RECORDED"}</span>
+              </>
+            )}
+            <button className="wcl-primary" type="button" onClick={() => setChallengeResultReveal(null)}>SKIP / CONTINUE</button>
           </div>
         </div>
       )}
