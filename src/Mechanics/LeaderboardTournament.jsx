@@ -166,7 +166,7 @@ export default function LeaderboardTournament() {
       tournament.participants.map((fighter) => ({ ...fighter })),
       oneId,
       twoId,
-      { draw, winnerId, damageOne: oneId === player?.id ? (result.damageDealt || 0) : 0, damageTwo: twoId === player?.id ? (result.damageDealt || 0) : 0, hitsOne: oneId === player?.id ? (result.attacksUsed || 0) : 0, hitsTwo: twoId === player?.id ? (result.attacksUsed || 0) : 0 },
+      { draw, winnerId, damageOne: oneId === player?.id ? (result.damageDealt || 0) : (result.opponentDamageDealt || 0), damageTwo: twoId === player?.id ? (result.damageDealt || 0) : (result.opponentDamageDealt || 0), hitsOne: oneId === player?.id ? (result.attacksUsed || 0) : (result.opponentAttacksUsed || 0), hitsTwo: twoId === player?.id ? (result.attacksUsed || 0) : (result.opponentAttacksUsed || 0) },
     );
     const nextPlayerRank = getLeaderboardStandings(updatedParticipants).findIndex((fighter) => fighter.isPlayer) + 1;
     const rankMovement = { from: previousPlayerRank, to: nextPlayerRank, delta: previousPlayerRank - nextPlayerRank };
@@ -219,6 +219,8 @@ export default function LeaderboardTournament() {
         [randomizedCpuPool[swapIndex], randomizedCpuPool[index]];
     }
     const ordered = [selected, ...randomizedCpuPool];
+    finalRevealStartedRef.current = false;
+    setFinalResultsReveal(null);
     const next = createLeaderboardTournament(selected, ordered);
     next.status = "ready";
     next.playerSeed = 0;
