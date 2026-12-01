@@ -1121,9 +1121,11 @@ const stunOptions = {
       {knockout && !comboBreakState && showFinishOverlay && !showResults && (
         <div
           className={`battle-finish-overlay ${
-            knockout.defeatedTeam === "player"
-              ? "finish-defeat"
-              : "finish-victory"
+            knockout.defeatedTeam === "draw"
+              ? "finish-draw"
+              : knockout.defeatedTeam === "player"
+                ? "finish-defeat"
+                : "finish-victory"
           } ${isFinishFadingOut ? "is-fading-out" : ""}`}
           role="alert"
           aria-live="assertive"
@@ -1133,11 +1135,11 @@ const stunOptions = {
           <p className="battle-finish-eyebrow">Wild Cards</p>
 
           <h1 className="battle-finish-title">
-            {knockout.defeatedTeam === "player" ? "DEFEAT" : "VICTORY"}
+            {knockout.defeatedTeam === "draw" ? "DRAW" : knockout.defeatedTeam === "player" ? "DEFEAT" : "VICTORY"}
           </h1>
 
           <p className="battle-finish-message">
-            {knockout.winner} WINS THE MATCH
+            {knockout.defeatedTeam === "draw" ? "TIME LIMIT REACHED · NO KNOCKOUT" : `${knockout.winner} WINS THE MATCH`}
           </p>
 
           <div className="battle-finish-versus">
