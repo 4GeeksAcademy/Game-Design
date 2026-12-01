@@ -243,6 +243,7 @@ function FighterPreview({
               <img key={combatEffect?.id ?? "idle"} className="fighter-portrait" src={fighter.image} alt="" />
               {hasStunnedAttacks && <span className="team-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
               {["debuff-drain", "damage"].includes(combatEffect?.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
+              {combatEffect?.type === "poison" && <span key={combatEffect.id} className="poison-droplet-visual" aria-hidden="true"><i /><i /><i /><i /></span>}
             </div>
           )}
           {combatEffect && (
@@ -282,6 +283,12 @@ function FighterPreview({
             <div><span>COOLDOWN</span><b>{cooldownCurrent}/{cooldownMaximum}</b></div>
           </div>
 
+          {(fighter.activePoisonStacks ?? []).length > 0 && (
+            <div className="fighter-info-effects solo-poison-status">
+              <strong>☠ POISONED · {fighter.activePoisonStacks.length} STACKS</strong>
+              <span>Each stack deals damage every round until cleansed</span>
+            </div>
+          )}
           {activeModifiers.length > 0 && (
             <div className="fighter-info-effects">
               <strong>ACTIVE EFFECTS</strong>
@@ -2115,6 +2122,9 @@ export default function TeamBattle() {
             const effectId = Date.now() + Math.random();
             const delay = Math.max(0, (poisonEvent.stackIndex - 1) * 900);
             window.setTimeout(() => {
+              if (teams.player.some((playerFighter) => playerFighter.name === poisonEvent.source)) {
+                setDamageDealt((total) => total + poisonEvent.damage);
+              }
               setCombatEffects((current) => ({
                 ...current,
                 [updatedFighter.id]: {
