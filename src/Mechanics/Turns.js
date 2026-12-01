@@ -1,4 +1,4 @@
-import { applyEffects, tickRegenerationEffects } from "./Health.js";
+import { applyEffects, tickRegenerationEffects, tickPoison } from "./Health.js";
 import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
 
 let turns = 1;
@@ -102,7 +102,7 @@ function resetAttacks(attacks, fighters = []) {
   });
 }
 
-function turn(playerOne, playerTwo) {
+function turn(playerOne, playerTwo, onPoisonTick) {
   if (playerOne.turnFinished && playerTwo.turnFinished) {
     turns++;
 
@@ -111,6 +111,12 @@ function turn(playerOne, playerTwo) {
 
     recoverCooldown(playerOne);
     recoverCooldown(playerTwo);
+
+    // Each poison stack ticks independently at the start of the round.
+    const poisonTicks = [
+      ...tickPoison(playerOne, (event) => onPoisonTick?.(playerOne, event)),
+      ...tickPoison(playerTwo, (event) => onPoisonTick?.(playerTwo, event)),
+    ];
 
     // Tick active regeneration at the start of each new round.
     tickRegenerationEffects(playerOne);
@@ -128,7 +134,9 @@ function turn(playerOne, playerTwo) {
 
     playerOne.attacks = resetAttacks(playerOne.attacks, fighters);
     playerTwo.attacks = resetAttacks(playerTwo.attacks, fighters);
+    return poisonTicks;
   }
+  return [];
 }
 
 export { regenerateMana, recoverCooldown, resetAttacks, turn };
