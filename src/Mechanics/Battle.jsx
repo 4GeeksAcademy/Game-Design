@@ -72,6 +72,7 @@ function createBattleFighter(characterId, battleId, difficulty = "Easy") {
 
   return {
     ...data,
+    activePoisonStacks: [],
     id: battleId,
     image: getCharacterImage(selected.id, selected.image ?? data.image),
     activeModifiers: (data.activeModifiers ?? []).map((modifier) => ({
@@ -114,6 +115,7 @@ function cloneBattleAttackForPreview(attack) {
 function cloneBattleFighterForPreview(fighter) {
   return {
     ...fighter,
+    activePoisonStacks: (fighter?.activePoisonStacks ?? []).map((stack) => ({ ...stack })),
     defense:
       typeof fighter?.defense === "object" && fighter.defense
         ? { ...fighter.defense }
