@@ -143,7 +143,7 @@ export default function LeaderboardTournament() {
       tournament.participants.map((fighter) => ({ ...fighter })),
       oneId,
       twoId,
-      { draw, winnerId, damageOne: result.damageDealt || 0, damageTwo: 0 },
+      { draw, winnerId, damageOne: oneId === player?.id ? (result.damageDealt || 0) : 0, damageTwo: twoId === player?.id ? (result.damageDealt || 0) : 0, hitsOne: oneId === player?.id ? (result.attacksUsed || 0) : 0, hitsTwo: twoId === player?.id ? (result.attacksUsed || 0) : 0 },
     );
     const isFinalMatch = Boolean(tournament.pendingHumanMatch.isFinal);
     const finalWinnerId = isFinalMatch
@@ -324,6 +324,9 @@ export default function LeaderboardTournament() {
   const advancePhase = () => {
     if (!tournament) return;
     const currentPhase = getLeaderboardPhase(tournament);
+    const challengeWinner = getLeaderboardChallengeWinner(tournament.participants, tournament.phaseChallenge);
+    const challengeHistory = [...(tournament.challengeHistory ?? []), { phaseIndex: tournament.phaseIndex, challenge: tournament.phaseChallenge, winnerId: challengeWinner?.id ?? null, winningScore: challengeWinner ? Number(challengeWinner.phaseStats?.[tournament.phaseChallenge?.metric]) || 0 : 0 }];
+    if (tournament.phaseChallenge) setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: challengeWinner });
     const eliminationCount = getLeaderboardEliminationCount(tournament);
     const ordered = getLeaderboardStandings(tournament.participants.filter((fighter) => !fighter.eliminated));
     const eliminatedIds = new Set(ordered.slice(-eliminationCount).map((fighter) => fighter.id));
@@ -337,8 +340,11 @@ export default function LeaderboardTournament() {
       return;
     }
     if (tournament.phaseIndex < LEADERBOARD_PHASES.length - 1) {
-      setTournament({ ...tournament, participants, phaseIndex: tournament.phaseIndex + 1, matchDay: 0, matchDayStarted: false, status: "ready" });
-      setMessage(`${eliminationCount} fighters eliminated. ${remaining} remain.`);
+      const nextChallenge = rollLeaderboardChallenge();
+      participants = participants.map((fighter) => ({ ...fighter, phaseStats: { damage: 0, hits: 0, wins: 0 } }));
+      setTournament({ ...tournament, participants, challengeHistory, phaseChallenge: nextChallenge, phaseIndex: tournament.phaseIndex + 1, matchDay: 0, matchDayStarted: false, status: "ready" });
+      setShowChallengeReveal(true);
+      setMessage("Phase complete. " + eliminationCount + " fighters eliminated; " + remaining + " remain.");
       return;
     }
     const standingsNow = getLeaderboardStandings(participants.filter((fighter) => !fighter.eliminated));
@@ -348,7 +354,8 @@ export default function LeaderboardTournament() {
       const topThreeGap = standingsNow[0].points - standingsNow[2].points;
       if (leaderGap > 17) {
         participants = participants.map((fighter) => ({ ...fighter, eliminated: fighter.id !== standingsNow[0].id }));
-        setTournament({ ...tournament, participants, status: "complete", winnerId: standingsNow[0].id });
+        setTournament({ ...tournament, participants, challengeHistory, status: "complete", winnerId: standingsNow[0].id });
+        setSpecialPhaseReveal({ kind: "dominant", title: "AN UNTOUCHABLE LEADER", message: standingsNow[0].name + " leads by more than 17 points. The league is over — the champion has been decided." });
         setMessage("The leader has an insurmountable 17-point lead. Tournament results are ready.");
         return;
       }
@@ -359,18 +366,28 @@ export default function LeaderboardTournament() {
         : topThreeGap <= 13
           ? { id: "close-top-three", label: "TOP-THREE SHOWDOWN", matches: 2, roundLimit: 10, eliminate: 4 }
           : { id: "standard-championship", label: "CHAMPIONSHIP PHASE", matches: 2, roundLimit: 10, eliminate: 2 };
-      setTournament({ ...tournament, participants, phaseIndex: LEADERBOARD_PHASES.length, specialBlock, matchDay: 0, status: "ready" });
-      setMessage(`${specialBlock.label} begins. ${remaining} fighters remain.`);
+      const nextChallenge = rollLeaderboardChallenge();
+      participants = participants.map((fighter) => ({ ...fighter, phaseStats: { damage: 0, hits: 0, wins: 0 } }));
+      setTournament({ ...tournament, participants, challengeHistory, phaseChallenge: nextChallenge, phaseIndex: LEADERBOARD_PHASES.length, specialBlock, matchDay: 0, matchDayStarted: false, status: "ready" });
+      setShowChallengeReveal(true);
+      if (specialBlock.id === "extended") setSpecialPhaseReveal({ kind: "extended", title: "THE FIELD IS WIDE OPEN", message: "The leader is within 13 points of last place. Three-match blocks begin now; two contenders will be eliminated after every block." });
+      else if (specialBlock.id === "close-top-three") setSpecialPhaseReveal({ kind: "elite", title: "A THREE-WAY TITLE FIGHT", message: "The top three are within 13 points. Two matches remain before four contenders are eliminated." });
+      else setSpecialPhaseReveal({ kind: "disappointed", title: "NOT COMPETITIVE ENOUGH", message: "The standings have spread out. No special rivalry rule was triggered, so the standard championship rules will apply." });
+      setMessage(specialBlock.label + " begins. " + remaining + " fighters remain.");
       return;
     }
     if (remaining > 2) {
       const specialBlock = { ...(tournament.specialBlock || { id: "extended", label: "EXTENDED CHAMPIONSHIP", roundLimit: 10 }), matches: 3, eliminate: 2 };
-      setTournament({ ...tournament, participants, specialBlock, matchDay: 0, status: "ready" });
+      const nextChallenge = rollLeaderboardChallenge();
+      participants = participants.map((fighter) => ({ ...fighter, phaseStats: { damage: 0, hits: 0, wins: 0 } }));
+      setTournament({ ...tournament, participants, challengeHistory, phaseChallenge: nextChallenge, specialBlock, matchDay: 0, matchDayStarted: false, status: "ready" });
+      setShowChallengeReveal(true);
       setMessage("The championship continues. Two more fighters will be eliminated after this block.");
     } else {
       setTournament({
         ...tournament,
         participants,
+        challengeHistory,
         phaseIndex: LEADERBOARD_PHASES.length + 1,
         specialBlock: { id: "grand-final", label: "GRAND FINAL", matches: 1, roundLimit: 10, eliminate: 0 },
         matchDay: 0,
