@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { roster } from "./Main Page/CharacterSelection.jsx";
-import { getUnlockedCharacters, addCoins } from "./Currency.js";
+import { getUnlockedCharacters, addCoins, unlockCharacter } from "./Currency.js";
+import { unlockAchievement } from "./Main Page/Achievements.js";
 import { getCharacterImage } from "./SkinManager.js";
 import { createWatchBattle, nextWatchAction } from "./WatchBattle.js";
 import {
@@ -98,6 +99,19 @@ export default function LeaderboardTournament() {
   }, []);
 
   useEffect(() => {
+    const secretResult = location.state?.leaderboardYoruichiResult;
+    if (secretResult) {
+      if (secretResult.won) {
+        unlockCharacter("yoruichi");
+        unlockAchievement("yoruichi-conqueror");
+        setUnlockedIds(getUnlockedCharacters());
+        setMessage("Yoruichi has joined your roster! Secret achievement unlocked.");
+      } else {
+        setMessage("Yoruichi defeated you. The secret challenge remains available.");
+      }
+      navigate(location.pathname, { replace: true, state: null });
+      return;
+    }
     const result = location.state?.leaderboardTournamentResult;
     if (!result || !tournament?.pendingHumanMatch) return;
     if (tournament.completedMatchIds.includes(result.matchId)) {
@@ -329,6 +343,25 @@ export default function LeaderboardTournament() {
                 <h2>{player?.id === tournament.winnerId ? "CHAMPION!" : "TOURNAMENT COMPLETE"}</h2>
                 <p>{tournament.playerPlacement ? `You finished ${tournament.playerPlacement}${tournament.playerPlacement === 1 ? "st" : tournament.playerPlacement === 2 ? "nd" : tournament.playerPlacement === 3 ? "rd" : "th"}.` : "Your final placement is shown in the leaderboard."}</p>
                 {!tournament.rewardClaimed ? <button type="button" className="wcl-primary" onClick={finishRewards}>CLAIM TOURNAMENT REWARD</button> : <strong className="wcl-reward-claimed">+{(tournament.playerReward || 0).toLocaleString()} COINS</strong>}
+                {standings[0]?.isPlayer && !unlocked.has("yoruichi") && (
+                  <button
+                    type="button"
+                    className="wcl-primary wcl-secret-challenge"
+                    onClick={() => navigate("/battle", {
+                      state: {
+                        gameMode: "quick",
+                        playerId: player.id,
+                        opponentId: "yoruichi",
+                        difficulty: "Hard",
+                        opponentDifficulty: "Hard",
+                        leaderboardYoruichiChallenge: true,
+                      },
+                    })}
+                  >
+                    FACE THE SECRET CHAMPION · YORUICHI
+                  </button>
+                )}
+                {unlocked.has("yoruichi") && <p className="wcl-reward-claimed">SECRET CHAMPION DEFEATED · YORUICHI UNLOCKED</p>}
                 <button type="button" className="wcl-secondary" onClick={resetTournament}>START A NEW TOURNAMENT</button>
               </section>
             ) : (
