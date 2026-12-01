@@ -124,11 +124,11 @@ const Usopp = {
     speed: 25,
     cost: 15,
     state: true,
-    debuff: {
-      health: 10,
-      defense: 5,
-      agility: 15,
+    poison: {
+      stacks: 2,
+      damagePerStack: 3,
     },
+    poisonRequiresHit: true,
   },
 
   
