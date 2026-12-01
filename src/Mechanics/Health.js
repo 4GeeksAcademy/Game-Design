@@ -184,7 +184,7 @@ function tickPoison(character, onStackDamage) {
     const damage = Math.min(requestedDamage, character.health);
     if (!damage) return;
     character.health = Math.max(0, character.health - damage);
-    const event = { damage, stackIndex: index + 1, totalStacks: stacks.length };
+    const event = { damage, stackIndex: index + 1, totalStacks: stacks.length, source: stack.source };
     outcomes.push(event);
     onStackDamage?.(event);
   });
