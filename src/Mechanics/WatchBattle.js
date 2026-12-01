@@ -19,6 +19,7 @@ export function createWatchBattle(
   fighterTwo,
   difficultyOne = "Normal",
   difficultyTwo = "Normal",
+  roundLimit = MAX_ROUNDS,
 ) {
   const botOne = cloneFighter(fighterOne);
   const botTwo = cloneFighter(fighterTwo);
@@ -31,6 +32,7 @@ export function createWatchBattle(
     fighters: [botOne, botTwo],
     difficulties: [difficultyOne, difficultyTwo],
     round: 1,
+    roundLimit: Math.max(1, Number(roundLimit) || MAX_ROUNDS),
     turnPosition: 0,
     attacksThisTurn: 0,
     finished: false,
@@ -282,7 +284,7 @@ function nextWatchDuelAction(battle) {
     return battle;
   }
 
-  if (battle.round > MAX_ROUNDS) {
+  if (battle.round > Math.min(MAX_ROUNDS, battle.roundLimit ?? MAX_ROUNDS)) {
     finishBattle(battle);
     return battle;
   }
