@@ -64,7 +64,9 @@ function FighterCard({ fighter, selected, onClick }) {
 export default function LeaderboardTournament() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [tournament, setTournament] = useState(() => loadLeaderboardTournament());
+  const [savedTournament] = useState(() => loadLeaderboardTournament());
+  const [tournament, setTournament] = useState(null);
+  const [showResumePrompt, setShowResumePrompt] = useState(() => Boolean(loadLeaderboardTournament()));
   const [unlockedIds, setUnlockedIds] = useState(() => getUnlockedCharacters());
   const [selectedPlayerId, setSelectedPlayerId] = useState(() => getUnlockedCharacters().find((id) => id !== "yoruichi") || "");
   const [message, setMessage] = useState("");
@@ -91,7 +93,8 @@ export default function LeaderboardTournament() {
   const isFinished = tournament?.status === "complete";
 
   useEffect(() => {
-    saveLeaderboardTournament(tournament);
+    // Never erase a saved league just because the resume screen is being shown.
+    if (tournament) saveLeaderboardTournament(tournament);
   }, [tournament]);
 
   useEffect(() => {
@@ -382,12 +385,22 @@ export default function LeaderboardTournament() {
   return (
     <main className="wcl-screen">
       <header className="wcl-header">
-        <button type="button" onClick={() => navigate("/")}>← HOME</button>
+        <button type="button" onClick={() => { if (tournament) saveLeaderboardTournament(tournament); navigate("/"); }}>{tournament ? "SAVE & EXIT" : "← HOME"}</button>
         <div><span>WILD CARDS</span><strong>LEADERBOARD TOURNAMENT</strong></div>
         <span className="wcl-header-count">16 CONTENDERS</span>
       </header>
 
-      {!tournament ? (
+      {!tournament ? showResumePrompt && savedTournament ? (
+        <section className="wcl-resume-screen">
+          <div className="wcl-resume-card">
+            <p className="wcl-kicker">YOUR LEAGUE IS WAITING</p>
+            <h1>CONTINUE YOUR TOURNAMENT?</h1>
+            <p>Saved progress found · {savedTournament.participants?.filter((fighter) => !fighter.eliminated).length ?? 0} fighters remain · Phase {(savedTournament.phaseIndex ?? 0) + 1}</p>
+            <button type="button" className="wcl-primary" onClick={() => { setTournament(savedTournament); setShowResumePrompt(false); }}>CONTINUE TOURNAMENT</button>
+            <button type="button" className="wcl-secondary" onClick={() => { saveLeaderboardTournament(null); setShowResumePrompt(false); }}>START A NEW TOURNAMENT</button>
+          </div>
+        </section>
+      ) : (
         <section className="wcl-setup">
           <p className="wcl-kicker">A DIFFERENT KIND OF CHAMPIONSHIP</p>
           <h1>THE LEAGUE</h1>
