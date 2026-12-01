@@ -284,7 +284,7 @@ function nextWatchDuelAction(battle) {
     return battle;
   }
 
-  if (battle.round > MAX_ROUNDS) {
+  if (battle.round > Math.min(MAX_ROUNDS, battle.roundLimit ?? MAX_ROUNDS)) {
     finishBattle(battle);
     return battle;
   }
