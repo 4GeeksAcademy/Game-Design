@@ -474,18 +474,16 @@ function BattleMatch() {
       setOpponent({ ...opponent });
 
       if (levelConfig.leaderboardTournament && roundNumber >= Number(levelConfig.leaderboardTournamentRoundLimit || 10)) {
-        const playerHealth = Math.max(0, Number(character.health) || 0);
-        const opponentHealth = Math.max(0, Number(opponent.health) || 0);
-        const draw = playerHealth === opponentHealth;
-        const playerLost = playerHealth < opponentHealth;
+        // Tournament time limits are never decided by remaining health.
+        // If neither fighter was knocked out by the final round, the result is a draw.
         setKnockout({
-          defeated: draw ? "DRAW" : playerLost ? character.name : opponent.name,
-          winner: draw ? "DRAW" : playerLost ? opponent.name : character.name,
-          defeatedImage: draw ? "" : playerLost ? character.image : opponent.image,
-          winnerImage: draw ? "" : playerLost ? opponent.image : character.image,
-          winnerHealth: draw ? 0 : playerLost ? opponentHealth : playerHealth,
-          winnerMaximumHealth: draw ? 0 : playerLost ? opponent.maximumHealth : character.maximumHealth,
-          defeatedTeam: draw ? "draw" : playerLost ? "player" : "opponent",
+          defeated: "DRAW",
+          winner: "DRAW",
+          defeatedImage: "",
+          winnerImage: "",
+          winnerHealth: 0,
+          winnerMaximumHealth: 0,
+          defeatedTeam: "draw",
         });
         return;
       }
@@ -1106,6 +1104,7 @@ const stunOptions = {
           opponentTeam={[opponent]}
           playerTeam={[character]}
           isFadingOut={isRoundIntroFadingOut}
+          isFinalRound={Boolean(levelConfig.leaderboardTournament) && roundNumber === Number(levelConfig.leaderboardTournamentRoundLimit || 10)}
         />
       )}
 
