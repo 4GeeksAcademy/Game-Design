@@ -471,7 +471,7 @@ function BattleMatch() {
         const target = fighter.id === character.id ? "player" : "opponent";
         const effectId = Date.now() + Math.random();
         const delay = Math.max(0, (poisonEvent.stackIndex - 1) * 900);
-        setDamageDealt((total) => total + poisonEvent.damage);
+        if (target === "opponent") setDamageDealt((total) => total + poisonEvent.damage);
         window.setTimeout(() => {
           setCombatEffects((current) => ({
             ...current,
