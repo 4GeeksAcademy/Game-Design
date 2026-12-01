@@ -451,7 +451,7 @@ export default function LeaderboardTournament() {
       if (leaderGap > 17) {
         participants = participants.map((fighter) => ({ ...fighter, eliminated: fighter.id !== standingsNow[0].id }));
         setTournament({ ...tournament, participants, challengeHistory, status: "complete", winnerId: standingsNow[0].id });
-        setSpecialPhaseReveal({ kind: "dominant", title: "AN UNTOUCHABLE LEADER", message: standingsNow[0].name + " leads by more than 17 points. The league is over — the champion has been decided." });
+        setSpecialPhaseReveal({ kind: "dominant", title: "AN UNTOUCHABLE LEADER", message: standingsNow[0].name + " leads second place by " + leaderGap + " points, exceeding the 17-point cutoff. The league is over — the champion has been decided." });
         setMessage("The leader has an insurmountable 17-point lead. Tournament results are ready.");
         return;
       }
@@ -466,9 +466,9 @@ export default function LeaderboardTournament() {
       participants = participants.map((fighter) => ({ ...fighter, phaseStats: { damage: 0, hits: 0, wins: 0 } }));
       setTournament({ ...tournament, participants, challengeHistory, phaseChallenge: nextChallenge, phaseIndex: LEADERBOARD_PHASES.length, specialBlock, matchDay: 0, matchDayStarted: false, status: "ready" });
       setShowChallengeReveal(true);
-      if (specialBlock.id === "extended") setSpecialPhaseReveal({ kind: "extended", title: "THE FIELD IS WIDE OPEN", message: "The leader is within 13 points of last place. Three-match blocks begin now; two contenders will be eliminated after every block." });
-      else if (specialBlock.id === "close-top-three") setSpecialPhaseReveal({ kind: "elite", title: "A THREE-WAY TITLE FIGHT", message: "The top three are within 13 points. Two matches remain before four contenders are eliminated." });
-      else setSpecialPhaseReveal({ kind: "disappointed", title: "NOT COMPETITIVE ENOUGH", message: "The standings have spread out. No special rivalry rule was triggered, so the standard championship rules will apply." });
+      if (specialBlock.id === "extended") setSpecialPhaseReveal({ kind: "extended", title: "THE FIELD IS WIDE OPEN", message: "The leader-to-last-place gap is " + lastGap + " points (13 or fewer). Three-match blocks begin now; two contenders will be eliminated after every block." });
+      else if (specialBlock.id === "close-top-three") setSpecialPhaseReveal({ kind: "elite", title: "A THREE-WAY TITLE FIGHT", message: "The leader-to-third-place gap is " + topThreeGap + " points (13 or fewer). Two matches remain before four contenders are eliminated." });
+      else setSpecialPhaseReveal({ kind: "disappointed", title: "NOT COMPETITIVE ENOUGH", message: "The leader-to-last-place gap is " + lastGap + " points and the leader-to-third-place gap is " + topThreeGap + ". No special rivalry rule was triggered, so the standard championship rules will apply." });
       setMessage(specialBlock.label + " begins. " + remaining + " fighters remain.");
       return;
     }
