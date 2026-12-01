@@ -746,7 +746,10 @@ function BattleMatch() {
 
   // Display the round announcement before allowing combat.
   useEffect(() => {
-    if (!showRoundIntro || isPaused) return;
+    // The round announcement must always finish its exit sequence. Pausing
+    // during the intro previously cancelled both timers and could leave the
+    // final-round warning/overlay stuck over the battle screen.
+    if (!showRoundIntro) return;
 
     setIsRoundIntroFadingOut(false);
 
@@ -766,7 +769,7 @@ function BattleMatch() {
       clearTimeout(fadeTimer);
       clearTimeout(finishTimer);
     };
-  }, [showRoundIntro, isPaused]);
+  }, [showRoundIntro]);
 
   // Countdown for the player's defensive window.
   useEffect(() => {
