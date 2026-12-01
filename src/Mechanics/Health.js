@@ -140,23 +140,31 @@ function applyPoison(poison, attacker, defender) {
   return added;
 }
 
-function cleanseStatusEffects(character, cleanse = {}) {
+function cleanseStatusEffects(character, cleanse = {}, fighters = []) {
   if (!character) return { poisonRemoved: 0, debuffsRemoved: 0 };
   let poisonRemoved = 0;
   if (cleanse.poison || cleanse.debuffs || cleanse.all) {
     poisonRemoved = character.activePoisonStacks?.length ?? 0;
     character.activePoisonStacks = [];
   }
+
   let debuffsRemoved = 0;
   if (cleanse.debuffs || cleanse.all) {
-    (character.attacks ?? []).forEach((attack) => {
-      const effects = attack.activeEffects ?? [];
-      const matching = effects.filter((effect) => effect.targetId === character.id);
-      matching.forEach(({ effects: applied }) => {
-        applyEffects(applied, character, -1);
-        debuffsRemoved += 1;
+    // Temporary debuffs are stored on the attack that applied them, which
+    // may belong to the opponent. Search every participating fighter.
+    const allFighters = [...new Map(
+      [...fighters, character].filter(Boolean).map((fighter) => [fighter.id, fighter]),
+    ).values()];
+    allFighters.forEach((owner) => {
+      (owner.attacks ?? []).forEach((attack) => {
+        const effects = attack.activeEffects ?? [];
+        const matching = effects.filter((effect) => effect.targetId === character.id);
+        matching.forEach(({ effects: applied }) => {
+          applyEffects(applied, character, -1);
+          debuffsRemoved += 1;
+        });
+        attack.activeEffects = effects.filter((effect) => effect.targetId !== character.id);
       });
-      attack.activeEffects = effects.filter((effect) => effect.targetId !== character.id);
     });
   }
   return { poisonRemoved, debuffsRemoved };
@@ -645,7 +653,7 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
   let cleanseResult = null;
   if (ATK.cleanse) {
     const target = ATK.cleanse.target === "self" ? attacker : (options.cleanseTarget ?? defender);
-    cleanseResult = cleanseStatusEffects(target, ATK.cleanse);
+    cleanseResult = cleanseStatusEffects(target, ATK.cleanse, options.fighters ?? [attacker, defender]);
   }
 
   // Apply stun unless the attack requires a successful hit
@@ -774,7 +782,7 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
   // Poison and cleanses resolve only when the attack connects.
   const poisonApplied = evaded ? [] : applyPoison(ATK.poison, attacker, defender);
   const cleanseResult = !evaded && ATK.cleanse
-    ? cleanseStatusEffects(ATK.cleanse.target === "self" ? attacker : (options.cleanseTarget ?? defender), ATK.cleanse)
+    ? cleanseStatusEffects(ATK.cleanse.target === "self" ? attacker : (options.cleanseTarget ?? defender), ATK.cleanse, options.fighters ?? [attacker, defender])
     : null;
 
   // A successful evade prevents stun.
