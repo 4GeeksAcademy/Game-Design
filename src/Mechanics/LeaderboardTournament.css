@@ -34,3 +34,18 @@
 .wcl-challenge-bonus-award{display:block;margin-top:10px;color:#7fffb1!important;font-size:.76rem;font-weight:1000;letter-spacing:.12em;text-shadow:0 0 15px #38f58b66}
 @keyframes wclOpponentReveal{from{opacity:0;transform:translateY(35px) scale(.78) rotate(-4deg);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1) rotate(0);filter:drop-shadow(0 0 28px #13d5ff77)}}
 @media(max-width:560px){.wcl-opponent-intro-card{padding:22px 16px}.wcl-opponent-intro-stats{gap:5px}.wcl-opponent-intro-stats>span{padding:10px 4px}.wcl-opponent-intro-stats small{font-size:.48rem}}
+
+
+/* Mario Kart-style post-match leaderboard position reveal. */
+.wcl-rank-reveal-overlay{z-index:12080;background:radial-gradient(ellipse at center,#152b3e 0%,#070a11 74%)}
+.wcl-rank-reveal-card{width:min(560px,100%);padding:clamp(28px,6vw,54px);display:grid;justify-items:center;gap:12px;text-align:center;border:2px solid #9aabba;border-radius:12px;background:linear-gradient(145deg,#1a2b3d,#080d15);box-shadow:0 0 85px #ffffff20;animation:wclCardIn .65s cubic-bezier(.2,.8,.2,1) both}
+.wcl-rank-reveal-card>p:first-child{margin:0;color:#a9c1d5;font-size:.68rem;font-weight:1000;letter-spacing:.24em}
+.wcl-rank-reveal-symbol{display:grid;place-items:center;width:clamp(90px,20vw,132px);height:clamp(90px,20vw,132px);border:5px solid currentColor;border-radius:50%;font-size:clamp(3.2rem,10vw,5.5rem);font-weight:1000;line-height:1;text-shadow:0 0 24px currentColor;box-shadow:0 0 32px currentColor;animation:wclRankSymbolPop .7s cubic-bezier(.15,.8,.25,1) both}
+.wcl-rank-reveal-card h2{margin:8px 0 0;color:#fff;font-size:clamp(1.8rem,6vw,3.3rem);font-weight:1000;font-style:italic;text-shadow:0 0 24px currentColor}
+.wcl-rank-reveal-card>strong{color:#fff;font-size:clamp(2rem,7vw,3.8rem);font-weight:1000;letter-spacing:.08em}
+.wcl-rank-reveal-card>strong span{color:#8fa9bd;padding:0 10px}
+.wcl-rank-reveal-card>p:last-child{margin:4px 0 0;color:#d6e3ee;font-size:.7rem;font-weight:900;letter-spacing:.16em}
+.wcl-rank-reveal-card.up{color:#47f58d;border-color:#47f58d;box-shadow:0 0 80px #47f58d44}
+.wcl-rank-reveal-card.down{color:#ff496b;border-color:#ff496b;box-shadow:0 0 80px #ff496b44}
+.wcl-rank-reveal-card.same{color:#c5d2df;border-color:#9aabba;box-shadow:0 0 80px #9aabba33}
+@keyframes wclRankSymbolPop{0%{opacity:0;transform:scale(.25) rotate(-25deg)}65%{opacity:1;transform:scale(1.16) rotate(5deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
