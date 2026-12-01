@@ -1,5 +1,13 @@
 export const LEADERBOARD_TOURNAMENT_KEY = "wildCardsLeaderboardTournament";
 export const LEADERBOARD_TOURNAMENT_REWARDS = { 1: 250000, 2: 175000, 3: 125000, 4: 75000, 5: 25000 };
+export const LEADERBOARD_CHALLENGE_BONUS = 3;
+
+export function awardLeaderboardChallengeBonus(participants, winnerId) {
+  if (!winnerId) return participants;
+  return participants.map((fighter) => fighter.id === winnerId
+    ? { ...fighter, points: (Number(fighter.points) || 0) + LEADERBOARD_CHALLENGE_BONUS }
+    : fighter);
+}
 
 export const LEADERBOARD_CHALLENGES = [
   { id: "damage", title: "DAMAGE DOMINATOR", description: "Deal the most total damage this phase.", metric: "damage" },
