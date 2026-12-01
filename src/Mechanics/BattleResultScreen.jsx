@@ -24,30 +24,30 @@ export default function BattleResultScreen({
   const winningFighters = Array.isArray(winner) ? winner : winner ? [winner] : [];
 
   return (
-    <main className={`wild-result-screen ${won ? "result-victory" : "result-defeat"}`} role="alert" aria-live="assertive">
+    <main className={`wild-result-screen ${draw ? "result-draw" : won ? "result-victory" : "result-defeat"}`} role="alert" aria-live="assertive">
       <div className="wild-result-flash" />
       {won && <div className="wild-result-particles" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>}
-      {!won && <div className="wild-result-defeat-atmosphere" aria-hidden="true" />}
+      {!won && !draw && <div className="wild-result-defeat-atmosphere" aria-hidden="true" />}
       <p className="wild-result-eyebrow">WILD CARDS · MATCH COMPLETE</p>
       <h1 className="wild-result-title">{draw ? "DRAW!" : won ? "VICTORY!" : "GAME OVER"}</h1>
       <p className="wild-result-subtitle">{draw ? "BOTH FIGHTERS FINISH EVEN." : won ? `${winningFighters.map((fighter) => fighter.name).join(" & ")} CLAIM THE WIN!` : "YOUR FIGHT ENDS HERE — RISE AGAIN."}</p>
 
       <section className="wild-result-matchup" aria-label="Match results">
         <div className="wild-result-side wild-result-defeated">
-          <span className="wild-result-side-label">DEFEATED</span>
+          <span className="wild-result-side-label">{draw ? "FIGHTER 1" : "DEFEATED"}</span>
           <div className="wild-result-character-group">
             {defeatedFighters.map((fighter, index) => (
               <div className="wild-result-character" key={fighter.id ?? `${fighter.name}-${index}`}>
                 {fighter.image && <img src={fighter.image} alt={fighter.name} />}
                 <strong>{fighter.name ?? "Fighter"}</strong>
-                <span>K.O.</span>
+                <span>{draw ? `${Math.max(0, Number(fighter.health) || 0)} HP REMAINING` : "K.O."}</span>
               </div>
             ))}
           </div>
         </div>
         <div className="wild-result-divider" aria-hidden="true"><span>VS</span></div>
         <div className="wild-result-side wild-result-winner">
-          <span className="wild-result-side-label">{draw ? "DRAW" : won ? "CHAMPION" : "WINNER"}</span>
+          <span className="wild-result-side-label">{draw ? "FIGHTER 2" : won ? "CHAMPION" : "WINNER"}</span>
           <div className="wild-result-character-group">
             {winningFighters.map((fighter, index) => (
               <div className="wild-result-character" key={fighter.id ?? `${fighter.name}-${index}`}>
