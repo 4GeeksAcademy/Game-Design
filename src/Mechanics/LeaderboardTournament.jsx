@@ -72,8 +72,14 @@ export default function LeaderboardTournament() {
   const navigate = useNavigate();
   const location = useLocation();
   const [savedTournament] = useState(() => loadLeaderboardTournament());
-  const [tournament, setTournament] = useState(null);
-  const [showResumePrompt, setShowResumePrompt] = useState(() => Boolean(loadLeaderboardTournament()));
+  // When returning from a battle, hydrate the saved pending match immediately so
+  // its result can be committed before the resume prompt can offer it again.
+  const [tournament, setTournament] = useState(() =>
+    location.state?.leaderboardTournamentResult ? loadLeaderboardTournament() : null,
+  );
+  const [showResumePrompt, setShowResumePrompt] = useState(() =>
+    Boolean(loadLeaderboardTournament()) && !location.state?.leaderboardTournamentResult,
+  );
   const [unlockedIds, setUnlockedIds] = useState(() => getUnlockedCharacters());
   const [selectedPlayerId, setSelectedPlayerId] = useState(() => getUnlockedCharacters().find((id) => id !== "yoruichi") || "");
   const [message, setMessage] = useState("");
@@ -81,6 +87,7 @@ export default function LeaderboardTournament() {
   const [showTournamentIntro, setShowTournamentIntro] = useState(false);
   const [showChallengeReveal, setShowChallengeReveal] = useState(false);
   const [opponentIntro, setOpponentIntro] = useState(null);
+  const [rankMovementReveal, setRankMovementReveal] = useState(null);
   const [challengeResultReveal, setChallengeResultReveal] = useState(null);
   const [specialPhaseReveal, setSpecialPhaseReveal] = useState(null);
   const [eliminationReveal, setEliminationReveal] = useState(null);
@@ -204,24 +211,45 @@ export default function LeaderboardTournament() {
     if (isFinalMatch && tournament.phaseChallenge) {
       setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: finalChallengeWinner });
     }
-    setTournament((current) => ({
-      ...current,
+    const resolvedMatchDay = tournament.matchDay + 1;
+    const resolvedTournament = {
+      ...tournament,
       participants: updatedParticipants,
       rankMovement,
       challengeHistory: completedChallengeHistory,
-      matchDay: current.matchDay + 1,
+      matchDay: resolvedMatchDay,
       matchDayStarted: false,
       pendingHumanMatch: null,
-      completedMatchIds: [...current.completedMatchIds, resultId],
-      pairHistory: [...current.pairHistory, [oneId, twoId].sort().join("::")],
+      completedMatchIds: [...new Set([...(tournament.completedMatchIds || []), resultId])],
+      pairHistory: [...new Set([...(tournament.pairHistory || []), [oneId, twoId].sort().join("::")])],
       status: isFinalMatch ? "complete" : "ready",
-      winnerId: finalWinnerId || current.winnerId,
-    }));
-    const movementText = rankMovement.delta > 0 ? " You moved up " + rankMovement.delta + " place(s)!" : rankMovement.delta < 0 ? " You dropped " + Math.abs(rankMovement.delta) + " place(s)." : " Your leaderboard position stayed the same.";
-    setMessage((draw ? "The match ended in a draw. Both fighters earned 3 points." : playerWon ? "Victory! You earned 5 points." : "Defeat. You earned 1 point.") + movementText);
+      winnerId: finalWinnerId || tournament.winnerId,
+    };
+    // Persist the cleared pending match synchronously. If this page remounts,
+    // it must never offer an already-resolved battle as CONTINUE MATCH.
+    saveLeaderboardTournament(resolvedTournament);
+    setTournament(resolvedTournament);
+    setRankMovementReveal({ ...rankMovement, resolvePhase: !isFinalMatch && resolvedMatchDay >= getLeaderboardPhase(tournament).matches });
+    setMessage(draw ? "The match ended in a draw. Both fighters earned 3 points." : playerWon ? "Victory! You earned 5 points." : "Defeat. You earned 1 point.");
     playNextMatchLockRef.current = false;
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, tournament, navigate, player?.id]);
+
+  useEffect(() => {
+    if (!rankMovementReveal) return undefined;
+    const timer = window.setTimeout(() => {
+      const shouldResolvePhase = rankMovementReveal.resolvePhase;
+      setRankMovementReveal(null);
+      if (shouldResolvePhase) advancePhase();
+    }, 2800);
+    return () => window.clearTimeout(timer);
+  }, [rankMovementReveal]);
+
+  useEffect(() => {
+    if (!eliminationReveal) return undefined;
+    const timer = window.setTimeout(() => setEliminationReveal(null), 3600);
+    return () => window.clearTimeout(timer);
+  }, [eliminationReveal]);
 
   useEffect(() => {
     if (!showTournamentIntro) return undefined;
@@ -270,7 +298,11 @@ export default function LeaderboardTournament() {
       const [oneId, twoId] = pair.fighterIds;
       const one = participants.find((fighter) => fighter.id === oneId);
       const two = participants.find((fighter) => fighter.id === twoId);
+      const pairKey = [oneId, twoId].sort().join("::");
       if (!one || !two) return;
+      // Defensive idempotency: a stale/replayed matchday must not award the
+      // same CPU pairing twice.
+      if (current.completedMatchIds?.includes(pair.id) || current.pairHistory?.includes(pairKey)) return;
       if (one.isPlayer || two.isPlayer) {
         humanPair = pair;
         return;
@@ -684,6 +716,17 @@ export default function LeaderboardTournament() {
               ))}
             </ol>}
           </aside>
+        </div>
+      )}
+      {rankMovementReveal && (
+        <div className="wcl-cinematic-overlay wcl-rank-reveal-overlay" role="dialog" aria-modal="true" aria-label="Leaderboard position update">
+          <div className={"wcl-rank-reveal-card " + (rankMovementReveal.delta > 0 ? "up" : rankMovementReveal.delta < 0 ? "down" : "same")}>
+            <p>LEADERBOARD UPDATE</p>
+            <span className="wcl-rank-reveal-symbol">{rankMovementReveal.delta > 0 ? "▲" : rankMovementReveal.delta < 0 ? "▼" : "="}</span>
+            <h2>{rankMovementReveal.delta > 0 ? "POSITION GAINED" : rankMovementReveal.delta < 0 ? "POSITION LOST" : "POSITION HELD"}</h2>
+            <strong>#{rankMovementReveal.from} <span>→</span> #{rankMovementReveal.to}</strong>
+            <p>{rankMovementReveal.delta > 0 ? "YOU CLIMBED " + rankMovementReveal.delta + " PLACE(S)" : rankMovementReveal.delta < 0 ? "YOU DROPPED " + Math.abs(rankMovementReveal.delta) + " PLACE(S)" : "YOU REMAINED IN THE SAME POSITION"}</p>
+          </div>
         </div>
       )}
       {opponentIntro && (
