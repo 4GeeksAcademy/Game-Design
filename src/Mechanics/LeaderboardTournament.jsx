@@ -246,10 +246,13 @@ export default function LeaderboardTournament() {
   }, [rankMovementReveal]);
 
   useEffect(() => {
-    if (!eliminationReveal) return undefined;
+    // Let the challenge-result sequence finish first; only then start the
+    // elimination reveal's display timer so the eliminators are not hidden
+    // underneath the longer podium animation.
+    if (!eliminationReveal || challengeResultReveal) return undefined;
     const timer = window.setTimeout(() => setEliminationReveal(null), 3600);
     return () => window.clearTimeout(timer);
-  }, [eliminationReveal]);
+  }, [eliminationReveal, challengeResultReveal]);
 
   useEffect(() => {
     if (!showTournamentIntro) return undefined;
