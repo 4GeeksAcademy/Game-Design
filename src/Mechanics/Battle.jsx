@@ -72,6 +72,7 @@ function createBattleFighter(characterId, battleId, difficulty = "Easy") {
 
   return {
     ...data,
+    activePoisonStacks: [],
     id: battleId,
     image: getCharacterImage(selected.id, selected.image ?? data.image),
     activeModifiers: (data.activeModifiers ?? []).map((modifier) => ({
@@ -114,6 +115,7 @@ function cloneBattleAttackForPreview(attack) {
 function cloneBattleFighterForPreview(fighter) {
   return {
     ...fighter,
+    activePoisonStacks: (fighter?.activePoisonStacks ?? []).map((stack) => ({ ...stack })),
     defense:
       typeof fighter?.defense === "object" && fighter.defense
         ? { ...fighter.defense }
@@ -465,7 +467,33 @@ function BattleMatch() {
       !knockout &&
       !comboBreakState
     ) {
-      turn(character, opponent);
+      turn(character, opponent, (fighter, poisonEvent) => {
+        const target = fighter.id === character.id ? "player" : "opponent";
+        const effectId = Date.now() + Math.random();
+        const delay = Math.max(0, (poisonEvent.stackIndex - 1) * 900);
+        if (target === "opponent") setDamageDealt((total) => total + poisonEvent.damage);
+        window.setTimeout(() => {
+          setCombatEffects((current) => ({
+            ...current,
+            [target]: {
+              target,
+              id: effectId,
+              type: "poison",
+              damage: poisonEvent.damage,
+              tier: "light",
+              message: "POISON!",
+              effects: [],
+            },
+          }));
+          window.setTimeout(() => {
+            setCombatEffects((current) =>
+              current[target]?.id === effectId
+                ? { ...current, [target]: null }
+                : current,
+            );
+          }, 850);
+        }, delay);
+      });
       if ((cpuDifficulty) === "Hard") {
         recordHardPressureOutcome(hardSavingStateRef.current, character);
       }

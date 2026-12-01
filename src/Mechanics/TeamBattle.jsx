@@ -12,6 +12,7 @@ import {
   canFighterUseAttack,
   applyHeal,
   tickRegenerationEffects,
+  tickPoison,
   consumeAttack,
 } from "./Health.js";
 import {
@@ -242,6 +243,7 @@ function FighterPreview({
               <img key={combatEffect?.id ?? "idle"} className="fighter-portrait" src={fighter.image} alt="" />
               {hasStunnedAttacks && <span className="team-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
               {["debuff-drain", "damage"].includes(combatEffect?.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
+              {combatEffect?.type === "poison" && <span key={combatEffect.id} className="poison-droplet-visual" aria-hidden="true"><i /><i /><i /><i /></span>}
             </div>
           )}
           {combatEffect && (
@@ -281,6 +283,12 @@ function FighterPreview({
             <div><span>COOLDOWN</span><b>{cooldownCurrent}/{cooldownMaximum}</b></div>
           </div>
 
+          {(fighter.activePoisonStacks ?? []).length > 0 && (
+            <div className="fighter-info-effects solo-poison-status">
+              <strong>☠ POISONED · {fighter.activePoisonStacks.length} STACKS</strong>
+              <span>Each stack deals damage every round until cleansed</span>
+            </div>
+          )}
           {activeModifiers.length > 0 && (
             <div className="fighter-info-effects">
               <strong>ACTIVE EFFECTS</strong>
@@ -1249,7 +1257,7 @@ export default function TeamBattle() {
 
       // Apply healing and buffs to each recipient.
       recipients.forEach((recipient) => {
-        const result = applyHeal(attack, recipient);
+        const result = applyHeal(attack, recipient, { fighters: [...updatedPlayers, ...teams.opponent] });
         const healEffectId = Date.now() + Math.random();
         setCombatEffects((current) => ({ ...current, [recipient.id]: {
           id: healEffectId, type: "heal",
@@ -1261,6 +1269,9 @@ export default function TeamBattle() {
             ? { ...current, [recipient.id]: null } : current
         ), 1900);
         const totalHealing = result.healed + (result.regenerationHealed ?? 0);
+        if (result.cleanseResult?.poisonRemoved || result.cleanseResult?.debuffsRemoved) {
+          addLog(`✨ ${attacker.name} cleansed ${recipient.name}: ${result.cleanseResult.poisonRemoved} poison stacks and ${result.cleanseResult.debuffsRemoved} temporary debuffs removed.`, "buff");
+        }
         addLog(`💚 ${attacker.name} healed ${recipient.name} for ${totalHealing} HP!`, "buff");
         describeEffects(result.buffsApplied, recipient.name, "buff").forEach(
           (message) => addLog(message, "buff"),
@@ -1396,6 +1407,8 @@ export default function TeamBattle() {
     const physicalDamage = Math.max(0, Number(result.damageReceived) || 0);
     const debuffDamage = Math.max(0, -Number(result.debuffsApplied?.health ?? 0));
     const nonHealthDebuffs = appliedDebuffs.filter((effect) => effect.stat !== "health");
+    // Count each successfully applied poison stack as its own combo hit.
+    (result.poisonApplied ?? []).forEach(() => recordComboOutcome(true));
     if (physicalDamage > 0) recordComboOutcome(true);
     if (debuffDamage > 0) {
       window.setTimeout(() => {
@@ -2052,6 +2065,7 @@ export default function TeamBattle() {
       const allFighters = [...teams.player, ...teams.opponent].map(
         (fighter) => ({
           ...fighter,
+          activePoisonStacks: (fighter.activePoisonStacks ?? []).map((stack) => ({ ...stack })),
           activeModifiers: (fighter.activeModifiers ?? []).map((modifier) => ({
             ...modifier,
           })),
@@ -2106,7 +2120,36 @@ export default function TeamBattle() {
             attacks: fighter.attacks,
           };
 
-          // Regeneration ticks after recovery, then temporary modifiers expire.
+          // Poison ticks as separate damage events before regeneration.
+          tickPoison(updatedFighter, (poisonEvent) => {
+            const effectId = Date.now() + Math.random();
+            const delay = Math.max(0, (poisonEvent.stackIndex - 1) * 900);
+            window.setTimeout(() => {
+              if (teams.player.some((playerFighter) => playerFighter.name === poisonEvent.source)) {
+                setDamageDealt((total) => total + poisonEvent.damage);
+              }
+              setCombatEffects((current) => ({
+                ...current,
+                [updatedFighter.id]: {
+                  id: effectId,
+                  type: "poison",
+                  damage: poisonEvent.damage,
+                  tier: "light",
+                  message: "POISON!",
+                  effects: [],
+                },
+              }));
+              window.setTimeout(() => {
+                setCombatEffects((current) =>
+                  current[updatedFighter.id]?.id === effectId
+                    ? { ...current, [updatedFighter.id]: null }
+                    : current,
+                );
+              }, 850);
+            }, delay);
+          });
+
+          // Regeneration ticks after poison and resource recovery, then modifiers expire.
           tickRegenerationEffects(updatedFighter);
           tickSelfModifiers(updatedFighter);
 
