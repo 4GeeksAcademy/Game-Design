@@ -5,7 +5,7 @@ import {
   activateSelfModifiers,
 } from "./Modifiers.js";
 
-// function attackCharacter(ATK, attacker, defender, defense = 0) {
+// function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
 //   if (!ATK || !attacker || !defender) {
 //     return null;
 //   }
@@ -799,6 +799,8 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
     buffsApplied,
     debuffsApplied,
     stunnedAttacks,
+    poisonApplied,
+    cleanseResult,
     stunNotAppliedReason,
     buffNotAppliedReason,
     debuffNotAppliedReason,
