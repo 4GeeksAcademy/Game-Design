@@ -1087,7 +1087,7 @@ const stunOptions = {
       )}
       {!knockout && <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>}
       {isPaused && <BattlePauseMenu
-        tournamentMode={Boolean(levelConfig.tournament)}
+        tournamentMode={Boolean(levelConfig.tournament || levelConfig.leaderboardTournament)}
         onResume={() => setIsPaused(false)}
         onRestart={resetBattle}
         onCharacterSelect={() => navigate("/character-select", { state: location.state })}
@@ -1102,7 +1102,9 @@ const stunOptions = {
                 },
               },
             })
-          : navigate("/")}
+          : levelConfig.leaderboardTournament
+            ? navigate("/leaderboard-tournament")
+            : navigate("/")}
       />}
       {showRoundIntro && !knockout && (
         <RoundIntroOverlay
