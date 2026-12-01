@@ -279,7 +279,9 @@ export default function LeaderboardTournament() {
       if (one.isPlayer || two.isPlayer) {
         const opponentId = one.isPlayer ? twoId : oneId;
         const finalMatch = { ...finalPair, isFinal: true };
-        setTournament({ ...tournament, pendingHumanMatch: finalMatch, matchDayStarted: true });
+        const pendingFinalTournament = { ...tournament, pendingHumanMatch: finalMatch, matchDayStarted: true };
+        saveLeaderboardTournament(pendingFinalTournament);
+        setTournament(pendingFinalTournament);
         navigate("/battle", {
           state: {
             gameMode: "leaderboard-tournament",
@@ -329,6 +331,7 @@ export default function LeaderboardTournament() {
       const [oneId, twoId] = simulated.humanPair.fighterIds;
       const opponentId = oneId === player.id ? twoId : oneId;
       updated.pendingHumanMatch = simulated.humanPair;
+      saveLeaderboardTournament(updated);
       setTournament(updated);
       const opponent = updated.participants.find((fighter) => fighter.id === opponentId);
       navigate("/battle", {
