@@ -353,6 +353,27 @@ export default function LeaderboardTournament() {
     playNextMatchLockRef.current = false;
   };
 
+  const resumePendingMatch = () => {
+    if (!tournament?.pendingHumanMatch || !player) return;
+    const [oneId, twoId] = tournament.pendingHumanMatch.fighterIds;
+    const opponentId = oneId === player.id ? twoId : oneId;
+    const opponent = tournament.participants.find((fighter) => fighter.id === opponentId);
+    const currentPhase = getLeaderboardPhase(tournament);
+    navigate("/battle", {
+      state: {
+        gameMode: "leaderboard-tournament",
+        leaderboardTournament: true,
+        leaderboardTournamentId: tournament.id,
+        leaderboardTournamentMatchId: tournament.pendingHumanMatch.id,
+        leaderboardTournamentRoundLimit: currentPhase.roundLimit,
+        playerId: player.id,
+        opponentId,
+        difficulty: opponent?.difficulty || "Normal",
+        opponentDifficulty: opponent?.difficulty || "Normal",
+      },
+    });
+  };
+
   const advancePhase = () => {
     if (!tournament) return;
     const currentPhase = getLeaderboardPhase(tournament);
@@ -543,14 +564,15 @@ export default function LeaderboardTournament() {
               </section>
             ) : (
               <div className="wcl-actions">
-                {canAdvancePhase ? (
+                {tournament.pendingHumanMatch ? (
+                  <button type="button" className="wcl-primary" onClick={resumePendingMatch}>RESUME YOUR MATCH ▶</button>
+                ) : canAdvancePhase ? (
                   <button type="button" className="wcl-primary" onClick={advancePhase}>REVEAL ELIMINATIONS & CONTINUE</button>
                 ) : (
-                  <button type="button" className="wcl-primary" onClick={playNextMatch} disabled={Boolean(tournament.pendingHumanMatch) || tournament.matchDayStarted}>
+                  <button type="button" className="wcl-primary" onClick={playNextMatch} disabled={tournament.matchDayStarted}>
                     {player?.eliminated ? "SIMULATE NEXT MATCHDAY" : "PLAY NEXT MATCH"}
                   </button>
                 )}
-                {tournament.pendingHumanMatch && <p className="wcl-warning">Finish your battle to update the standings.</p>}
               </div>
             )}
           </section>
