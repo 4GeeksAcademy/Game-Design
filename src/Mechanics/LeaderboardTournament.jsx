@@ -488,7 +488,14 @@ export default function LeaderboardTournament() {
       challengeWinner?.id,
     );
     if (tournament.phaseChallenge) {
-      const phaseStandings = getLeaderboardStandings(participants.filter((fighter) => !fighter.eliminated));
+      const challengeMetric = tournament.phaseChallenge.metric;
+      const phaseStandings = participants
+        .filter((fighter) => !fighter.eliminated)
+        .sort((a, b) =>
+          (Number(b.phaseStats?.[challengeMetric]) || 0) -
+          (Number(a.phaseStats?.[challengeMetric]) || 0) ||
+          (Number(b.points) || 0) - (Number(a.points) || 0)
+        );
       setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: challengeWinner, bonusPoints: challengeWinner ? LEADERBOARD_CHALLENGE_BONUS : 0, revealPlacements: true, lowerPlacements: phaseStandings.slice(3).reverse(), podium: [phaseStandings[2], phaseStandings[1], phaseStandings[0]].filter(Boolean), leaderboard: phaseStandings, stage: 0 });
     }
     const eliminationCount = getLeaderboardEliminationCount(tournament);
