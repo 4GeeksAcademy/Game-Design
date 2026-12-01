@@ -52,6 +52,12 @@ function FighterInfo({ fighter }) {
         <div><span>COOLDOWN</span><b>{getModifiedCharacterStat(fighter, "cooldown")}/{cooldownMax}</b></div>
         <div><span>RECOVERY</span><b>{getModifiedCharacterStat(fighter, "recovery")}/{recoveryMax}</b></div>
       </div>
+      {(fighter.activePoisonStacks ?? []).length > 0 && (
+        <div className="solo-tooltip-effects solo-poison-status">
+          <strong>☠ POISONED · {fighter.activePoisonStacks.length} STACKS</strong>
+          <span>Each stack deals its own damage every round until cleansed</span>
+        </div>
+      )}
       {(fighter.activeModifiers ?? []).length > 0 && (
         <div className="solo-tooltip-effects">
           <strong>ACTIVE EFFECTS</strong>
