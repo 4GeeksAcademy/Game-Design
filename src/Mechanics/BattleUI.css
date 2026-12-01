@@ -2786,3 +2786,7 @@ body {
   42% { transform:translateX(24px) scale(.985); }
   68% { transform:translateX(17px) scale(.99); }
 }
+
+.battle-finish-overlay.finish-draw .battle-finish-title{color:#f4f7fb;text-shadow:0 0 18px #13d5ff88,0 0 36px #ffcf5855}
+.battle-finish-overlay.finish-draw .battle-finish-message{color:#ffcf58}
+.battle-finish-overlay.finish-draw .battle-finish-flash{background:radial-gradient(circle,#13d5ff22,transparent 68%)}
