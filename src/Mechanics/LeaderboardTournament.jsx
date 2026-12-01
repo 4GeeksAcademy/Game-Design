@@ -480,6 +480,7 @@ export default function LeaderboardTournament() {
     <main className="wcl-screen">
       <header className="wcl-header">
         <button type="button" onClick={() => { if (tournament) saveLeaderboardTournament(tournament); navigate("/"); }}>{tournament ? "SAVE & EXIT" : "← HOME"}</button>
+        {tournament && <button type="button" onClick={() => { saveLeaderboardTournament(tournament); setMessage("Tournament progress saved. You can continue whenever you return."); }}>SAVE PROGRESS</button>}
         <div><span>WILD CARDS</span><strong>LEADERBOARD TOURNAMENT</strong></div>
         <span className="wcl-header-count">16 CONTENDERS</span>
       </header>
@@ -584,7 +585,7 @@ export default function LeaderboardTournament() {
             <div className="wcl-standings-heading"><h2>LIVE STANDINGS</h2><button type="button" onClick={() => setShowStandings((value) => !value)}>{showStandings ? "HIDE" : "SHOW"}</button></div>
             {showStandings && <ol className="wcl-standings-list">
               {standings.map((fighter, index) => (
-                <li key={fighter.id} className={`${fighter.isPlayer ? "is-player" : ""} ${fighter.eliminated ? "is-eliminated" : ""}`}>
+                <li key={fighter.id} style={{ "--rank-index": index }} className={`${fighter.isPlayer ? "is-player" : ""} ${fighter.eliminated ? "is-eliminated" : ""}`}>
                   <span className="wcl-rank">{index + 1}</span>
                   <img src={imageFor(fighterFor(fighter.id))} alt="" />
                   <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU" : fighter.difficulty}</small></span>
