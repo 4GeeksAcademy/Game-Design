@@ -64,12 +64,19 @@ export default function LeaderboardTournament() {
   const navigate = useNavigate();
   const location = useLocation();
   const [tournament, setTournament] = useState(() => loadLeaderboardTournament());
+  const [unlockedIds, setUnlockedIds] = useState(() => getUnlockedCharacters());
   const [selectedPlayerId, setSelectedPlayerId] = useState(() => getUnlockedCharacters().find((id) => id !== "yoruichi") || "");
   const [message, setMessage] = useState("");
   const [showStandings, setShowStandings] = useState(true);
 
-  const eligibleFighters = useMemo(() => roster.filter((fighter) => fighter.id !== "yoruichi"), []);
-  const unlocked = useMemo(() => new Set(getUnlockedCharacters()), []);
+  const unlocked = useMemo(() => new Set(unlockedIds), [unlockedIds]);
+  const eligibleFighters = useMemo(
+    () => roster.filter((fighter) =>
+      fighter.id !== "yoruichi" &&
+      (!fighter.isFestivalSecret || unlocked.has(fighter.id))
+    ),
+    [unlocked],
+  );
   const selectableFighters = eligibleFighters.filter((fighter) => unlocked.has(fighter.id));
   const standings = useMemo(
     () => tournament ? getLeaderboardStandings(tournament.participants) : [],
@@ -83,6 +90,12 @@ export default function LeaderboardTournament() {
   useEffect(() => {
     saveLeaderboardTournament(tournament);
   }, [tournament]);
+
+  useEffect(() => {
+    const refreshUnlocks = () => setUnlockedIds(getUnlockedCharacters());
+    window.addEventListener("unlocksUpdated", refreshUnlocks);
+    return () => window.removeEventListener("unlocksUpdated", refreshUnlocks);
+  }, []);
 
   useEffect(() => {
     const result = location.state?.leaderboardTournamentResult;
