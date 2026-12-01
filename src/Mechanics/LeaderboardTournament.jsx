@@ -36,6 +36,7 @@ function simulateCpuMatch(one, two, roundLimit) {
     one.difficulty === "PLAYER" ? "Normal" : one.difficulty,
     two.difficulty === "PLAYER" ? "Normal" : two.difficulty,
     roundLimit,
+    true,
   );
   let safety = 0;
   while (!battle.finished && safety < 3000) {
