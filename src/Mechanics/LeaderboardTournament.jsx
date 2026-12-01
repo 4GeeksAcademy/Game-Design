@@ -80,6 +80,7 @@ export default function LeaderboardTournament() {
   const [showStandings, setShowStandings] = useState(true);
   const [showTournamentIntro, setShowTournamentIntro] = useState(false);
   const [showChallengeReveal, setShowChallengeReveal] = useState(false);
+  const [opponentIntro, setOpponentIntro] = useState(null);
   const [challengeResultReveal, setChallengeResultReveal] = useState(null);
   const [specialPhaseReveal, setSpecialPhaseReveal] = useState(null);
   const [eliminationReveal, setEliminationReveal] = useState(null);
