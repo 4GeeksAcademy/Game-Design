@@ -110,12 +110,12 @@ export default function LeaderboardTournament() {
   }, [tournament]);
 
   useEffect(() => {
-    if (!isFinished || finalRevealStartedRef.current) return;
+    if (!isFinished || challengeResultReveal || eliminationReveal || specialPhaseReveal || finalRevealStartedRef.current) return;
     finalRevealStartedRef.current = true;
     const lowerPlacements = standings.slice(3).reverse();
     const podium = [standings[2], standings[1], standings[0]].filter(Boolean);
     setFinalResultsReveal({ lowerPlacements, podium, stage: 0 });
-  }, [isFinished, standings]);
+  }, [isFinished, standings, challengeResultReveal, eliminationReveal, specialPhaseReveal]);
 
   useEffect(() => {
     if (!finalResultsReveal) return undefined;
