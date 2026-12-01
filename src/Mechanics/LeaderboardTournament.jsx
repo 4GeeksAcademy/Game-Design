@@ -172,13 +172,16 @@ export default function LeaderboardTournament() {
   }, [location.state, tournament, navigate, player?.id]);
 
   useEffect(() => {
-    if (!showTournamentIntro && !showChallengeReveal) return undefined;
-    const timer = window.setTimeout(() => {
-      setShowTournamentIntro(false);
-      setShowChallengeReveal(false);
-    }, 3600);
+    if (!showTournamentIntro) return undefined;
+    const timer = window.setTimeout(() => setShowTournamentIntro(false), 3200);
     return () => window.clearTimeout(timer);
-  }, [showTournamentIntro, showChallengeReveal]);
+  }, [showTournamentIntro]);
+
+  useEffect(() => {
+    if (!showChallengeReveal || showTournamentIntro) return undefined;
+    const timer = window.setTimeout(() => setShowChallengeReveal(false), 3600);
+    return () => window.clearTimeout(timer);
+  }, [showChallengeReveal, showTournamentIntro]);
 
   const beginTournament = () => {
     const selected = selectableFighters.find((fighter) => fighter.id === selectedPlayerId);
@@ -480,6 +483,13 @@ export default function LeaderboardTournament() {
             </div>
 
             {message && <p className="wcl-message" role="status">{message}</p>}
+            {tournament.rankMovement && (
+              <div className={"wcl-rank-movement " + (tournament.rankMovement.delta > 0 ? "up" : tournament.rankMovement.delta < 0 ? "down" : "same")}>
+                {tournament.rankMovement.delta > 0 ? "▲" : tournament.rankMovement.delta < 0 ? "▼" : "◆"}
+                {tournament.rankMovement.delta > 0 ? "MOVED UP" : tournament.rankMovement.delta < 0 ? "MOVED DOWN" : "RANK UNCHANGED"}
+                {" · #"}{tournament.rankMovement.from}{" → #"}{tournament.rankMovement.to}
+              </div>
+            )}
 
             {isFinished ? (
               <section className="wcl-finish">
