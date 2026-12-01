@@ -1197,8 +1197,12 @@ const stunOptions = {
           comboMultiplier={Math.max(1, highestCombo)}
           onRematch={resetBattle}
           draw={knockout.defeatedTeam === "draw"}
-          onTournamentComplete={levelConfig.leaderboardTournament
+          onTournamentComplete={levelConfig.leaderboardYoruichiChallenge
             ? () => navigate("/leaderboard-tournament", {
+                state: { leaderboardYoruichiResult: { won: knockout.defeatedTeam === "opponent" } },
+              })
+            : levelConfig.leaderboardTournament
+              ? () => navigate("/leaderboard-tournament", {
                 state: {
                   leaderboardTournamentResult: {
                     matchId: levelConfig.leaderboardTournamentMatchId,
@@ -1208,8 +1212,8 @@ const stunOptions = {
                   },
                 },
               })
-            : levelConfig.tournament
-              ? () => navigate("/tournament", {
+              : levelConfig.tournament
+                ? () => navigate("/tournament", {
                   state: {
                     tournament: levelConfig.tournament,
                     tournamentResult: {
