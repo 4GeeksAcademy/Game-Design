@@ -663,6 +663,7 @@ export default function LeaderboardTournament() {
           <div className="wcl-challenge-result">
             <p>PHASE {challengeResultReveal.revealPlacements ? (tournament?.phaseIndex ?? 0) + 1 : "CHALLENGE"} · RESULTS</p>
             <h2>{challengeResultReveal.challenge.title}</h2>
+            <strong>CHALLENGE LEADER: {challengeResultReveal.winner?.name || "NO CLEAR WINNER"}</strong>
             {challengeResultReveal.revealPlacements && challengeResultReveal.stage === 0 ? (
               <div className="wcl-lower-placements">
                 {challengeResultReveal.lowerPlacements.map((fighter, index) => (
