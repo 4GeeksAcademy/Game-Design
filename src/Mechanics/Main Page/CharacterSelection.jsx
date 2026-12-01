@@ -37,6 +37,7 @@ import IchigoArenaImage from "../../assets/img/Ichigo.png";
 import Naruto from "../All_Character_Stats/NarutoStats.js";
 import NarutoArenaImage from "../../assets/img/Naruto.png";
 import Tsunade from "../All_Character_Stats/TsunadeStats.js";
+import Shizune from "../All_Character_Stats/ShizuneStats.js";
 import TsunadeArenaImage from "../../assets/img/Tsunade.png";
 import Yoruichi from "../All_Character_Stats/YoruichiStats.js";
 import YoruichiArenaImage from "../../assets/img/Yoruichi.png";
@@ -74,6 +75,13 @@ export const roster = [
     data: Tsunade,
     color: "tsunade",
     description: "THE LEGENDARY SANNIN",
+  },
+  {
+    id: "shizune",
+    image: null,
+    data: Shizune,
+    color: "shizune",
+    description: "THE MEDICAL NINJA",
   },
   {
     id: "mina",
