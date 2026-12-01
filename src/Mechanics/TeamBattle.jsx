@@ -12,6 +12,7 @@ import {
   canFighterUseAttack,
   applyHeal,
   tickRegenerationEffects,
+  tickPoison,
   consumeAttack,
 } from "./Health.js";
 import {
@@ -2109,7 +2110,33 @@ export default function TeamBattle() {
             attacks: fighter.attacks,
           };
 
-          // Regeneration ticks after recovery, then temporary modifiers expire.
+          // Poison ticks as separate damage events before regeneration.
+          tickPoison(updatedFighter, (poisonEvent) => {
+            const effectId = Date.now() + Math.random();
+            const delay = Math.max(0, (poisonEvent.stackIndex - 1) * 900);
+            window.setTimeout(() => {
+              setCombatEffects((current) => ({
+                ...current,
+                [updatedFighter.id]: {
+                  id: effectId,
+                  type: "poison",
+                  damage: poisonEvent.damage,
+                  tier: "light",
+                  message: "POISON!",
+                  effects: [],
+                },
+              }));
+              window.setTimeout(() => {
+                setCombatEffects((current) =>
+                  current[updatedFighter.id]?.id === effectId
+                    ? { ...current, [updatedFighter.id]: null }
+                    : current,
+                );
+              }, 850);
+            }, delay);
+          });
+
+          // Regeneration ticks after poison and resource recovery, then modifiers expire.
           tickRegenerationEffects(updatedFighter);
           tickSelfModifiers(updatedFighter);
 
