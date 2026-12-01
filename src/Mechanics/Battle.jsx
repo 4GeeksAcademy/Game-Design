@@ -1196,18 +1196,30 @@ const stunOptions = {
           difficulty={cpuDifficulty}
           comboMultiplier={Math.max(1, highestCombo)}
           onRematch={resetBattle}
-          onTournamentComplete={levelConfig.tournament ? () => navigate("/tournament", {
-            state: {
-              tournament: levelConfig.tournament,
-              tournamentResult: {
-                matchId: levelConfig.tournamentMatchId,
-                won: knockout.defeatedTeam === "opponent",
-                draw: knockout.defeatedTeam === "draw",
-                damageDealt,
-                placementType: levelConfig.tournamentPlacement?.type ?? null,
-              },
-            },
-          }) : undefined}
+          draw={knockout.defeatedTeam === "draw"}
+          onTournamentComplete={levelConfig.leaderboardTournament
+            ? () => navigate("/leaderboard-tournament", {
+                state: {
+                  leaderboardTournamentResult: {
+                    matchId: levelConfig.leaderboardTournamentMatchId,
+                    won: knockout.defeatedTeam === "opponent",
+                    draw: knockout.defeatedTeam === "draw",
+                    damageDealt,
+                  },
+                },
+              })
+            : levelConfig.tournament
+              ? () => navigate("/tournament", {
+                  state: {
+                    tournament: levelConfig.tournament,
+                    tournamentResult: {
+                      matchId: levelConfig.tournamentMatchId,
+                      won: knockout.defeatedTeam === "opponent",
+                      placementType: levelConfig.tournamentPlacement?.type ?? null,
+                    },
+                  },
+                })
+              : undefined}
         />
       ) : knockout ? null : (
         <>
