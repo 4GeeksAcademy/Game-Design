@@ -802,7 +802,10 @@ export default function LeaderboardTournament() {
                       <span className="wcl-rank">#{index + 1}</span>
                       <img src={imageFor(fighterFor(fighter.id))} alt="" />
                       <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU" : fighter.difficulty}</small></span>
-                      <strong className="wcl-points">{fighter.points}</strong>
+                      <strong className="wcl-points wcl-challenge-score">
+                        {Number(fighter.phaseStats?.[challengeResultReveal.challenge.metric]) || 0}
+                        <small>{challengeResultReveal.challenge.metric === "damage" ? "DMG" : challengeResultReveal.challenge.metric === "hits" ? "HITS" : "WINS"}</small>
+                      </strong>
                     </li>
                   ))}
                 </ol>
