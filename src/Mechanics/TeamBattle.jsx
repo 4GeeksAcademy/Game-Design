@@ -1257,7 +1257,7 @@ export default function TeamBattle() {
 
       // Apply healing and buffs to each recipient.
       recipients.forEach((recipient) => {
-        const result = applyHeal(attack, recipient);
+        const result = applyHeal(attack, recipient, { fighters: [...updatedPlayers, ...teams.opponent] });
         const healEffectId = Date.now() + Math.random();
         setCombatEffects((current) => ({ ...current, [recipient.id]: {
           id: healEffectId, type: "heal",
@@ -1269,6 +1269,9 @@ export default function TeamBattle() {
             ? { ...current, [recipient.id]: null } : current
         ), 1900);
         const totalHealing = result.healed + (result.regenerationHealed ?? 0);
+        if (result.cleanseResult?.poisonRemoved || result.cleanseResult?.debuffsRemoved) {
+          addLog(`✨ ${attacker.name} cleansed ${recipient.name}: ${result.cleanseResult.poisonRemoved} poison stacks and ${result.cleanseResult.debuffsRemoved} temporary debuffs removed.`, "buff");
+        }
         addLog(`💚 ${attacker.name} healed ${recipient.name} for ${totalHealing} HP!`, "buff");
         describeEffects(result.buffsApplied, recipient.name, "buff").forEach(
           (message) => addLog(message, "buff"),
