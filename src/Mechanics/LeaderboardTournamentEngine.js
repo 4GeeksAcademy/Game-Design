@@ -129,6 +129,8 @@ export function applyLeaderboardMatch(participants, fighterOneId, fighterTwoId, 
   const one = participants.find((fighter) => fighter.id === fighterOneId);
   const two = participants.find((fighter) => fighter.id === fighterTwoId);
   if (!one || !two) return participants;
+  one.phaseStats = { damage: 0, hits: 0, wins: 0, ...(one.phaseStats || {}) };
+  two.phaseStats = { damage: 0, hits: 0, wins: 0, ...(two.phaseStats || {}) };
   if (result.draw) {
     one.points += 3; two.points += 3;
     one.draws += 1; two.draws += 1;
