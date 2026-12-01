@@ -306,18 +306,13 @@ export default function LeaderboardTournament() {
         const pendingFinalTournament = { ...tournament, pendingHumanMatch: finalMatch, matchDayStarted: true };
         saveLeaderboardTournament(pendingFinalTournament);
         setTournament(pendingFinalTournament);
-        navigate("/battle", {
-          state: {
-            gameMode: "leaderboard-tournament",
-            leaderboardTournament: true,
-            leaderboardTournamentId: tournament.id,
-            leaderboardTournamentMatchId: finalPair.id,
-            leaderboardTournamentRoundLimit: currentPhase.roundLimit,
-            playerId: player.id,
-            opponentId,
-            difficulty: (one.isPlayer ? two : one).difficulty || "Normal",
-            opponentDifficulty: (one.isPlayer ? two : one).difficulty || "Normal",
-          },
+        setOpponentIntro({
+          match: finalMatch,
+          opponentId,
+          opponent: one.isPlayer ? two : one,
+          position: getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.id === opponentId) + 1,
+          roundLimit: currentPhase.roundLimit,
+          isFinal: true,
         });
         return;
       }
@@ -369,18 +364,13 @@ export default function LeaderboardTournament() {
       saveLeaderboardTournament(updated);
       setTournament(updated);
       const opponent = updated.participants.find((fighter) => fighter.id === opponentId);
-      navigate("/battle", {
-        state: {
-          gameMode: "leaderboard-tournament",
-          leaderboardTournament: true,
-          leaderboardTournamentId: tournament.id,
-          leaderboardTournamentMatchId: simulated.humanPair.id,
-          leaderboardTournamentRoundLimit: currentPhase.roundLimit,
-          playerId: player.id,
-          opponentId,
-          difficulty: opponent?.difficulty || "Normal",
-          opponentDifficulty: opponent?.difficulty || "Normal",
-        },
+      setOpponentIntro({
+        match: simulated.humanPair,
+        opponentId,
+        opponent,
+        position: getLeaderboardStandings(updated.participants).findIndex((fighter) => fighter.id === opponentId) + 1,
+        roundLimit: currentPhase.roundLimit,
+        isFinal: false,
       });
       return;
     }
@@ -397,36 +387,61 @@ export default function LeaderboardTournament() {
     const opponentId = oneId === player.id ? twoId : oneId;
     const opponent = tournament.participants.find((fighter) => fighter.id === opponentId);
     const currentPhase = getLeaderboardPhase(tournament);
+    setOpponentIntro({
+      match: tournament.pendingHumanMatch,
+      opponentId,
+      opponent,
+      position: getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.id === opponentId) + 1,
+      roundLimit: currentPhase.roundLimit,
+      isFinal: Boolean(tournament.pendingHumanMatch.isFinal),
+    });
+  };
+
+  const enterIntroducedMatch = () => {
+    if (!opponentIntro || !player || !tournament) return;
+    const { match, opponentId, opponent, roundLimit, isFinal } = opponentIntro;
     navigate("/battle", {
       state: {
         gameMode: "leaderboard-tournament",
         leaderboardTournament: true,
         leaderboardTournamentId: tournament.id,
-        leaderboardTournamentMatchId: tournament.pendingHumanMatch.id,
-        leaderboardTournamentRoundLimit: currentPhase.roundLimit,
+        leaderboardTournamentMatchId: match.id,
+        leaderboardTournamentRoundLimit: roundLimit,
         playerId: player.id,
         opponentId,
         difficulty: opponent?.difficulty || "Normal",
         opponentDifficulty: opponent?.difficulty || "Normal",
+        leaderboardTournamentFinal: Boolean(isFinal),
       },
     });
+    setOpponentIntro(null);
   };
 
   const advancePhase = () => {
     if (!tournament) return;
     const currentPhase = getLeaderboardPhase(tournament);
     const challengeWinner = getLeaderboardChallengeWinner(tournament.participants, tournament.phaseChallenge);
-    const challengeHistory = [...(tournament.challengeHistory ?? []), { phaseIndex: tournament.phaseIndex, challenge: tournament.phaseChallenge, winnerId: challengeWinner?.id ?? null, winningScore: challengeWinner ? Number(challengeWinner.phaseStats?.[tournament.phaseChallenge?.metric]) || 0 : 0 }];
+    const challengeHistory = [...(tournament.challengeHistory ?? []), {
+      phaseIndex: tournament.phaseIndex,
+      challenge: tournament.phaseChallenge,
+      winnerId: challengeWinner?.id ?? null,
+      winningScore: challengeWinner ? Number(challengeWinner.phaseStats?.[tournament.phaseChallenge?.metric]) || 0 : 0,
+      bonusPoints: challengeWinner ? LEADERBOARD_CHALLENGE_BONUS : 0,
+    }];
+    let participants = awardLeaderboardChallengeBonus(
+      tournament.participants.map((fighter) => ({ ...fighter })),
+      challengeWinner?.id,
+    );
     if (tournament.phaseChallenge) {
-      const phaseStandings = getLeaderboardStandings(tournament.participants.filter((fighter) => !fighter.eliminated));
-      setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: challengeWinner, revealPlacements: true, lowerPlacements: phaseStandings.slice(3).reverse(), podium: [phaseStandings[2], phaseStandings[1], phaseStandings[0]].filter(Boolean), stage: 0 });
+      const phaseStandings = getLeaderboardStandings(participants.filter((fighter) => !fighter.eliminated));
+      setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: challengeWinner, bonusPoints: challengeWinner ? LEADERBOARD_CHALLENGE_BONUS : 0, revealPlacements: true, lowerPlacements: phaseStandings.slice(3).reverse(), podium: [phaseStandings[2], phaseStandings[1], phaseStandings[0]].filter(Boolean), stage: 0 });
     }
     const eliminationCount = getLeaderboardEliminationCount(tournament);
-    const ordered = getLeaderboardStandings(tournament.participants.filter((fighter) => !fighter.eliminated));
+    const ordered = getLeaderboardStandings(participants.filter((fighter) => !fighter.eliminated));
     const eliminatedFighters = ordered.slice(-eliminationCount).reverse();
     setEliminationReveal(eliminatedFighters);
     const eliminatedIds = new Set(eliminatedFighters.map((fighter) => fighter.id));
-    let participants = tournament.participants.map((fighter) => ({
+    participants = participants.map((fighter) => ({
       ...fighter,
       eliminated: fighter.eliminated || eliminatedIds.has(fighter.id),
     }));
