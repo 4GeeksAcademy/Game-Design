@@ -8,6 +8,8 @@ import { createWatchBattle, nextWatchAction } from "./WatchBattle.js";
 import {
   LEADERBOARD_PHASES,
   LEADERBOARD_TOURNAMENT_REWARDS,
+  LEADERBOARD_CHALLENGE_BONUS,
+  awardLeaderboardChallengeBonus,
   rollLeaderboardChallenge,
   getLeaderboardChallengeWinner,
   applyLeaderboardMatch,
