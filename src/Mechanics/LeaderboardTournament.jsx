@@ -171,7 +171,7 @@ export default function LeaderboardTournament() {
     const draw = Boolean(result.draw);
     const winnerId = draw ? null : playerWon ? player?.id : (oneId === player?.id ? twoId : oneId);
     const previousPlayerRank = getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.isPlayer) + 1;
-    const updatedParticipants = applyLeaderboardMatch(
+    let updatedParticipants = applyLeaderboardMatch(
       tournament.participants.map((fighter) => ({ ...fighter })),
       oneId,
       twoId,
@@ -180,11 +180,14 @@ export default function LeaderboardTournament() {
     const nextPlayerRank = getLeaderboardStandings(updatedParticipants).findIndex((fighter) => fighter.isPlayer) + 1;
     const rankMovement = { from: previousPlayerRank, to: nextPlayerRank, delta: previousPlayerRank - nextPlayerRank };
     const isFinalMatch = Boolean(tournament.pendingHumanMatch.isFinal);
-    const finalWinnerId = isFinalMatch
-      ? getLeaderboardStandings(updatedParticipants.filter((fighter) => !fighter.eliminated))[0]?.id
-      : null;
     const finalChallengeWinner = isFinalMatch
       ? getLeaderboardChallengeWinner(updatedParticipants, tournament.phaseChallenge)
+      : null;
+    if (isFinalMatch && finalChallengeWinner) {
+      updatedParticipants = awardLeaderboardChallengeBonus(updatedParticipants, finalChallengeWinner.id);
+    }
+    const finalWinnerId = isFinalMatch
+      ? getLeaderboardStandings(updatedParticipants.filter((fighter) => !fighter.eliminated))[0]?.id
       : null;
     const completedChallengeHistory = isFinalMatch && tournament.phaseChallenge
       ? [...(tournament.challengeHistory ?? []), {
@@ -317,20 +320,22 @@ export default function LeaderboardTournament() {
         return;
       }
       const finalResult = simulateCpuMatch(one, two, currentPhase.roundLimit);
-      const finalParticipants = applyLeaderboardMatch(
+      let finalParticipants = applyLeaderboardMatch(
         tournament.participants.map((fighter) => ({ ...fighter })),
         oneId,
         twoId,
         finalResult,
       );
-      const champion = getLeaderboardStandings(finalParticipants.filter((fighter) => !fighter.eliminated))[0];
       const finalChallengeWinner = getLeaderboardChallengeWinner(finalParticipants, tournament.phaseChallenge);
+      if (finalChallengeWinner) finalParticipants = awardLeaderboardChallengeBonus(finalParticipants, finalChallengeWinner.id);
+      const champion = getLeaderboardStandings(finalParticipants.filter((fighter) => !fighter.eliminated))[0];
       const challengeHistory = tournament.phaseChallenge
         ? [...(tournament.challengeHistory ?? []), {
             phaseIndex: tournament.phaseIndex,
             challenge: tournament.phaseChallenge,
             winnerId: finalChallengeWinner?.id ?? null,
             winningScore: finalChallengeWinner ? Number(finalChallengeWinner.phaseStats?.[tournament.phaseChallenge.metric]) || 0 : 0,
+            bonusPoints: finalChallengeWinner ? LEADERBOARD_CHALLENGE_BONUS : 0,
           }]
         : tournament.challengeHistory;
       if (tournament.phaseChallenge) setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: finalChallengeWinner });
@@ -671,7 +676,7 @@ export default function LeaderboardTournament() {
             </div>
             <p className="wcl-opponent-intro-copy">The next contender is waiting. Prepare yourself.</p>
             <button className="wcl-primary" type="button" onClick={enterIntroducedMatch}>ENTER THE ARENA ▶</button>
-            <button className="wcl-secondary" type="button" onClick={() => setOpponentIntro(null)}>BACK TO LEADERBOARD</button>
+            <button className="wcl-secondary" type="button" onClick={() => { setOpponentIntro(null); playNextMatchLockRef.current = false; }}>BACK TO LEADERBOARD</button>
           </div>
         </div>
       )}
