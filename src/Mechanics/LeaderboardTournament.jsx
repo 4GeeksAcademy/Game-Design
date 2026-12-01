@@ -79,6 +79,7 @@ export default function LeaderboardTournament() {
   const [showChallengeReveal, setShowChallengeReveal] = useState(false);
   const [challengeResultReveal, setChallengeResultReveal] = useState(null);
   const [specialPhaseReveal, setSpecialPhaseReveal] = useState(null);
+  const [eliminationReveal, setEliminationReveal] = useState(null);
   const processedResultIdsRef = useRef(new Set());
   const playNextMatchLockRef = useRef(false);
 
@@ -139,12 +140,15 @@ export default function LeaderboardTournament() {
     const playerWon = Boolean(result.won);
     const draw = Boolean(result.draw);
     const winnerId = draw ? null : playerWon ? player?.id : (oneId === player?.id ? twoId : oneId);
+    const previousPlayerRank = getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.isPlayer) + 1;
     const updatedParticipants = applyLeaderboardMatch(
       tournament.participants.map((fighter) => ({ ...fighter })),
       oneId,
       twoId,
       { draw, winnerId, damageOne: oneId === player?.id ? (result.damageDealt || 0) : 0, damageTwo: twoId === player?.id ? (result.damageDealt || 0) : 0, hitsOne: oneId === player?.id ? (result.attacksUsed || 0) : 0, hitsTwo: twoId === player?.id ? (result.attacksUsed || 0) : 0 },
     );
+    const nextPlayerRank = getLeaderboardStandings(updatedParticipants).findIndex((fighter) => fighter.isPlayer) + 1;
+    const rankMovement = { from: previousPlayerRank, to: nextPlayerRank, delta: previousPlayerRank - nextPlayerRank };
     const isFinalMatch = Boolean(tournament.pendingHumanMatch.isFinal);
     const finalWinnerId = isFinalMatch
       ? getLeaderboardStandings(updatedParticipants.filter((fighter) => !fighter.eliminated))[0]?.id
@@ -152,6 +156,7 @@ export default function LeaderboardTournament() {
     setTournament((current) => ({
       ...current,
       participants: updatedParticipants,
+      rankMovement,
       matchDay: current.matchDay + 1,
       matchDayStarted: false,
       pendingHumanMatch: null,
@@ -160,7 +165,8 @@ export default function LeaderboardTournament() {
       status: isFinalMatch ? "complete" : "ready",
       winnerId: finalWinnerId || current.winnerId,
     }));
-    setMessage(draw ? "The match ended in a draw. Both fighters earned 3 points." : playerWon ? "Victory! You earned 5 points." : "Defeat. You earned 1 point.");
+    const movementText = rankMovement.delta > 0 ? " You moved up " + rankMovement.delta + " place(s)!" : rankMovement.delta < 0 ? " You dropped " + Math.abs(rankMovement.delta) + " place(s)." : " Your leaderboard position stayed the same.";
+    setMessage((draw ? "The match ended in a draw. Both fighters earned 3 points." : playerWon ? "Victory! You earned 5 points." : "Defeat. You earned 1 point.") + movementText);
     playNextMatchLockRef.current = false;
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, tournament, navigate, player?.id]);
@@ -329,7 +335,9 @@ export default function LeaderboardTournament() {
     if (tournament.phaseChallenge) setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: challengeWinner });
     const eliminationCount = getLeaderboardEliminationCount(tournament);
     const ordered = getLeaderboardStandings(tournament.participants.filter((fighter) => !fighter.eliminated));
-    const eliminatedIds = new Set(ordered.slice(-eliminationCount).map((fighter) => fighter.id));
+    const eliminatedFighters = ordered.slice(-eliminationCount).reverse();
+    setEliminationReveal(eliminatedFighters);
+    const eliminatedIds = new Set(eliminatedFighters.map((fighter) => fighter.id));
     let participants = tournament.participants.map((fighter) => ({
       ...fighter,
       eliminated: fighter.eliminated || eliminatedIds.has(fighter.id),
@@ -457,6 +465,14 @@ export default function LeaderboardTournament() {
               <div className="wcl-round-counter"><strong>{activeCount}</strong><span>FIGHTERS LEFT</span></div>
             </div>
             <div className="wcl-progress-track"><span style={{ width: `${Math.min(100, (tournament.phaseIndex / 5) * 100)}%` }} /></div>
+            {tournament.phaseChallenge && (
+              <section className="wcl-challenge-card">
+                <span>PHASE CHALLENGE · RANDOMLY SELECTED</span>
+                <strong>{tournament.phaseChallenge.title}</strong>
+                <p>{tournament.phaseChallenge.description}</p>
+                <small>LEADER: {getLeaderboardChallengeWinner(tournament.participants, tournament.phaseChallenge)?.name || "NO LEADER YET"}</small>
+              </section>
+            )}
             <div className="wcl-match-summary">
               <div><span>MATCHES THIS PHASE</span><strong>{Math.min(tournament.matchDay, phase.matches)} / {phase.matches}</strong></div>
               <div><span>BATTLE ROUND CAP</span><strong>{phase.roundLimit} ROUNDS</strong></div>
@@ -519,6 +535,65 @@ export default function LeaderboardTournament() {
               ))}
             </ol>}
           </aside>
+        </div>
+      )}
+      {showTournamentIntro && (
+        <div className="wcl-cinematic-overlay">
+          <div className="wcl-cinematic-card">
+            <p>WILD CARDS PRESENTS</p>
+            <h1>THE LEAGUE</h1>
+            <strong>16 CONTENDERS. ONE CHAMPION.</strong>
+            <span>YOUR JOURNEY TO THE TOP STARTS NOW</span>
+          </div>
+        </div>
+      )}
+      {showChallengeReveal && tournament?.phaseChallenge && !showTournamentIntro && (
+        <div className="wcl-cinematic-overlay">
+          <div className="wcl-challenge-reveal">
+            <p>PHASE {tournament.phaseIndex + 1} · RANDOM CHALLENGE</p>
+            <h2>{tournament.phaseChallenge.title}</h2>
+            <strong>{tournament.phaseChallenge.description}</strong>
+            <span>EVERY CONTENDER IS BEING TRACKED</span>
+          </div>
+        </div>
+      )}
+      {challengeResultReveal && (
+        <div className="wcl-cinematic-overlay wcl-result-reveal-overlay">
+          <div className="wcl-challenge-result">
+            <p>PHASE CHALLENGE COMPLETE</p>
+            <h2>{challengeResultReveal.challenge.title}</h2>
+            <strong>{challengeResultReveal.winner?.name || "NO CLEAR WINNER"}</strong>
+            <span>{challengeResultReveal.winner ? "TOP PERFORMER THIS PHASE" : "NO PERFORMANCE RECORDED"}</span>
+            <button className="wcl-primary" type="button" onClick={() => setChallengeResultReveal(null)}>CONTINUE</button>
+          </div>
+        </div>
+      )}
+      {eliminationReveal && (
+        <div className="wcl-cinematic-overlay wcl-elimination-overlay">
+          <div className="wcl-elimination-card">
+            <p>THE LEAGUE HAS SPOKEN</p>
+            <h2>ELIMINATED</h2>
+            <div className="wcl-elimination-list">
+              {eliminationReveal.map((fighter, index) => (
+                <div className="wcl-eliminated-fighter" style={{ "--reveal-index": index }} key={fighter.id}>
+                  <img src={imageFor(fighterFor(fighter.id))} alt="" />
+                  <strong>{fighter.name}</strong>
+                  <span>✕</span>
+                </div>
+              ))}
+            </div>
+            <button className="wcl-primary" type="button" onClick={() => setEliminationReveal(null)}>CONTINUE THE LEAGUE</button>
+          </div>
+        </div>
+      )}
+      {specialPhaseReveal && !challengeResultReveal && !eliminationReveal && (
+        <div className="wcl-cinematic-overlay wcl-special-overlay">
+          <div className={"wcl-special-card " + specialPhaseReveal.kind}>
+            <p>THE SIX-FIGHTER SPECIAL PHASE</p>
+            <h2>{specialPhaseReveal.title}</h2>
+            <strong>{specialPhaseReveal.message}</strong>
+            <button className="wcl-primary" type="button" onClick={() => setSpecialPhaseReveal(null)}>UNDERSTOOD</button>
+          </div>
         </div>
       )}
     </main>
