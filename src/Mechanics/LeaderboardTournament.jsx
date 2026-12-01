@@ -174,10 +174,25 @@ export default function LeaderboardTournament() {
     const finalWinnerId = isFinalMatch
       ? getLeaderboardStandings(updatedParticipants.filter((fighter) => !fighter.eliminated))[0]?.id
       : null;
+    const finalChallengeWinner = isFinalMatch
+      ? getLeaderboardChallengeWinner(updatedParticipants, tournament.phaseChallenge)
+      : null;
+    const completedChallengeHistory = isFinalMatch && tournament.phaseChallenge
+      ? [...(tournament.challengeHistory ?? []), {
+          phaseIndex: tournament.phaseIndex,
+          challenge: tournament.phaseChallenge,
+          winnerId: finalChallengeWinner?.id ?? null,
+          winningScore: finalChallengeWinner ? Number(finalChallengeWinner.phaseStats?.[tournament.phaseChallenge.metric]) || 0 : 0,
+        }]
+      : tournament.challengeHistory;
+    if (isFinalMatch && tournament.phaseChallenge) {
+      setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: finalChallengeWinner });
+    }
     setTournament((current) => ({
       ...current,
       participants: updatedParticipants,
       rankMovement,
+      challengeHistory: completedChallengeHistory,
       matchDay: current.matchDay + 1,
       matchDayStarted: false,
       pendingHumanMatch: null,
@@ -305,9 +320,20 @@ export default function LeaderboardTournament() {
         finalResult,
       );
       const champion = getLeaderboardStandings(finalParticipants.filter((fighter) => !fighter.eliminated))[0];
+      const finalChallengeWinner = getLeaderboardChallengeWinner(finalParticipants, tournament.phaseChallenge);
+      const challengeHistory = tournament.phaseChallenge
+        ? [...(tournament.challengeHistory ?? []), {
+            phaseIndex: tournament.phaseIndex,
+            challenge: tournament.phaseChallenge,
+            winnerId: finalChallengeWinner?.id ?? null,
+            winningScore: finalChallengeWinner ? Number(finalChallengeWinner.phaseStats?.[tournament.phaseChallenge.metric]) || 0 : 0,
+          }]
+        : tournament.challengeHistory;
+      if (tournament.phaseChallenge) setChallengeResultReveal({ challenge: tournament.phaseChallenge, winner: finalChallengeWinner });
       setTournament({
         ...tournament,
         participants: finalParticipants,
+        challengeHistory,
         status: "complete",
         winnerId: champion?.id,
         matchDay: 1,
