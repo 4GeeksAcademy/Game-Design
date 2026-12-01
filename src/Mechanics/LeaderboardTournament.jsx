@@ -420,6 +420,9 @@ export default function LeaderboardTournament() {
     }
     updated.matchDay += 1;
     updated.matchDayStarted = false;
+    // Persist CPU-only matchdays before returning control to the player so a
+    // reload cannot replay those same wins and award duplicate league points.
+    saveLeaderboardTournament(updated);
     setTournament(updated);
     setMessage("CPU matchday simulated. Continue to the next matchday.");
     playNextMatchLockRef.current = false;
