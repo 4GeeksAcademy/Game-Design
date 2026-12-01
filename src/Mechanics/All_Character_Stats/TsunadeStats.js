@@ -3,6 +3,7 @@ import TsunadeArenaImage from "../../assets/img/Tsunade.png";
 import StrengthSealImage from "../../assets/img/Attack_IMAGES/Strength of a Hundred Seal.jpeg";
 import ChakraPunchImage from "../../assets/img/Attack_IMAGES/Chakra Enhanced Punch.jpeg";
 import HeavenlyFootImage from "../../assets/img/Attack_IMAGES/Heavenly Foot of Pain.jpeg";
+import AcidSprayImage from "../../assets/img/Attack_IMAGES/Katsuyu- Acid Spray.jpeg";
 import UppercutImage from "../../assets/img/Attack_IMAGES/Chakra-Enhanced Uppercut.jpeg";
 import EarthbreakerImage from "../../assets/img/Attack_IMAGES/Earthbreaker Slam.jpeg";
 import MysticalPalmImage from "../../assets/img/Attack_IMAGES/Mystical Palm Technique.jpeg";
@@ -93,6 +94,7 @@ const Tsunade = {
     },
     {
       name: "Katsuyu: Acid Spray",
+      image: AcidSprayImage,
       description:
         "Tsunade summons Katsuyu, who spits a stream of highly corrosive acid at the opponent.",
       damage: 46,
@@ -167,6 +169,9 @@ const Tsunade = {
       turnCooldown: 3,
       state: true,
       uses: 1,
+      buff: {
+        mana: 12,
+      },
       heal: {
         amount: 52,
         target: "all",
@@ -186,14 +191,18 @@ const Tsunade = {
       uses: 1,
       turnCooldown: 5,
       state: true,
-      buff: {
-        mana: 190,
-      },
       heal: {
-        amount: 88,
+        amount: 0,
         target: "self",
       },
-      duration: 5,
+      regeneration: {
+        amount: 190,
+        duration: 3, // Total healing ticks, including the immediate activation tick.
+        onExpireDebuff: {
+          // Add stat reductions here; values are positive and are subtracted when the effect expires.
+          // Example: { defense: 20, agility: 10, manaRegen: 15 }
+        },
+      },
        attackModifiers: {
         targetAttackIds: null, // or attack id
         stats: {

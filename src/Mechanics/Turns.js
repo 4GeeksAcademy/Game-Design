@@ -1,4 +1,4 @@
-import { applyEffects } from "./Health.js";
+import { applyEffects, tickRegenerationEffects } from "./Health.js";
 import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
 
 let turns = 1;
@@ -111,6 +111,10 @@ function turn(playerOne, playerTwo) {
 
     recoverCooldown(playerOne);
     recoverCooldown(playerTwo);
+
+    // Tick active regeneration at the start of each new round.
+    tickRegenerationEffects(playerOne);
+    tickRegenerationEffects(playerTwo);
     
     // Reduce temporary modifier durations after this round's
     // regeneration and cooldown recovery have been completed.

@@ -11,6 +11,7 @@ import {
   canUseAttack,
   canFighterUseAttack,
   applyHeal,
+  tickRegenerationEffects,
   consumeAttack,
 } from "./Health.js";
 import {
@@ -1049,8 +1050,8 @@ export default function TeamBattle() {
       return;
     }
 
-    // Healing everyone requires no target selection.
-    if (attack.heal.target === "all") {
+    // Self and team-wide healing require no target selection.
+    if (attack.heal.target === "all" || attack.heal.target === "self") {
       useAttack(fighterId, attackIndex);
       return;
     }
@@ -1085,6 +1086,10 @@ export default function TeamBattle() {
 
     const updatedPlayers = teams.player.map((fighter) => ({
       ...fighter,
+      activeRegenerationEffects: (fighter.activeRegenerationEffects ?? []).map((effect) => ({
+        ...effect,
+        onExpireDebuff: { ...(effect.onExpireDebuff ?? {}) },
+      })),
       activeModifiers: (fighter.activeModifiers ?? []).map((modifier) => ({
         ...modifier,
       })),
@@ -1209,6 +1214,8 @@ export default function TeamBattle() {
       if (attack.heal.target === "all") {
         // Heal every living teammate, including the caster.
         recipients = updatedPlayers.filter((fighter) => fighter.health > 0);
+      } else if (attack.heal.target === "self") {
+        recipients = [attacker];
       } else if (attack.heal.target === "selected") {
         // Heal only the selected living teammate.
         const target = updatedPlayers.find(
@@ -1246,14 +1253,15 @@ export default function TeamBattle() {
         const healEffectId = Date.now() + Math.random();
         setCombatEffects((current) => ({ ...current, [recipient.id]: {
           id: healEffectId, type: "heal",
-          damage: Math.max(0, Number(result.healed) || 0),
+          damage: Math.max(0, Number(result.healed + (result.regenerationHealed ?? 0)) || 0),
           tier: "light", message: "HEALED!", effects: [],
         }}));
         window.setTimeout(() => setCombatEffects((current) =>
           current[recipient.id]?.id === healEffectId
             ? { ...current, [recipient.id]: null } : current
         ), 1900);
-        addLog(`💚 ${attacker.name} healed ${recipient.name} for ${result.healed} HP!`, "buff");
+        const totalHealing = result.healed + (result.regenerationHealed ?? 0);
+        addLog(`💚 ${attacker.name} healed ${recipient.name} for ${totalHealing} HP!`, "buff");
         describeEffects(result.buffsApplied, recipient.name, "buff").forEach(
           (message) => addLog(message, "buff"),
         );
@@ -2098,7 +2106,8 @@ export default function TeamBattle() {
             attacks: fighter.attacks,
           };
 
-          // Expire one duration only after this round's recovery is complete.
+          // Regeneration ticks after recovery, then temporary modifiers expire.
+          tickRegenerationEffects(updatedFighter);
           tickSelfModifiers(updatedFighter);
 
           return updatedFighter;
@@ -2533,7 +2542,8 @@ export default function TeamBattle() {
               ),
             };
 
-            // Tick modifiers after this round's resource recovery.
+            // Regeneration ticks after recovery, then temporary modifiers expire.
+            tickRegenerationEffects(updatedFighter);
             tickSelfModifiers(updatedFighter);
 
             return updatedFighter;

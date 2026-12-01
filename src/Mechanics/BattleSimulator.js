@@ -1,4 +1,4 @@
-import { attackCharacter, evadeAttack, canUseAttack } from "./Health.js";
+import { attackCharacter, evadeAttack, canUseAttack, tickRegenerationEffects } from "./Health.js";
 
 import {
   getModifiedAttackStat,
@@ -66,6 +66,10 @@ function cloneFighter(fighter) {
         : null,
     })),
 
+    activeRegenerationEffects: (fighter.activeRegenerationEffects ?? []).map((effect) => ({
+      ...effect,
+      onExpireDebuff: { ...(effect.onExpireDebuff ?? {}) },
+    })),
     maximumHealth: fighter.maximumHealth ?? fighter.health,
     maximumMana: fighter.maximumMana ?? fighter.mana,
     manaRegen: fighter.manaRegen ?? 0,
@@ -158,6 +162,11 @@ function resolveBotAttack(
     selectedAttackIds: aiChooseStunTargets(defender, attack.stun),
     fighters,
   };
+
+  // Self-healing moves do not trigger an opponent defense response.
+  if (attack?.heal?.target === "self") {
+    return attackCharacter(attack, attacker, defender, 0, options);
+  }
 
   if (defenderDifficulty === "Hard") {
     return hardDefendOrEvade(attack, attacker, defender, options);
@@ -282,8 +291,9 @@ function advanceRound(fighters) {
     );
   }
 
-  // Expire temporary character and attack modifiers.
+  // Tick ongoing regeneration before expiring temporary character modifiers.
   for (const fighter of fighters) {
+    tickRegenerationEffects(fighter);
     tickSelfModifiers(fighter);
   }
 
