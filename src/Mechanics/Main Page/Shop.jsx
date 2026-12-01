@@ -13,6 +13,7 @@ import Luffy from "../All_Character_Stats/LuffyStats.js";
 import Ichigo from "../All_Character_Stats/IchigoStats.js";
 import Naruto from "../All_Character_Stats/NarutoStats.js";
 import Tsunade from "../All_Character_Stats/TsunadeStats.js";
+import Shizune from "../All_Character_Stats/ShizuneStats.js";
 
 import {
   getCoins,
@@ -39,6 +40,7 @@ const fighters = [
   { id: "ichigo", data: Ichigo, cost: 5000, unlockable: true },
   { id: "naruto", data: Naruto, cost: 5000, unlockable: true },
   { id: "tsunade", data: Tsunade, cost: 5000, unlockable: true },
+  { id: "shizune", data: Shizune, cost: 5000, unlockable: true },
 ];
 
 function Shop() {
