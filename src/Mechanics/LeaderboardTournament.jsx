@@ -177,8 +177,6 @@ export default function LeaderboardTournament() {
       twoId,
       { draw, winnerId, damageOne: oneId === player?.id ? (result.damageDealt || 0) : (result.opponentDamageDealt || 0), damageTwo: twoId === player?.id ? (result.damageDealt || 0) : (result.opponentDamageDealt || 0), hitsOne: oneId === player?.id ? (result.attacksUsed || 0) : (result.opponentAttacksUsed || 0), hitsTwo: twoId === player?.id ? (result.attacksUsed || 0) : (result.opponentAttacksUsed || 0) },
     );
-    const nextPlayerRank = getLeaderboardStandings(updatedParticipants).findIndex((fighter) => fighter.isPlayer) + 1;
-    const rankMovement = { from: previousPlayerRank, to: nextPlayerRank, delta: previousPlayerRank - nextPlayerRank };
     const isFinalMatch = Boolean(tournament.pendingHumanMatch.isFinal);
     const finalChallengeWinner = isFinalMatch
       ? getLeaderboardChallengeWinner(updatedParticipants, tournament.phaseChallenge)
@@ -186,6 +184,8 @@ export default function LeaderboardTournament() {
     if (isFinalMatch && finalChallengeWinner) {
       updatedParticipants = awardLeaderboardChallengeBonus(updatedParticipants, finalChallengeWinner.id);
     }
+    const nextPlayerRank = getLeaderboardStandings(updatedParticipants).findIndex((fighter) => fighter.isPlayer) + 1;
+    const rankMovement = { from: previousPlayerRank, to: nextPlayerRank, delta: previousPlayerRank - nextPlayerRank };
     const finalWinnerId = isFinalMatch
       ? getLeaderboardStandings(updatedParticipants.filter((fighter) => !fighter.eliminated))[0]?.id
       : null;
