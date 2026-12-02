@@ -15,13 +15,13 @@ const mina = {
   health: 95,
   mana: 95,
   maximumMana: 95,
-  manaRegen: 35,
-  cooldown: 3,
-  maximumCooldown: 3,
+  manaRegen: 45,
+  cooldown: 4,
+  maximumCooldown: 4,
   recovery: 1,
   agility: 20,
   defense: {
-    amount: 25,
+    amount: 45,
     active: true,
   },
 
