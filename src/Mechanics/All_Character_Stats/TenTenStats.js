@@ -33,7 +33,7 @@ const TenTen = {
       name: "Kunai Throw",
       image: Attack1,
       description: "Throws a kunai at the opponent with quick precision.",
-      damage: 15,
+      damage: 30,
       speed: 40,
       cost: 3,
       state: true,
@@ -43,7 +43,7 @@ const TenTen = {
       name: "Unsealing Jutsu - Jidanda",
 
       image: Attack2,
-      damage: 30,
+      damage: 35,
       speed: 45,
       cost: 10,
       state: true,
@@ -63,7 +63,7 @@ const TenTen = {
       cost: 12,
       state: true,
       debuff: {
-        health: 7,
+        health: 13,
         agility: 10,
       },
     },
@@ -75,8 +75,10 @@ const TenTen = {
       speed: 0,
       cost: 30,
       state: true,
+      uses: 1,
       buff: {
-        defense: 20,
+        defense: 30,
+        cooldown: 3,
       },
     },
 
@@ -86,11 +88,11 @@ const TenTen = {
       description:
         "Uses her scrolls to unleash a large wave of weapons against the opponent.",
       damage: 42,
-      speed: 30,
+      speed: 40,
       cost: 25,
       state: true,
       debuff: {
-        agility: 20,
+        agility: 10,
         cooldown: 1,
       },
     },
