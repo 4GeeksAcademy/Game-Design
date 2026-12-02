@@ -42,20 +42,8 @@ const Shizune = {
   poisonImmune: true,
 
   attacks: [
-    {
-      id: "shizune-poison-mist",
-      name: "Poison Mist",
-      image: PoisonMistImage,
-      description: "Shizune releases a poisonous cloud that gradually weakens the opponent.",
-      damage: 0,
-      speed: 45,
-      cost: 11,
-      turnCooldown: 2,
-      state: true,
-      poison: { stacks: 3, damagePerStack: 4 },
-    },
 
-    {
+     {
       id: "shizune-prepared-needle-shot",
       name: "Prepared Needle Shot",
       image: PreparedNeedleShotImage,
@@ -68,21 +56,18 @@ const Shizune = {
       poisonRequiresHit: true,
     },
     {
-      id: "shizune-poisoned-senbon-barrage",
-      name: "Poisoned Senbon Barrage",
-      image: PoisonedSenbonBarrageImage,
-      description: "A rapid barrage of poisoned senbon needles overwhelms the opponent.",
-      damage: 40,
-      speed: 69,
-      cost: 20,
+      id: "shizune-poison-mist",
+      name: "Poison Mist",
+      image: PoisonMistImage,
+      description: "Shizune releases a poisonous cloud that gradually weakens the opponent.",
+      damage: 0,
+      speed: 45,
+      cost: 11,
       turnCooldown: 2,
-      locked: true,
-      unlockCost: 15000,
       state: true,
-      poison: { stacks: 5, damagePerStack: 7 },
-      poisonRequiresHit: true,
+      poison: { stacks: 3, damagePerStack: 4 },
     },
-    {
+{
       id: "shizune-hidden-needle-technique",
       name: "Hidden Needle Technique",
       image: HiddenNeedleTechniqueImage,
@@ -90,11 +75,14 @@ const Shizune = {
       damage: 24,
       speed: 52,
       cost: 12,
-      turnCooldown: 1,
+      
       state: true,
       poison: { stacks: 3, damagePerStack: 7 },
       poisonRequiresHit: true,
     },
+   
+    
+    
     {
       id: "shizune-poison-injection",
       name: "Poison Injection",
@@ -124,40 +112,6 @@ const Shizune = {
       poisonRequiresHit: true,
     },
     {
-      id: "shizune-shadow-clone-feint",
-      name: "Shadow Clone Feint",
-      image: ShadowCloneFeintImage,
-      description: "Shizune uses a clone feint to create an opening for a clean follow-up strike.",
-      damage: 0,
-      speed: 40,
-      cost: 35,
-      turnCooldown: 4,
-      locked: true,
-      unlockCost: 18000,
-      buff: {
-        cooldown: 4,
-      },
-      debuff: {
-        cooldown: 2
-      },
-      state: true,
-    },
-    {
-      id: "shizune-concentrated-poison-mist",
-      name: "Concentrated Poison Mist",
-      image: ConcentratedPoisonMistImage,
-      description: "Shizune releases a dense, highly concentrated cloud carrying a potent toxin.",
-      damage: 12,
-      speed: 90,
-      cost: 30,
-      turnCooldown: 4,
-      locked: true,
-      unlockCost: 50000,
-      state: true,
-      poison: { stacks: 4, damagePerStack: 8 },
-      // poisonRequiresHit: true,
-    },
-    {
       id: "shizune-mystical-palm-technique",
       name: "Mystical Palm Technique",
       image: MysticalPalmTechniqueImage,
@@ -174,6 +128,77 @@ const Shizune = {
       buff: { health: 30, }
 
     },
+    {
+      id: "shizune-antidote-treatment",
+      name: "Antidote Treatment",
+      image: AntidoteTreatmentImage,
+      description: "Shizune administers an antidote, restoring health while cleansing poison and temporary debuffs.",
+      damage: 0,
+      speed: 18,
+      cost: 28,
+      uses: 1,
+      state: true,
+      heal: {
+        amount: 12,
+        target: "selected",
+      },
+      buff: { health: 20, },
+      cleanse: {
+        poison: true,
+        debuffs: true,
+      },
+    },
+    {
+      id: "shizune-poisoned-senbon-barrage",
+      name: "Poisoned Senbon Barrage",
+      image: PoisonedSenbonBarrageImage,
+      description: "A rapid barrage of poisoned senbon needles overwhelms the opponent.",
+      damage: 40,
+      speed: 69,
+      cost: 30,
+      
+      locked: true,
+      unlockCost: 15000,
+      state: true,
+      poison: { stacks: 5, damagePerStack: 7 },
+      poisonRequiresHit: true,
+    },
+    {
+      id: "shizune-concentrated-poison-mist",
+      name: "Concentrated Poison Mist",
+      image: ConcentratedPoisonMistImage,
+      description: "Shizune releases a dense, highly concentrated cloud carrying a potent toxin.",
+      damage: 12,
+      speed: 90,
+      cost: 33,
+      turnCooldown: 4,
+      locked: true,
+      unlockCost: 50000,
+      state: true,
+      poison: { stacks: 4, damagePerStack: 8 },
+      // poisonRequiresHit: true,
+    },
+    {
+      id: "shizune-shadow-clone-feint",
+      name: "Shadow Clone Feint",
+      image: ShadowCloneFeintImage,
+      description: "Shizune uses a clone feint to create an opening for a clean follow-up strike.",
+      damage: 0,
+      speed: 40,
+      cost: 45,
+      turnCooldown: 4,
+      locked: true,
+      unlockCost: 18000,
+      buff: {
+        cooldown: 4,
+      },
+      debuff: {
+        cooldown: 2
+      },
+      state: true,
+    },
+    
+    
     {
       id: "shizune-healing-resuscitation-regeneration",
       name: "Healing Resuscitation Regeneration Technique",
@@ -192,26 +217,7 @@ const Shizune = {
       },
       
     },
-    {
-      id: "shizune-antidote-treatment",
-      name: "Antidote Treatment",
-      image: AntidoteTreatmentImage,
-      description: "Shizune administers an antidote, restoring health while cleansing poison and temporary debuffs.",
-      damage: 0,
-      speed: 18,
-      cost: 28,
-      turnCooldown: 3,
-      state: true,
-      heal: {
-        amount: 12,
-        target: "selected",
-      },
-      buff: { health: 20, },
-      cleanse: {
-        poison: true,
-        debuffs: true,
-      },
-    },
+    
   ],
 };
 
