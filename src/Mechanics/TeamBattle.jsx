@@ -53,6 +53,7 @@ import {
 import StoryResultsScreen from "./Main Page/Story/StoryResultScreen.jsx";
 import BattlePauseMenu from "./BattlePauseMenu.jsx";
 import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
+import PoisonHUD from "./PoisonHUD.jsx";
 import { playComboSound, playComboBreakSound } from "../audio/audioManager.js";
 import BattleResultScreen from "./BattleResultScreen.jsx";
 import RoundIntroOverlay from "./RoundIntroOverlay.jsx";
@@ -547,6 +548,8 @@ export default function TeamBattle() {
     "Choose your fighters' targets.",
   ]);
   const [damageDealt, setDamageDealt] = useState(0);
+  const [poisonDamageDealt, setPoisonDamageDealt] = useState(0);
+  const [poisonTrackingActive, setPoisonTrackingActive] = useState(false);
   const [combatDefense, setCombatDefense] = useState(0);
   const [attacksUsed, setAttacksUsed] = useState(0);
   const [comboState, setComboState] = useState(null);
@@ -1409,6 +1412,13 @@ export default function TeamBattle() {
     const nonHealthDebuffs = appliedDebuffs.filter((effect) => effect.stat !== "health");
     // Count each successfully applied poison stack as its own combo hit.
     (result.poisonApplied ?? []).forEach(() => recordComboOutcome(true));
+    if ((result.poisonApplied ?? []).length > 0) {
+      const stackCount = result.poisonApplied.length;
+      setPoisonTrackingActive(true);
+      const stackEffectId = Date.now() + Math.random();
+      setCombatEffects((current) => ({ ...current, [defender.id]: { id: stackEffectId, type: "poison-stack", damage: 0, tier: "light", message: `+${stackCount} POISON ${stackCount === 1 ? "STACK" : "STACKS"}`, effects: [] } }));
+      window.setTimeout(() => setCombatEffects((current) => current[defender.id]?.id === stackEffectId ? { ...current, [defender.id]: null } : current), 1900);
+    }
     if (physicalDamage > 0) recordComboOutcome(true);
     if (debuffDamage > 0) {
       window.setTimeout(() => {
@@ -2127,6 +2137,7 @@ export default function TeamBattle() {
             window.setTimeout(() => {
               if (teams.player.some((playerFighter) => playerFighter.name === poisonEvent.source)) {
                 setDamageDealt((total) => total + poisonEvent.damage);
+                setPoisonDamageDealt((total) => total + poisonEvent.damage);
               }
               setCombatEffects((current) => ({
                 ...current,
@@ -3182,6 +3193,8 @@ export default function TeamBattle() {
     setCpuActionIndex(0);
     setDefenseTimeLeft(10);
     setDamageDealt(0);
+    setPoisonDamageDealt(0);
+    setPoisonTrackingActive(false);
     setCombatDefense(0);
     setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
@@ -3285,6 +3298,7 @@ export default function TeamBattle() {
     <main className={`team-battle ${comboState ? "team-combo-active" : ""} ${isLocalCoop ? "is-local-coop" : ""} ${levelConfig.localPvP ? "is-local-pvp" : ""}`}>
       <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
+      <PoisonHUD active={poisonTrackingActive} total={poisonDamageDealt} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
       <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>
       {isPaused && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetBattle} onCharacterSelect={() => navigate("/character-select", { state: levelConfig })} onMainMenu={() => navigate("/")} />}
