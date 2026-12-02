@@ -145,7 +145,7 @@ function Character({
                   {combatEffect.type === "heal" ? `+${combatEffect.damage}` : `-${combatEffect.damage}`}
                 </strong>
               )}
-              {combatEffect.message && <span className={combatEffect.message === "STUNNED!" ? "solo-stunned-callout" : ""}>{combatEffect.message}</span>}
+              {combatEffect.message && <span className={`${combatEffect.message === "STUNNED!" ? "solo-stunned-callout" : ""} ${combatEffect.type === "poison-stack" ? "poison-stack-callout" : ""}`}>{combatEffect.message}</span>}
               {(combatEffect.effects ?? []).map((effect, index) => (
                 <b key={index} className={`solo-effect-label effect-${effect.stat}`} style={{ animationDelay: `${index * 650}ms` }}>
                   {effect.label}
