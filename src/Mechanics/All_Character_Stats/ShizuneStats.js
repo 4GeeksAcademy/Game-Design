@@ -1,6 +1,8 @@
 // Shizune — medical-ninja specialist.
 // Portrait and move artwork are intentionally left unset until the finalized
 // Shizune image assets are added to src/assets/img.
+import Attack1 from "../../assets/img/Attack_IMAGES/Kunai Throw.jpg";
+
 const Shizune = {
   name: "Shizune",
   image: null,
@@ -97,6 +99,7 @@ const Shizune = {
     {
       id: "shizune-toxic-kunai",
       name: "Toxic Kunai",
+      image: Attack1,
       description: "A poisoned kunai strikes with enough force to leave a lasting toxin.",
       damage: 23,
       speed: 10,
