@@ -23,6 +23,7 @@ import { getEquippedAttacks, getBotEquippedAttacks, getNormalDifficultyAttacks, 
 import StoryResultsScreen from "./Main Page/Story/StoryResultScreen.jsx";
 import BattlePauseMenu from "./BattlePauseMenu.jsx";
 import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
+import PoisonHUD from "./PoisonHUD.jsx";
 import { playComboSound, playComboBreakSound } from "../audio/audioManager.js";
 import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -234,6 +235,8 @@ function BattleMatch() {
   );
 
   const [damageDealt, setDamageDealt] = useState(0);
+  const [poisonDamageDealt, setPoisonDamageDealt] = useState(0);
+  const [poisonTrackingActive, setPoisonTrackingActive] = useState(false);
   const [combatDefense, setCombatDefense] = useState(0);
   const lastRewardedDamage = useRef(0);
   const rewardPaidRef = useRef(false);
@@ -337,7 +340,7 @@ function BattleMatch() {
     hardSavingStateRef.current = createHardSavingState();
     setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
     setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
-    setDamageDealt(0); setCombatDefense(0); setAttacksUsed(0);
+    setDamageDealt(0); setPoisonDamageDealt(0); setPoisonTrackingActive(false); setCombatDefense(0); setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
     setComboState(null); setComboBreakState(null); setHighestCombo(0);
     lastRewardedDamage.current = 0; lastRecordedAttacks.current = 0;
@@ -471,7 +474,10 @@ function BattleMatch() {
         const target = fighter.id === character.id ? "player" : "opponent";
         const effectId = Date.now() + Math.random();
         const delay = Math.max(0, (poisonEvent.stackIndex - 1) * 900);
-        if (target === "opponent") setDamageDealt((total) => total + poisonEvent.damage);
+        if (target === "opponent") {
+          setDamageDealt((total) => total + poisonEvent.damage);
+          setPoisonDamageDealt((total) => total + poisonEvent.damage);
+        }
         window.setTimeout(() => {
           setCombatEffects((current) => ({
             ...current,
@@ -1099,6 +1105,7 @@ const stunOptions = {
     <div className={`container-fluid mt-3 ${comboState ? "solo-combo-active" : ""}`} id="gameContainer">
       <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
+      <PoisonHUD active={poisonTrackingActive} total={poisonDamageDealt} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
       {combatMessages.length > 0 && (
         <div id="combatPopupContainer" aria-live="polite">
@@ -1479,6 +1486,7 @@ const stunOptions = {
               difficulty={cpuDifficulty}
               onCombatEffect={triggerCombatEffect}
               onComboEvent={recordComboOutcome}
+              onPoisonApplied={(count) => { if (count > 0) setPoisonTrackingActive(true); }}
             />
               <button
                 type="button"
