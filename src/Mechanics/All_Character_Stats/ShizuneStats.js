@@ -1,11 +1,21 @@
 // Shizune — medical-ninja specialist.
-// Portrait and move artwork are intentionally left unset until the finalized
-// Shizune image assets are added to src/assets/img.
-import Attack1 from "../../assets/img/Attack_IMAGES/Kunai Throw.jpg";
+import ShizuneImage from "../../assets/img/Shizune.png";
+
+import PoisonMistImage from "../../assets/img/Attack_IMAGES/Poison Mist.jpeg";
+import PreparedNeedleShotImage from "../../assets/img/Attack_IMAGES/Prepared Needle Shot.jpeg";
+import PoisonedSenbonBarrageImage from "../../assets/img/Attack_IMAGES/Poisoned Senbon Barrage.jpeg";
+import HiddenNeedleTechniqueImage from "../../assets/img/Attack_IMAGES/Hidden Needle Technique.jpeg";
+import PoisonInjectionImage from "../../assets/img/Attack_IMAGES/Poison Injection.jpeg";
+import ToxicKunaiImage from "../../assets/img/Attack_IMAGES/Kunai Throw.jpg";
+import ShadowCloneFeintImage from "../../assets/img/Attack_IMAGES/Shadow Clone Feint.jpeg";
+import ConcentratedPoisonMistImage from "../../assets/img/Attack_IMAGES/Concentrated Poison Mist.jpeg";
+import MysticalPalmTechniqueImage from "../../assets/img/Attack_IMAGES/Shizune's Mystical Palm Technique.jpeg";
+import HealingResuscitationImage from "../../assets/img/Attack_IMAGES/Healing Resuscitation Regeneration Technique.jpeg";
+import AntidoteTreatmentImage from "../../assets/img/Attack_IMAGES/Antidote Treatment.jpeg";
 
 const Shizune = {
   name: "Shizune",
-  image: null,
+  image: ShizuneImage,
 
   slot: 9,
 
@@ -35,6 +45,7 @@ const Shizune = {
     {
       id: "shizune-poison-mist",
       name: "Poison Mist",
+      image: PoisonMistImage,
       description: "Shizune releases a poisonous cloud that gradually weakens the opponent.",
       damage: 8,
       speed: 15,
@@ -47,6 +58,7 @@ const Shizune = {
     {
       id: "shizune-prepared-needle-shot",
       name: "Prepared Needle Shot",
+      image: PreparedNeedleShotImage,
       description: "Shizune fires a precisely aimed senbon needle coated with a mild toxin.",
       damage: 15,
       speed: 22,
@@ -59,6 +71,7 @@ const Shizune = {
     {
       id: "shizune-poisoned-senbon-barrage",
       name: "Poisoned Senbon Barrage",
+      image: PoisonedSenbonBarrageImage,
       description: "A rapid barrage of poisoned senbon needles overwhelms the opponent.",
       damage: 12,
       speed: 19,
@@ -73,6 +86,7 @@ const Shizune = {
     {
       id: "shizune-hidden-needle-technique",
       name: "Hidden Needle Technique",
+      image: HiddenNeedleTechniqueImage,
       description: "Shizune launches concealed senbon with exceptional speed and accuracy.",
       damage: 19,
       speed: 17,
@@ -85,6 +99,7 @@ const Shizune = {
     {
       id: "shizune-poison-injection",
       name: "Poison Injection",
+      image: PoisonInjectionImage,
       description: "Shizune closes the distance and injects a concentrated toxin with a senbon.",
       damage: 10,
       speed: 12,
@@ -99,7 +114,7 @@ const Shizune = {
     {
       id: "shizune-toxic-kunai",
       name: "Toxic Kunai",
-      image: Attack1,
+      image: ToxicKunaiImage,
       description: "A poisoned kunai strikes with enough force to leave a lasting toxin.",
       damage: 23,
       speed: 10,
@@ -114,6 +129,7 @@ const Shizune = {
     {
       id: "shizune-shadow-clone-feint",
       name: "Shadow Clone Feint",
+      image: ShadowCloneFeintImage,
       description: "Shizune uses a clone feint to create an opening for a clean follow-up strike.",
       damage: 20,
       speed: 20,
@@ -126,6 +142,7 @@ const Shizune = {
     {
       id: "shizune-concentrated-poison-mist",
       name: "Concentrated Poison Mist",
+      image: ConcentratedPoisonMistImage,
       description: "Shizune releases a dense, highly concentrated cloud carrying a potent toxin.",
       damage: 12,
       speed: 8,
@@ -140,6 +157,7 @@ const Shizune = {
     {
       id: "shizune-mystical-palm-technique",
       name: "Mystical Palm Technique",
+      image: MysticalPalmTechniqueImage,
       description: "Shizune channels medical chakra into a controlled burst of restorative energy.",
       damage: 0,
       speed: 16,
@@ -154,6 +172,7 @@ const Shizune = {
     {
       id: "shizune-healing-resuscitation-regeneration",
       name: "Healing Resuscitation Regeneration Technique",
+      image: HealingResuscitationImage,
       description: "Shizune performs an advanced medical technique to restore a large amount of health.",
       damage: 0,
       speed: 7,
@@ -170,6 +189,7 @@ const Shizune = {
     {
       id: "shizune-antidote-treatment",
       name: "Antidote Treatment",
+      image: AntidoteTreatmentImage,
       description: "Shizune administers an antidote, restoring health while cleansing poison and temporary debuffs.",
       damage: 0,
       speed: 18,
