@@ -1673,7 +1673,7 @@ body {
 @media (max-width: 700px) {
   #battleLayout {
     height: auto;
-    min-height: calc(100vh - 18px);
+    min-height: calc(100dvh - 18px);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 38px minmax(310px, 44dvh) 110px minmax(260px, auto);
     grid-template-areas:
@@ -1714,6 +1714,17 @@ body {
   #battleLayout .solo-fighter-art img { max-width: min(100%, 290px); }
   #battleLayout .solo-fighter-hud { padding: 7px 9px; gap: 4px; }
   #battleLayout .attack-card .attack-image { height: 58px; }
+}
+
+/* Landscape phones and very short windows use a scrollable stack instead of
+   compressing the arena until the HUD or portraits become unusable. */
+@media (max-height:560px) and (min-width:701px) {
+  #battleLayout {
+    height:auto;
+    min-height:calc(100dvh - 18px);
+    overflow:visible;
+    grid-template-rows:36px minmax(280px,62dvh) minmax(220px,auto);
+  }
 }
 
 /* ---------- Motion keyframes ---------- */
