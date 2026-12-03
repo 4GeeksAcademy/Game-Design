@@ -23,7 +23,6 @@ import { getEquippedAttacks, getBotEquippedAttacks, getNormalDifficultyAttacks, 
 import StoryResultsScreen from "./Main Page/Story/StoryResultScreen.jsx";
 import BattlePauseMenu from "./BattlePauseMenu.jsx";
 import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
-import PoisonHUD from "./PoisonHUD.jsx";
 import { playComboSound, playComboBreakSound } from "../audio/audioManager.js";
 import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -235,8 +234,7 @@ function BattleMatch() {
   );
 
   const [damageDealt, setDamageDealt] = useState(0);
-  const [poisonDamageDealt, setPoisonDamageDealt] = useState(0);
-  const [poisonTrackingActive, setPoisonTrackingActive] = useState(false);
+  const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
   const [combatDefense, setCombatDefense] = useState(0);
   const lastRewardedDamage = useRef(0);
   const rewardPaidRef = useRef(false);
@@ -340,7 +338,7 @@ function BattleMatch() {
     hardSavingStateRef.current = createHardSavingState();
     setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
     setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
-    setDamageDealt(0); setPoisonDamageDealt(0); setPoisonTrackingActive(false); setCombatDefense(0); setAttacksUsed(0);
+    setDamageDealt(0); setPendingPoisonTicks([]); setCombatDefense(0); setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
     setComboState(null); setComboBreakState(null); setHighestCombo(0);
     lastRewardedDamage.current = 0; lastRecordedAttacks.current = 0;
@@ -470,36 +468,8 @@ function BattleMatch() {
       !knockout &&
       !comboBreakState
     ) {
-      turn(character, opponent, (fighter, poisonEvent) => {
-        const target = fighter.id === character.id ? "player" : "opponent";
-        const effectId = Date.now() + Math.random();
-        const delay = Math.max(0, (poisonEvent.stackIndex - 1) * 900);
-        if (target === "opponent") {
-          setDamageDealt((total) => total + poisonEvent.damage);
-          setPoisonDamageDealt((total) => total + poisonEvent.damage);
-        }
-        window.setTimeout(() => {
-          setCombatEffects((current) => ({
-            ...current,
-            [target]: {
-              target,
-              id: effectId,
-              type: "poison",
-              damage: poisonEvent.damage,
-              tier: "light",
-              message: "POISON!",
-              effects: [],
-            },
-          }));
-          window.setTimeout(() => {
-            setCombatEffects((current) =>
-              current[target]?.id === effectId
-                ? { ...current, [target]: null }
-                : current,
-            );
-          }, 850);
-        }, delay);
-      });
+      const poisonTicks = turn(character, opponent);
+      setPendingPoisonTicks(poisonTicks);
       if ((cpuDifficulty) === "Hard") {
         recordHardPressureOutcome(hardSavingStateRef.current, character);
       }
@@ -557,7 +527,7 @@ function BattleMatch() {
 
   // Detect a knockout only once and save the fighters for the animations.
   useEffect(() => {
-    if (knockout) return;
+    if (knockout || currentTurn === "poison") return;
 
     if (character.health <= 0) {
       // Finish the combo-break celebration before mounting the K.O. cutscene.
@@ -594,6 +564,7 @@ function BattleMatch() {
     character.maximumHealth,
     opponent.maximumHealth,
     knockout,
+    currentTurn,
   ]);
 
   useEffect(() => {
@@ -782,14 +753,14 @@ function BattleMatch() {
     const finishTimer = setTimeout(() => {
       setShowRoundIntro(false);
       setIsRoundIntroFadingOut(false);
-      setCurrentTurn("player");
+      setCurrentTurn(pendingPoisonTicks.length ? "poison" : "player");
     }, 2400);
 
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(finishTimer);
     };
-  }, [showRoundIntro, isPaused]);
+  }, [showRoundIntro, isPaused, pendingPoisonTicks.length]);
 
   // Countdown for the player's defensive window.
   useEffect(() => {
@@ -1105,7 +1076,6 @@ const stunOptions = {
     <div className={`container-fluid mt-3 ${comboState ? "solo-combo-active" : ""}`} id="gameContainer">
       <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
-      <PoisonHUD active={poisonTrackingActive} total={poisonDamageDealt} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
       {combatMessages.length > 0 && (
         <div id="combatPopupContainer" aria-live="polite">
