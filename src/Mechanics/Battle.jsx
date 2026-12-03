@@ -470,6 +470,7 @@ function BattleMatch() {
       !comboBreakState
     ) {
       const poisonTicks = turn(character, opponent);
+      poisonQueueIndexRef.current = 0;
       setPendingPoisonTicks(poisonTicks);
       if ((cpuDifficulty) === "Hard") {
         recordHardPressureOutcome(hardSavingStateRef.current, character);
@@ -792,6 +793,7 @@ function BattleMatch() {
 
   const [damageDealt, setDamageDealt] = useState(0);
   const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
+  const poisonQueueIndexRef = useRef(0);
   const [leaderboardFinalRoundPending, setLeaderboardFinalRoundPending] = useState(false);
   const [combatDefense, setCombatDefense] = useState(0);
   const lastRewardedDamage = useRef(0);
@@ -896,7 +898,7 @@ function BattleMatch() {
     hardSavingStateRef.current = createHardSavingState();
     setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
     setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
-    setDamageDealt(0); setPendingPoisonTicks([]); setLeaderboardFinalRoundPending(false); setCombatDefense(0); setAttacksUsed(0);
+    setDamageDealt(0); setPendingPoisonTicks([]); poisonQueueIndexRef.current = 0; setLeaderboardFinalRoundPending(false); setCombatDefense(0); setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
     setComboState(null); setComboBreakState(null); setHighestCombo(0);
     lastRewardedDamage.current = 0; lastRecordedAttacks.current = 0;
@@ -1318,6 +1320,7 @@ function BattleMatch() {
     const resolveNext = (index) => {
       if (cancelled) return;
       if (index >= pendingPoisonTicks.length) {
+        poisonQueueIndexRef.current = 0;
         const poisonedIds = new Set(pendingPoisonTicks.map((event) => event.fighterId));
         if (poisonedIds.has(character.id)) {
           setCharacter((current) => {
@@ -1349,6 +1352,7 @@ function BattleMatch() {
         const before = remainingHealth.get(event.fighterId) ?? 0;
         const actualDamage = Math.min(Math.max(0, Number(event.damage) || 0), before);
         remainingHealth.set(event.fighterId, Math.max(0, before - actualDamage));
+        poisonQueueIndexRef.current = index + 1;
         if (actualDamage > 0) {
           if (target === "player") setCharacter((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
           else setOpponent((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
@@ -1368,7 +1372,7 @@ function BattleMatch() {
       }, 850);
       timers.push(animationTimer);
     };
-    resolveNext(0);
+    resolveNext(poisonQueueIndexRef.current);
     return () => { cancelled = true; timers.forEach(window.clearTimeout); };
   }, [currentTurn, showRoundIntro, isPaused, pendingPoisonTicks.length, character.id, opponent.id]);
 
