@@ -14,7 +14,7 @@ const REWARDS = {
 };
 const getRewardAmount = (size, place) => REWARDS[size]?.[place] || 0;
 const fighterName = (fighter) => fighter?.data?.name || fighter?.name || "Unknown Fighter";
-const fighterImage = (fighter) => fighter ? getCharacterImage(fighter.id, fighter.image) : "";
+const fighterImage = (fighter) => fighter ? getCharacterImage(fighter.id, fighter.image ?? fighter.data?.image) : "";
 function getTournamentUsername(tournament) {
   let savedUsername = "";
   try {
@@ -708,6 +708,7 @@ function TournamentFinalStandings({ tournament }) {
 function TournamentStartPrompt({
   tournament,
   drawParticipants,
+  revealPreview,
   drawComplete,
   revealing,
   onDraw,
@@ -717,6 +718,9 @@ function TournamentStartPrompt({
   const firstOpponent = drawParticipants?.find(
     (fighter) => fighter && fighter.id !== tournament.player.id,
   );
+  const shownParticipants = revealing
+    ? (revealPreview || [tournament.player])
+    : (drawParticipants || [tournament.player]);
 
   return (
     <div className="wc-tourney-start-backdrop">
@@ -739,7 +743,7 @@ function TournamentStartPrompt({
         </div>
 
         <ol className="wc-tourney-contender-list">
-          {(drawParticipants || [tournament.player]).map((fighter, index) => {
+          {shownParticipants.map((fighter, index) => {
             const isPlayer = fighter.id === tournament.player.id;
             const isFirstOpponent = drawComplete && fighter.id === firstOpponent?.id;
             return (
@@ -1433,6 +1437,7 @@ export default function Tournament() {
     ];
 
     setDrawParticipants(finalParticipants);
+    setRevealPreview([...finalParticipants].sort(() => Math.random() - 0.5));
     setRevealing(true);
     playUISound("confirm");
     let step = 0;
@@ -1443,11 +1448,14 @@ export default function Tournament() {
       step += 1;
 
       if (step >= 6) {
+        setRevealPreview(finalParticipants);
         window.clearInterval(revealIntervalRef.current);
         revealIntervalRef.current = null;
         setDrawComplete(true);
         setRevealing(false);
         playUISound("victory");
+      } else {
+        setRevealPreview([...finalParticipants].sort(() => Math.random() - 0.5));
       }
     }, 350);
   }
@@ -1919,6 +1927,7 @@ export default function Tournament() {
           <TournamentStartPrompt
             tournament={tournament}
             drawParticipants={drawParticipants}
+            revealPreview={revealPreview}
             drawComplete={drawComplete}
             revealing={revealing}
             onDraw={drawTournament}

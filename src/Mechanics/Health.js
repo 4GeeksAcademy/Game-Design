@@ -5,7 +5,7 @@ import {
   activateSelfModifiers,
 } from "./Modifiers.js";
 
-// function attackCharacter(ATK, attacker, defender, defense = 0) {
+// function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
 //   if (!ATK || !attacker || !defender) {
 //     return null;
 //   }
@@ -122,6 +122,86 @@ import {
 // }
 
 // export { attackCharacter, currentHealth, evadeAttack };
+
+// Persistent poison is stored as individual stacks so every application can
+// produce its own damage event, animation and combo hit.
+function applyPoison(poison, attacker, defender) {
+  if (!poison || !defender || defender.health <= 0 || defender.poisonImmune === true) return [];
+  const count = Math.max(0, Math.floor(Number(poison.stacks) || 0));
+  const damage = Math.max(0, Number(poison.damagePerStack) || 0);
+  if (!count || !damage) return [];
+  defender.activePoisonStacks ??= [];
+  const added = Array.from({ length: count }, (_, index) => ({
+    id: `poison-${Date.now()}-${Math.random()}-${index}`,
+    damage,
+    source: attacker?.name ?? "Unknown",
+  }));
+  defender.activePoisonStacks.push(...added);
+  return added;
+}
+
+function cleanseStatusEffects(character, cleanse = {}, fighters = []) {
+  if (!character) return { poisonRemoved: 0, debuffsRemoved: 0 };
+  let poisonRemoved = 0;
+  if (cleanse.poison || cleanse.debuffs || cleanse.all) {
+    poisonRemoved = character.activePoisonStacks?.length ?? 0;
+    character.activePoisonStacks = [];
+  }
+
+  let debuffsRemoved = 0;
+  if (cleanse.debuffs || cleanse.all) {
+    // Temporary debuffs are stored on the attack that applied them, which
+    // may belong to the opponent. Search every participating fighter.
+    const allFighters = [...new Map(
+      [...fighters, character].filter(Boolean).map((fighter) => [fighter.id, fighter]),
+    ).values()];
+    allFighters.forEach((owner) => {
+      (owner.attacks ?? []).forEach((attack) => {
+        const effects = attack.activeEffects ?? [];
+        const matching = effects.filter((effect) => effect.targetId === character.id);
+        matching.forEach(({ effects: applied }) => {
+          applyEffects(applied, character, -1);
+          debuffsRemoved += 1;
+        });
+        attack.activeEffects = effects.filter((effect) => effect.targetId !== character.id);
+      });
+    });
+  }
+  return { poisonRemoved, debuffsRemoved };
+}
+
+function getPoisonTickEvents(character) {
+  if (!character || character.health <= 0 || character.poisonImmune === true) return [];
+  const stacks = Array.isArray(character.activePoisonStacks) ? character.activePoisonStacks : [];
+  let remainingHealth = Math.max(0, Number(character.health) || 0);
+  const outcomes = [];
+  stacks.forEach((stack, index) => {
+    if (remainingHealth <= 0) return;
+    const requestedDamage = Math.max(0, Number(stack.damage) || 0);
+    const damage = Math.min(requestedDamage, remainingHealth);
+    if (!damage) return;
+    remainingHealth -= damage;
+    outcomes.push({ damage, stackIndex: index + 1, totalStacks: stacks.length, source: stack.source });
+  });
+  return outcomes;
+}
+
+function tickPoison(character, onStackDamage) {
+  if (!character || character.health <= 0) return [];
+  if (character.poisonImmune === true) {
+    character.activePoisonStacks = [];
+    return [];
+  }
+  const outcomes = getPoisonTickEvents(character);
+  outcomes.forEach((event) => {
+    const damage = Math.min(event.damage, Math.max(0, Number(character.health) || 0));
+    if (!damage) return;
+    character.health = Math.max(0, character.health - damage);
+    event.damage = damage;
+    onStackDamage?.(event);
+  });
+  return outcomes;
+}
 
 function applyEffects(effects, character, direction = 1) {
   const applied = {};
@@ -306,7 +386,7 @@ function tickRegenerationEffects(character) {
   return outcomes;
 }
 
-function applyHeal(attack, recipient) {
+function applyHeal(attack, recipient, options = {}) {
   const heal = attack?.heal;
 
   if (!heal || !recipient || recipient.health <= 0) {
@@ -337,11 +417,15 @@ function applyHeal(attack, recipient) {
   const regenerationHealed = attack.regeneration
     ? startRegenerationEffect(recipient, attack.regeneration)
     : 0;
+  const cleanseResult = attack.cleanse
+    ? cleanseStatusEffects(recipient, attack.cleanse, options.fighters ?? [recipient])
+    : null;
 
   return {
     healed: recipient.health - previousHealth - regenerationHealed,
     buffsApplied,
     regenerationHealed,
+    cleanseResult,
   };
 }
 
@@ -577,6 +661,17 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
     : applyEffects(ATK.debuff, defender, -1);
   recordTemporaryEffects(ATK, defender, debuffsApplied);
 
+  // Poison is independent from ordinary debuffs and ignores defense.
+  const poisonNotAppliedReason = ATK.poisonRequiresHit && blocked ? "blocked" : null;
+  const poisonApplied = poisonNotAppliedReason ? [] : applyPoison(ATK.poison, attacker, defender);
+
+  // Apply cleanse effects to the selected recipient (or the attacker for self-cleanses).
+  let cleanseResult = null;
+  if (ATK.cleanse) {
+    const target = ATK.cleanse.target === "self" ? attacker : (options.cleanseTarget ?? defender);
+    cleanseResult = cleanseStatusEffects(target, ATK.cleanse, options.fighters ?? [attacker, defender]);
+  }
+
   // Apply stun unless the attack requires a successful hit
   // and the defender successfully blocked it.
   const stunNotAppliedReason =
@@ -602,6 +697,9 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
     buffNotAppliedReason,
     debuffNotAppliedReason,
     stunnedAttacks,
+    poisonApplied,
+    poisonNotAppliedReason,
+    cleanseResult,
     stunNotAppliedReason,
     sacrificePaid: sacrificeHealth,
     action: ATK.buff || ATK.debuff || ATK.stun ? "effect" : "attack",
@@ -697,6 +795,12 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
     defender.health = Math.max(0, defender.health - damageReceived);
   }
 
+  // Poison and cleanses resolve only when the attack connects.
+  const poisonApplied = evaded ? [] : applyPoison(ATK.poison, attacker, defender);
+  const cleanseResult = !evaded && ATK.cleanse
+    ? cleanseStatusEffects(ATK.cleanse.target === "self" ? attacker : (options.cleanseTarget ?? defender), ATK.cleanse, options.fighters ?? [attacker, defender])
+    : null;
+
   // A successful evade prevents stun.
   // A failed evade means the attack connected.
   const stunNotAppliedReason = evaded ? "evaded" : null;
@@ -719,6 +823,8 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
     buffsApplied,
     debuffsApplied,
     stunnedAttacks,
+    poisonApplied,
+    cleanseResult,
     stunNotAppliedReason,
     buffNotAppliedReason,
     debuffNotAppliedReason,
@@ -733,6 +839,10 @@ export {
   evadeAttack,
   applyEffects,
   applyHeal,
+  applyPoison,
+  cleanseStatusEffects,
+  tickPoison,
+  getPoisonTickEvents,
   startRegenerationEffect,
   tickRegenerationEffects,
   consumeAttack,

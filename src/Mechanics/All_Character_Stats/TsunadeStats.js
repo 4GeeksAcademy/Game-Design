@@ -46,10 +46,11 @@ const Tsunade = {
       speed: 0,
       cost: 0,
       turnCooldown: 4,
+      uses:1,
       state: true,
       buff: {
         defense: 18,
-        manaRegen: 10,
+        mana: 190,
       },
         duration: 1, // this modifies the attackModifiers and characterModifiers where it temporarily increases/decreases the stats for each attack applied.
       // Not to be confused with turnCooldown where it disables the attack after use.

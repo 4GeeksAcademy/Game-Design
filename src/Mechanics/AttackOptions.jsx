@@ -91,6 +91,7 @@ function AttackOptions({
   onPvPAttack,
   onCombatEffect,
   onComboEvent,
+  onPoisonApplied,
 }) {
   const [pendingStunAttack, setPendingStunAttack] = useState(null);
   const openingTurnAttackLimitReached =
@@ -159,6 +160,13 @@ function AttackOptions({
       // a distinct follow-up impact, presented just after the physical hit.
       const debuffDamage = Math.max(0, -Number(result.debuffsApplied?.health ?? 0));
       const hasOtherDebuff = damageAndDebuffs.some((effect) => effect.stat !== "health");
+      // Every poison stack is an independent combo hit, just like a separate damage instance.
+      (result.poisonApplied ?? []).forEach(() => onComboEvent?.(true));
+      if ((result.poisonApplied ?? []).length > 0) {
+        const stackCount = result.poisonApplied.length;
+        onPoisonApplied?.(stackCount);
+        onCombatEffect?.({ target: "opponent", type: "poison-stack", damage: 0, tier: "light", message: `+${stackCount} POISON ${stackCount === 1 ? "STACK" : "STACKS"}`, effects: [] });
+      }
       if (physicalDamage > 0) onComboEvent?.(true);
       if (debuffDamage > 0) {
         window.setTimeout(() => {

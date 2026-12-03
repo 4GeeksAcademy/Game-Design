@@ -1,4 +1,4 @@
-import { applyEffects, tickRegenerationEffects } from "./Health.js";
+import { applyEffects, tickRegenerationEffects, getPoisonTickEvents } from "./Health.js";
 import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
 
 let turns = 1;
@@ -102,7 +102,7 @@ function resetAttacks(attacks, fighters = []) {
   });
 }
 
-function turn(playerOne, playerTwo) {
+function turn(playerOne, playerTwo, onPoisonTick) {
   if (playerOne.turnFinished && playerTwo.turnFinished) {
     turns++;
 
@@ -112,14 +112,28 @@ function turn(playerOne, playerTwo) {
     recoverCooldown(playerOne);
     recoverCooldown(playerTwo);
 
-    // Tick active regeneration at the start of each new round.
-    tickRegenerationEffects(playerOne);
-    tickRegenerationEffects(playerTwo);
-    
-    // Reduce temporary modifier durations after this round's
-    // regeneration and cooldown recovery have been completed.
-    tickSelfModifiers(playerOne);
-    tickSelfModifiers(playerTwo);
+    // Each poison stack ticks independently at the start of the round.
+    const playerPoisonTicks = getPoisonTickEvents(playerOne);
+    const opponentPoisonTicks = getPoisonTickEvents(playerTwo);
+    const poisonTicks = [
+      ...playerPoisonTicks.map((event) => ({ ...event, fighterId: playerOne.id })),
+      ...opponentPoisonTicks.map((event) => ({ ...event, fighterId: playerTwo.id })),
+    ];
+    poisonTicks.forEach((event) => {
+      const fighter = event.fighterId === playerOne.id ? playerOne : playerTwo;
+      onPoisonTick?.(fighter, event);
+    });
+
+    // Keep poison ahead of health regeneration. Poisoned fighters finish
+    // these end-of-round effects after their queued poison animation resolves.
+    if (!playerPoisonTicks.length) {
+      tickRegenerationEffects(playerOne);
+      tickSelfModifiers(playerOne);
+    }
+    if (!opponentPoisonTicks.length) {
+      tickRegenerationEffects(playerTwo);
+      tickSelfModifiers(playerTwo);
+    }
 
     playerOne.turnFinished = false;
     playerTwo.turnFinished = false;
@@ -128,7 +142,9 @@ function turn(playerOne, playerTwo) {
 
     playerOne.attacks = resetAttacks(playerOne.attacks, fighters);
     playerTwo.attacks = resetAttacks(playerTwo.attacks, fighters);
+    return poisonTicks;
   }
+  return [];
 }
 
 export { regenerateMana, recoverCooldown, resetAttacks, turn };

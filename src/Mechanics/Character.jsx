@@ -1,6 +1,7 @@
 import React, { useEffect, useCallback } from "react";
 import { getModifiedCharacterStat } from "./Modifiers.js";
 import "./BattleUI.css";
+import PoisonHUD from "./PoisonHUD.jsx";
 import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
 
 function ResourceBar({ label, value, maximum, type }) {
@@ -52,6 +53,12 @@ function FighterInfo({ fighter }) {
         <div><span>COOLDOWN</span><b>{getModifiedCharacterStat(fighter, "cooldown")}/{cooldownMax}</b></div>
         <div><span>RECOVERY</span><b>{getModifiedCharacterStat(fighter, "recovery")}/{recoveryMax}</b></div>
       </div>
+      {(fighter.activePoisonStacks ?? []).length > 0 && (
+        <div className="solo-tooltip-effects solo-poison-status">
+          <strong>☠ POISONED · {fighter.activePoisonStacks.length} STACKS</strong>
+          <span>Each stack deals its own damage every round until cleansed</span>
+        </div>
+      )}
       {(fighter.activeModifiers ?? []).length > 0 && (
         <div className="solo-tooltip-effects">
           <strong>ACTIVE EFFECTS</strong>
@@ -128,8 +135,10 @@ function Character({
         >
           <div className={`solo-portrait-wrapper ${hasStun ? "fighter-stunned" : ""}`}>
             <img key={combatEffect?.id ?? "idle"} src={character.image} id="characterImage" alt={character.name} />
+            <PoisonHUD fighter={character} />
             {hasStun && <span className="solo-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
             {combatEffect?.target === "player" && ["debuff-drain", "damage"].includes(combatEffect.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
+            {combatEffect?.target === "player" && combatEffect.type === "poison" && <span key={combatEffect.id} className="poison-droplet-visual" aria-hidden="true"><i /><i /><i /><i /></span>}
           </div>
           {combatEffect?.target === "player" && (
             <div key={combatEffect.id} className={`solo-impact-overlay impact-${combatEffect.type}`}>
@@ -138,7 +147,7 @@ function Character({
                   {combatEffect.type === "heal" ? `+${combatEffect.damage}` : `-${combatEffect.damage}`}
                 </strong>
               )}
-              {combatEffect.message && <span className={combatEffect.message === "STUNNED!" ? "solo-stunned-callout" : ""}>{combatEffect.message}</span>}
+              {combatEffect.message && <span className={`${combatEffect.message === "STUNNED!" ? "solo-stunned-callout" : ""} ${combatEffect.type === "poison-stack" ? "poison-stack-callout" : ""}`}>{combatEffect.message}</span>}
               {(combatEffect.effects ?? []).map((effect, index) => (
                 <b key={index} className={`solo-effect-label effect-${effect.stat}`} style={{ animationDelay: `${index * 650}ms` }}>
                   {effect.label}

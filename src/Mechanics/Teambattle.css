@@ -4698,3 +4698,43 @@ battlefield > .local-coop-incoming {
     min-height: 235px;
   }
 }
+
+
+/* Poison status and damage animation for team battle fighter cards. */
+.poison-droplet-visual {
+  position: absolute;
+  inset: 8% 12%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+.poison-droplet-visual i {
+  position: absolute;
+  top: -12%;
+  width: 9px;
+  height: 14px;
+  border-radius: 70% 30% 65% 35%;
+  background: linear-gradient(145deg, #a4e875, #176b2b 72%);
+  box-shadow: 0 0 12px #39b54a99;
+  transform: rotate(35deg);
+  animation: poison-drop-fall 780ms ease-in forwards;
+}
+.poison-droplet-visual i:nth-child(1) { left: 18%; }
+.poison-droplet-visual i:nth-child(2) { left: 42%; animation-delay: 110ms; }
+.poison-droplet-visual i:nth-child(3) { left: 66%; animation-delay: 220ms; }
+.poison-droplet-visual i:nth-child(4) { left: 84%; animation-delay: 330ms; }
+.impact-poison .fighter-impact-number {
+  color: #9ce66b;
+  text-shadow: 0 0 8px #1b7d2e, 0 0 20px #0c4b20;
+  animation: poison-damage-pop 850ms ease-out both;
+}
+@keyframes poison-drop-fall {
+  0% { opacity: 0; transform: translateY(-8px) rotate(35deg) scale(.65); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(240px) rotate(35deg) scale(1.05); }
+}
+@keyframes poison-damage-pop {
+  0% { opacity: 0; transform: translateY(14px) scale(.7); }
+  22% { opacity: 1; transform: translateY(-5px) scale(1.12); }
+  100% { opacity: 0; transform: translateY(-32px) scale(1); }
+}

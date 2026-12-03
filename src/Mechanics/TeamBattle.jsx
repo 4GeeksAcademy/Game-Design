@@ -12,6 +12,7 @@ import {
   canFighterUseAttack,
   applyHeal,
   tickRegenerationEffects,
+  getPoisonTickEvents,
   consumeAttack,
 } from "./Health.js";
 import {
@@ -52,6 +53,7 @@ import {
 import StoryResultsScreen from "./Main Page/Story/StoryResultScreen.jsx";
 import BattlePauseMenu from "./BattlePauseMenu.jsx";
 import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
+import PoisonHUD from "./PoisonHUD.jsx";
 import { playComboSound, playComboBreakSound } from "../audio/audioManager.js";
 import BattleResultScreen from "./BattleResultScreen.jsx";
 import RoundIntroOverlay from "./RoundIntroOverlay.jsx";
@@ -242,6 +244,7 @@ function FighterPreview({
               <img key={combatEffect?.id ?? "idle"} className="fighter-portrait" src={fighter.image} alt="" />
               {hasStunnedAttacks && <span className="team-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
               {["debuff-drain", "damage"].includes(combatEffect?.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
+              {combatEffect?.type === "poison" && <span key={combatEffect.id} className="poison-droplet-visual" aria-hidden="true"><i /><i /><i /><i /></span>}
             </div>
           )}
           {combatEffect && (
@@ -251,12 +254,13 @@ function FighterPreview({
                   {combatEffect.type === "heal" ? `+${combatEffect.damage}` : `-${combatEffect.damage}`}
                 </strong>
               )}
-              {combatEffect.message && <span className={combatEffect.message === "STUNNED!" ? "team-stunned-callout" : ""}>{combatEffect.message}</span>}
+              {combatEffect.message && <span className={`${combatEffect.message === "STUNNED!" ? "team-stunned-callout" : ""} ${combatEffect.type === "poison-stack" ? "poison-stack-callout" : ""}`}>{combatEffect.message}</span>}
               {(combatEffect.effects ?? []).map((effect, index) => (
                 <b key={index} className={`fighter-impact-status effect-${effect.stat}`} style={{ animationDelay: `${index * 650}ms` }}>{effect.label}</b>
               ))}
             </div>
           )}
+          <PoisonHUD fighter={fighter} />
           {fighter.health <= 0 && (
             <span className="fighter-ko-badge" aria-label="Knocked out">K.O.</span>
           )}
@@ -281,6 +285,12 @@ function FighterPreview({
             <div><span>COOLDOWN</span><b>{cooldownCurrent}/{cooldownMaximum}</b></div>
           </div>
 
+          {(fighter.activePoisonStacks ?? []).length > 0 && (
+            <div className="fighter-info-effects solo-poison-status">
+              <strong>☠ POISONED · {fighter.activePoisonStacks.length} STACKS</strong>
+              <span>Each stack deals damage every round until cleansed</span>
+            </div>
+          )}
           {activeModifiers.length > 0 && (
             <div className="fighter-info-effects">
               <strong>ACTIVE EFFECTS</strong>
@@ -539,6 +549,8 @@ export default function TeamBattle() {
     "Choose your fighters' targets.",
   ]);
   const [damageDealt, setDamageDealt] = useState(0);
+  const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
+  const poisonQueueIndexRef = useRef(0);
   const [combatDefense, setCombatDefense] = useState(0);
   const [attacksUsed, setAttacksUsed] = useState(0);
   const [comboState, setComboState] = useState(null);
@@ -834,6 +846,77 @@ export default function TeamBattle() {
       clearTimeout(removeTimer);
     };
   }, [showRoundIntro, roundNumber, isPaused]);
+
+  // The round intro must finish before poison animations and HP loss begin.
+  useEffect(() => {
+    if (isPaused || showRoundIntro || phase !== "poison" || !pendingPoisonTicks.length) return;
+    let cancelled = false;
+    const timers = [];
+    const remainingHealth = new Map([...teams.player, ...teams.opponent].map((fighter) => [fighter.id, Math.max(0, Number(fighter.health) || 0)]));
+    const playerNames = new Set(teams.player.map((fighter) => fighter.name));
+    const poisonedFighterIds = new Set(pendingPoisonTicks.map((event) => event.fighterId));
+    const resolveNext = (index) => {
+      if (cancelled) return;
+      if (index >= pendingPoisonTicks.length) {
+        setTeams((current) => {
+          const finishEffects = (fighters) => fighters.map((fighter) => {
+            if (!poisonedFighterIds.has(fighter.id)) return fighter;
+            const updated = { ...fighter };
+            if (updated.health > 0) {
+              tickRegenerationEffects(updated);
+              tickSelfModifiers(updated);
+            }
+            return updated;
+          });
+          return { player: finishEffects(current.player), opponent: finishEffects(current.opponent) };
+        });
+        const playerAlive = teams.player.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
+        const opponentAlive = teams.opponent.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
+        poisonQueueIndexRef.current = 0;
+        setCombatEffects((current) => {
+          const cleared = { ...current };
+          poisonedFighterIds.forEach((fighterId) => {
+            if (cleared[fighterId]?.type?.startsWith("poison")) cleared[fighterId] = null;
+          });
+          return cleared;
+        });
+        setPendingPoisonTicks([]);
+        setPhase(!playerAlive ? "defeat" : !opponentAlive ? "victory" : "selecting");
+        return;
+      }
+      const event = pendingPoisonTicks[index];
+      const effectId = Date.now() + Math.random();
+      setCombatEffects((current) => ({ ...current, [event.fighterId]: {
+        id: effectId, type: "poison", damage: 0, tier: "light", message: "POISON!", effects: [],
+      }}));
+      const animationTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        const before = remainingHealth.get(event.fighterId) ?? 0;
+        const actualDamage = Math.min(Math.max(0, Number(event.damage) || 0), before);
+        remainingHealth.set(event.fighterId, Math.max(0, before - actualDamage));
+        poisonQueueIndexRef.current = index + 1;
+        if (actualDamage > 0) {
+          setTeams((current) => ({
+            player: current.player.map((fighter) => fighter.id === event.fighterId ? { ...fighter, health: Math.max(0, fighter.health - actualDamage) } : fighter),
+            opponent: current.opponent.map((fighter) => fighter.id === event.fighterId ? { ...fighter, health: Math.max(0, fighter.health - actualDamage) } : fighter),
+          }));
+          if (playerNames.has(event.source)) setDamageDealt((total) => total + actualDamage);
+        }
+        setCombatEffects((current) => current[event.fighterId]?.id === effectId
+          ? { ...current, [event.fighterId]: { ...current[event.fighterId], type: "poison-damage", damage: actualDamage, message: "" } }
+          : current);
+        const finishTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setCombatEffects((current) => current[event.fighterId]?.id === effectId ? { ...current, [event.fighterId]: null } : current);
+          resolveNext(index + 1);
+        }, 650);
+        timers.push(finishTimer);
+      }, 850);
+      timers.push(animationTimer);
+    };
+    resolveNext(poisonQueueIndexRef.current);
+    return () => { cancelled = true; timers.forEach(window.clearTimeout); };
+  }, [isPaused, showRoundIntro, phase, pendingPoisonTicks.length, teams.player.map((fighter) => fighter.id).join("|"), teams.opponent.map((fighter) => fighter.id).join("|")]);
 
   useEffect(() => {
     if (isPaused || !isCpuAssist || phase !== "selecting") return;
@@ -1249,7 +1332,7 @@ export default function TeamBattle() {
 
       // Apply healing and buffs to each recipient.
       recipients.forEach((recipient) => {
-        const result = applyHeal(attack, recipient);
+        const result = applyHeal(attack, recipient, { fighters: [...updatedPlayers, ...teams.opponent] });
         const healEffectId = Date.now() + Math.random();
         setCombatEffects((current) => ({ ...current, [recipient.id]: {
           id: healEffectId, type: "heal",
@@ -1261,6 +1344,9 @@ export default function TeamBattle() {
             ? { ...current, [recipient.id]: null } : current
         ), 1900);
         const totalHealing = result.healed + (result.regenerationHealed ?? 0);
+        if (result.cleanseResult?.poisonRemoved || result.cleanseResult?.debuffsRemoved) {
+          addLog(`✨ ${attacker.name} cleansed ${recipient.name}: ${result.cleanseResult.poisonRemoved} poison stacks and ${result.cleanseResult.debuffsRemoved} temporary debuffs removed.`, "buff");
+        }
         addLog(`💚 ${attacker.name} healed ${recipient.name} for ${totalHealing} HP!`, "buff");
         describeEffects(result.buffsApplied, recipient.name, "buff").forEach(
           (message) => addLog(message, "buff"),
@@ -1396,6 +1482,14 @@ export default function TeamBattle() {
     const physicalDamage = Math.max(0, Number(result.damageReceived) || 0);
     const debuffDamage = Math.max(0, -Number(result.debuffsApplied?.health ?? 0));
     const nonHealthDebuffs = appliedDebuffs.filter((effect) => effect.stat !== "health");
+    // Count each successfully applied poison stack as its own combo hit.
+    (result.poisonApplied ?? []).forEach(() => recordComboOutcome(true));
+    if ((result.poisonApplied ?? []).length > 0) {
+      const stackCount = result.poisonApplied.length;
+      const stackEffectId = Date.now() + Math.random();
+      setCombatEffects((current) => ({ ...current, [defender.id]: { id: stackEffectId, type: "poison-stack", damage: 0, tier: "light", message: `+${stackCount} POISON ${stackCount === 1 ? "STACK" : "STACKS"}`, effects: [] } }));
+      window.setTimeout(() => setCombatEffects((current) => current[defender.id]?.id === stackEffectId ? { ...current, [defender.id]: null } : current), 1900);
+    }
     if (physicalDamage > 0) recordComboOutcome(true);
     if (debuffDamage > 0) {
       window.setTimeout(() => {
@@ -2052,6 +2146,7 @@ export default function TeamBattle() {
       const allFighters = [...teams.player, ...teams.opponent].map(
         (fighter) => ({
           ...fighter,
+          activePoisonStacks: (fighter.activePoisonStacks ?? []).map((stack) => ({ ...stack })),
           activeModifiers: (fighter.activeModifiers ?? []).map((modifier) => ({
             ...modifier,
           })),
@@ -2072,6 +2167,7 @@ export default function TeamBattle() {
       });
 
       // Restore each fighter's normal round resources.
+      const queuedPoisonTicks = [];
       const resetFighters = (fighters) =>
         fighters.map((fighter) => {
           const updatedFighter = {
@@ -2106,9 +2202,17 @@ export default function TeamBattle() {
             attacks: fighter.attacks,
           };
 
-          // Regeneration ticks after recovery, then temporary modifiers expire.
-          tickRegenerationEffects(updatedFighter);
-          tickSelfModifiers(updatedFighter);
+          // Queue poison now, but do not reduce HP until the round intro is gone.
+          const fighterPoisonTicks = getPoisonTickEvents(updatedFighter);
+          fighterPoisonTicks.forEach((poisonEvent) => {
+            queuedPoisonTicks.push({ ...poisonEvent, fighterId: updatedFighter.id });
+          });
+
+          // Preserve poison-before-regeneration order for unpoisoned fighters.
+          if (fighterPoisonTicks.length === 0) {
+            tickRegenerationEffects(updatedFighter);
+            tickSelfModifiers(updatedFighter);
+          }
 
           return updatedFighter;
         });
@@ -2145,8 +2249,10 @@ export default function TeamBattle() {
       setCpuActionQueue(null);
       setCpuActionIndex(0);
       setRoundNumber((round) => round + 1);
+      poisonQueueIndexRef.current = 0;
+      setPendingPoisonTicks(queuedPoisonTicks);
       setShowRoundIntro(true);
-      setPhase("selecting");
+      setPhase(queuedPoisonTicks.length ? "poison" : "selecting");
       return;
     }
 
@@ -3139,6 +3245,8 @@ export default function TeamBattle() {
     setCpuActionIndex(0);
     setDefenseTimeLeft(10);
     setDamageDealt(0);
+    setPendingPoisonTicks([]);
+    poisonQueueIndexRef.current = 0;
     setCombatDefense(0);
     setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;

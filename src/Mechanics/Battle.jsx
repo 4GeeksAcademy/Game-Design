@@ -1,5 +1,5 @@
-import Opponent from "./Opponent.jsx";
-import { getModifiedCharacterStat } from "./Modifiers.js";
+import  Opponent  from "./Opponent.jsx";
+import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
 import { roster } from "./Main Page/CharacterSelection.jsx";
 import { getCharacterImage } from "./SkinManager.js";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -11,7 +11,7 @@ import AttackOptions from "./AttackOptions.jsx";
 import BattleResultScreen from "./BattleResultScreen.jsx";
 import RoundIntroOverlay from "./RoundIntroOverlay.jsx";
 import KnockoutOverlay from "./KnockoutOverlay.jsx";
-import { attackCharacter, evadeAttack } from "./Health.js";
+import { attackCharacter, evadeAttack, tickRegenerationEffects } from "./Health.js";
 import { turn } from "./Turns.js";
 import { storyBackgrounds } from "./Main Page/Story/StoryBackgrounds.js";
 import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
@@ -72,6 +72,7 @@ function createBattleFighter(characterId, battleId, difficulty = "Easy") {
 
   return {
     ...data,
+    activePoisonStacks: [],
     id: battleId,
     image: getCharacterImage(selected.id, selected.image ?? data.image),
     activeModifiers: (data.activeModifiers ?? []).map((modifier) => ({
@@ -114,6 +115,7 @@ function cloneBattleAttackForPreview(attack) {
 function cloneBattleFighterForPreview(fighter) {
   return {
     ...fighter,
+    activePoisonStacks: (fighter?.activePoisonStacks ?? []).map((stack) => ({ ...stack })),
     defense:
       typeof fighter?.defense === "object" && fighter.defense
         ? { ...fighter.defense }
@@ -234,6 +236,9 @@ function BattleMatch() {
   const [damageDealt, setDamageDealt] = useState(0);
   const [opponentDamageDealt, setOpponentDamageDealt] = useState(0);
   const [opponentAttacksUsed, setOpponentAttacksUsed] = useState(0);
+  const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
+  const poisonQueueIndexRef = useRef(0);
+  const [leaderboardFinalRoundPending, setLeaderboardFinalRoundPending] = useState(false);
   const [combatDefense, setCombatDefense] = useState(0);
   const lastRewardedDamage = useRef(0);
   const rewardPaidRef = useRef(false);
@@ -337,7 +342,7 @@ function BattleMatch() {
     hardSavingStateRef.current = createHardSavingState();
     setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
     setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
-    setDamageDealt(0); setOpponentDamageDealt(0); setOpponentAttacksUsed(0); setCombatDefense(0); setAttacksUsed(0);
+    setDamageDealt(0); setPendingPoisonTicks([]); poisonQueueIndexRef.current = 0; poisonQueueIndexRef.current = 0; setLeaderboardFinalRoundPending(false); setOpponentDamageDealt(0); setOpponentAttacksUsed(0); setCombatDefense(0); setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
     setComboState(null); setComboBreakState(null); setHighestCombo(0);
     lastRewardedDamage.current = 0; lastRecordedAttacks.current = 0;
@@ -467,7 +472,9 @@ function BattleMatch() {
       !knockout &&
       !comboBreakState
     ) {
-      turn(character, opponent);
+      const poisonTicks = turn(character, opponent);
+      setPendingPoisonTicks(poisonTicks);
+      poisonQueueIndexRef.current = 0;
       if ((cpuDifficulty) === "Hard") {
         recordHardPressureOutcome(hardSavingStateRef.current, character);
       }
@@ -476,6 +483,9 @@ function BattleMatch() {
       setOpponent({ ...opponent });
 
       if (levelConfig.leaderboardTournament && roundNumber >= Number(levelConfig.leaderboardTournamentRoundLimit || 10)) {
+        setLeaderboardFinalRoundPending(true);
+        setShowRoundIntro(true);
+        setCurrentTurn("intro");
         // Tournament time limits are never decided by remaining health.
         // If neither fighter was knocked out by the final round, the result is a draw.
         setKnockout({
@@ -530,7 +540,7 @@ function BattleMatch() {
 
   // Detect a knockout only once and save the fighters for the animations.
   useEffect(() => {
-    if (knockout) return;
+    if (knockout || currentTurn === "poison" || leaderboardFinalRoundPending) return;
 
     if (character.health <= 0) {
       // Finish the combo-break celebration before mounting the K.O. cutscene.
@@ -567,6 +577,8 @@ function BattleMatch() {
     character.maximumHealth,
     opponent.maximumHealth,
     knockout,
+    leaderboardFinalRoundPending,
+    currentTurn,
   ]);
 
   useEffect(() => {
@@ -752,23 +764,139 @@ function BattleMatch() {
     if (!showRoundIntro) return;
 
     setIsRoundIntroFadingOut(false);
-
-    // Begin fading after the intro has been visible.
-    const fadeTimer = setTimeout(() => {
-      setIsRoundIntroFadingOut(true);
-    }, 1800);
-
-    // Remove the overlay after its fade-out transition.
+    const fadeTimer = setTimeout(() => setIsRoundIntroFadingOut(true), 1800);
     const finishTimer = setTimeout(() => {
       setShowRoundIntro(false);
       setIsRoundIntroFadingOut(false);
-      setCurrentTurn("player");
+      setCurrentTurn(pendingPoisonTicks.length ? "poison" : "player");
     }, 2400);
 
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(finishTimer);
     };
+  }, [showRoundIntro, isPaused, pendingPoisonTicks.length]);
+
+  // Poison animations play only after the round announcement has completely cleared.
+  // HP is deducted after each poison visual, one stack at a time.
+  useEffect(() => {
+    if (currentTurn !== "poison" || showRoundIntro || isPaused || !pendingPoisonTicks.length) return;
+    let cancelled = false;
+    const timers = [];
+    const remainingHealth = new Map([
+      [character.id, Math.max(0, Number(character.health) || 0)],
+      [opponent.id, Math.max(0, Number(opponent.health) || 0)],
+    ]);
+
+    const resolveNext = (index) => {
+      if (cancelled) return;
+      if (index >= pendingPoisonTicks.length) {
+        poisonQueueIndexRef.current = 0;
+        const poisonedIds = new Set(pendingPoisonTicks.map((event) => event.fighterId));
+        if (poisonedIds.has(character.id)) {
+          setCharacter((current) => {
+            const updated = { ...current };
+            if (updated.health > 0) {
+              tickRegenerationEffects(updated);
+              tickSelfModifiers(updated);
+            }
+            return updated;
+          });
+        }
+        if (poisonedIds.has(opponent.id)) {
+          setOpponent((current) => {
+            const updated = { ...current };
+            if (updated.health > 0) {
+              tickRegenerationEffects(updated);
+              tickSelfModifiers(updated);
+            }
+            return updated;
+          });
+        }
+        setCombatEffects((current) => ({
+          ...current,
+          player: current.player?.type?.startsWith("poison") ? null : current.player,
+          opponent: current.opponent?.type?.startsWith("poison") ? null : current.opponent,
+        }));
+        setPendingPoisonTicks([]);
+        setCurrentTurn("player");
+        return;
+      }
+
+      const event = pendingPoisonTicks[index];
+      const target = event.fighterId === character.id ? "player" : "opponent";
+      const effectId = Date.now() + Math.random();
+      setCombatEffects((current) => ({
+        ...current,
+        [target]: {
+          target,
+          id: effectId,
+          type: "poison",
+          damage: 0,
+          tier: "light",
+          message: "POISON!",
+          effects: [],
+        },
+      }));
+
+      const animationTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        const before = remainingHealth.get(event.fighterId) ?? 0;
+        const actualDamage = Math.min(Math.max(0, Number(event.damage) || 0), before);
+        remainingHealth.set(event.fighterId, Math.max(0, before - actualDamage));
+        poisonQueueIndexRef.current = index + 1;
+
+        if (actualDamage > 0) {
+          if (target === "player") {
+            setCharacter((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
+          } else {
+            setOpponent((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
+          }
+          if (target === "opponent" && event.source === character.name) {
+            setDamageDealt((total) => total + actualDamage);
+          }
+        }
+
+        setCombatEffects((current) => current[target]?.id === effectId
+          ? { ...current, [target]: { ...current[target], type: "poison-damage", damage: actualDamage, message: "" } }
+          : current);
+
+        const finishTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setCombatEffects((current) => current[target]?.id === effectId
+            ? { ...current, [target]: null }
+            : current);
+          resolveNext(index + 1);
+        }, 650);
+        timers.push(finishTimer);
+      }, 850);
+      timers.push(animationTimer);
+    };
+
+    resolveNext(poisonQueueIndexRef.current);
+    return () => {
+      cancelled = true;
+      timers.forEach(window.clearTimeout);
+    };
+  }, [currentTurn, showRoundIntro, isPaused, pendingPoisonTicks.length, character.id, opponent.id]);
+
+  useEffect(() => {
+    if (!leaderboardFinalRoundPending || currentTurn !== "player" || knockout) return;
+    setLeaderboardFinalRoundPending(false);
+    const playerHealth = Math.max(0, Number(character.health) || 0);
+    const opponentHealth = Math.max(0, Number(opponent.health) || 0);
+    const draw = playerHealth === opponentHealth;
+    const playerLost = playerHealth < opponentHealth;
+    setKnockout({
+      defeated: draw ? "DRAW" : playerLost ? character.name : opponent.name,
+      winner: draw ? "DRAW" : playerLost ? opponent.name : character.name,
+      defeatedImage: draw ? "" : playerLost ? character.image : opponent.image,
+      winnerImage: draw ? "" : playerLost ? opponent.image : character.image,
+      winnerHealth: draw ? 0 : playerLost ? opponentHealth : playerHealth,
+      winnerMaximumHealth: draw ? 0 : playerLost ? opponent.maximumHealth : character.maximumHealth,
+      defeatedTeam: draw ? "draw" : playerLost ? "player" : "opponent",
+    });
+  }, [leaderboardFinalRoundPending, currentTurn, knockout, character.health, opponent.health, character.name, opponent.name, character.image, opponent.image, character.maximumHealth, opponent.maximumHealth]);
   }, [showRoundIntro]);
 
   // Countdown for the player's defensive window.

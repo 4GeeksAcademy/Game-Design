@@ -13,15 +13,15 @@ const mina = {
   slot: 4, // Maximum attacks this character can equip.
 
   health: 95,
-  mana: 80,
-  maximumMana: 80,
-  manaRegen: 30,
-  cooldown: 3,
-  maximumCooldown: 3,
+  mana: 95,
+  maximumMana: 95,
+  manaRegen: 45,
+  cooldown: 4,
+  maximumCooldown: 4,
   recovery: 1,
   agility: 20,
   defense: {
-    amount: 25,
+    amount: 45,
     active: true,
   },
 
@@ -51,6 +51,11 @@ const mina = {
 
       // Only apply stun if the attack successfully hits.
       stunRequiresHit: true,
+      poison: {
+        stacks: 1,
+        damagePerStack: 2,
+      },
+      poisonRequiresHit: true,
     },
 
     {
@@ -71,18 +76,22 @@ const mina = {
         amount: 1, // attacks affected
         duration: 1, // how long it will last
       },
+      poison: {
+        stacks: 2,
+        damagePerStack: 2,
+      },
+      poisonRequiresHit: true,
       state: true,
     },
 
     {
       name: "Acid Bomb",
-      locked: true,
-      unlockCost: 2000,
+      
       image: Attack3,
       damage: 40,
       speed: 20,
       cost: 40,
-
+      turnCooldown: 1,
       buffRequiresHit: true,
       buff: {
         defense: 6,
@@ -100,15 +109,23 @@ const mina = {
         amount: 3, // attacks affected
         duration: 1, // how long it will last
       },
+      poison: {
+        stacks: 4,
+        damagePerStack: 4,
+      },
+      poisonRequiresHit: true,
       state: true,
     },
 
     {
       name: "Acid Corrosion",
       image: Attack4,
+      locked: true,
+      unlockCost: 40000,
       damage: 10,
       speed: 20,
       cost: 25,
+      turnCooldown: 4,
       buffRequiresHit: true,
       buff: {
         defense: 10,
@@ -125,6 +142,12 @@ const mina = {
 
       // Only apply stun if the attack successfully hits.
       stunRequiresHit: true,
+
+      poison: {
+        stacks: 9,
+        damagePerStack: 2,
+      },
+      poisonRequiresHit: true,
     },
     {
       id: "mina-festival-alma",
@@ -133,12 +156,27 @@ const mina = {
       description: "Mina raises her acid's solubility to its maximum and hurls the corrosive mass at her opponent.",
       festivalExclusive: true,
       locked: true,
-      damage: 65,
-      speed: 35,
-      cost: 42,
+      damage: 45,
+      speed: 55,
+      cost: 37,
       turnCooldown: 3,
       state: true,
-      sacrifice: { health: 8 },
+      sacrifice: { health: 16 },
+      stun: {
+        type: "random", // "selected" | "random" | "all"
+        amount: 4, // attacks affected
+        duration: 4, // how long it will last
+      },
+
+      // Only apply stun if the attack successfully hits.
+      stunRequiresHit: true,
+
+      poison: {
+        stacks: 4,
+        damagePerStack: 7,
+      },
+      poisonRequiresHit: true,
+       debuff: { health: 20, defense: 10, agility: 10, cooldown: 3, recovery: 1 },
     },
   ],
 };
