@@ -241,7 +241,7 @@ function FighterPreview({
         <div className="fighter-portrait-stage">
           {fighter.image && (
             <div className={`fighter-portrait-wrapper ${hasStunnedAttacks ? "fighter-stunned" : ""}`}>
-              <img key={combatEffect?.id ?? "idle"} className="fighter-portrait" src={fighter.image} alt="" />
+              <img className="fighter-portrait" src={fighter.image} alt="" />
               {hasStunnedAttacks && <span className="team-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
               {["debuff-drain", "damage"].includes(combatEffect?.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
               {combatEffect?.type === "poison" && <span key={combatEffect.id} className="poison-droplet-visual" aria-hidden="true"><i /><i /><i /><i /></span>}
