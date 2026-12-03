@@ -3030,14 +3030,19 @@ body {
     min-height:240px;
     overflow:visible;
   }
-  #battleLayout .attack-card .attack-cost,
-  #battleLayout .attack-card .attack-availability-info {
+  #battleLayout .attack-card .attack-cost {
     display:flex !important;
     visibility:visible !important;
     opacity:1 !important;
     flex:0 0 auto;
+    margin-top:auto;
   }
-  #battleLayout .attack-card .attack-cost { margin-top:auto; }
+  #battleLayout .attack-card .attack-availability-info {
+    display:block !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    flex:0 0 auto;
+  }
 }
 
 /* Compact windows scroll vertically rather than cutting off the attack footer. */
