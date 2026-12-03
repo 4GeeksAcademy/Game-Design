@@ -156,7 +156,7 @@ export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect
               ))}
             </div>
             <p className="battle-pause-quality-note">
-              Low reduces decorative rendering costs while keeping gameplay, buttons, and important interface elements visible. High enhances the effects supported by your device and the game's current artwork.
+              Low automatically hides the combat log and disables optional combat popup animations. You can change either option below at any time. High enhances the effects supported by your device and the game's current artwork.
             </p>
           </div>
 
