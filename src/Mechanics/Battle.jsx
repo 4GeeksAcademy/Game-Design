@@ -794,7 +794,6 @@ function BattleMatch() {
   const [damageDealt, setDamageDealt] = useState(0);
   const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
   const poisonQueueIndexRef = useRef(0);
-  const poisonQueueIndexRef = useRef(0);
   const [leaderboardFinalRoundPending, setLeaderboardFinalRoundPending] = useState(false);
   const [combatDefense, setCombatDefense] = useState(0);
   const lastRewardedDamage = useRef(0);
