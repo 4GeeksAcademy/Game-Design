@@ -462,6 +462,32 @@ function Homescreen() {
               aria-label="Enable motion blur"
             />
           </label>
+
+          <label className="visual-setting-toggle motion-blur-setting-row">
+            <span>
+              <strong>Hide Combat Log</strong>
+              <small>Remove the battle log from the screen to give attack cards more room. Combat events still run normally.</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={audioSettings.hideCombatLog === true}
+              onChange={(event) => changeAudioSetting("hideCombatLog", event.target.checked)}
+              aria-label="Hide combat log"
+            />
+          </label>
+
+          <label className="visual-setting-toggle motion-blur-setting-row">
+            <span>
+              <strong>Disable Combat Popup Animations</strong>
+              <small>Turn off optional floating combat, combo, and impact popup animations.</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={audioSettings.disableCombatPopupAnimations === true}
+              onChange={(event) => changeAudioSetting("disableCombatPopupAnimations", event.target.checked)}
+              aria-label="Disable combat popup animations"
+            />
+          </label>
         </section>
 
         <div className="settings-actions">
