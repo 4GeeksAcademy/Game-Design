@@ -1,5 +1,5 @@
 import Opponent from "./Opponent.jsx";
-import { getModifiedCharacterStat } from "./Modifiers.js";
+import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
 import { roster } from "./Main Page/CharacterSelection.jsx";
 import { getCharacterImage } from "./SkinManager.js";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -11,7 +11,7 @@ import AttackOptions from "./AttackOptions.jsx";
 import BattleResultScreen from "./BattleResultScreen.jsx";
 import RoundIntroOverlay from "./RoundIntroOverlay.jsx";
 import KnockoutOverlay from "./KnockoutOverlay.jsx";
-import { attackCharacter, evadeAttack } from "./Health.js";
+import { attackCharacter, evadeAttack, tickRegenerationEffects } from "./Health.js";
 import { turn } from "./Turns.js";
 import { storyBackgrounds } from "./Main Page/Story/StoryBackgrounds.js";
 import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
@@ -235,6 +235,7 @@ function BattleMatch() {
 
   const [damageDealt, setDamageDealt] = useState(0);
   const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
+  const [leaderboardFinalRoundPending, setLeaderboardFinalRoundPending] = useState(false);
   const [combatDefense, setCombatDefense] = useState(0);
   const lastRewardedDamage = useRef(0);
   const rewardPaidRef = useRef(false);
@@ -338,7 +339,7 @@ function BattleMatch() {
     hardSavingStateRef.current = createHardSavingState();
     setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
     setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
-    setDamageDealt(0); setPendingPoisonTicks([]); setCombatDefense(0); setAttacksUsed(0);
+    setDamageDealt(0); setPendingPoisonTicks([]); setLeaderboardFinalRoundPending(false); setCombatDefense(0); setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
     setComboState(null); setComboBreakState(null); setHighestCombo(0);
     lastRewardedDamage.current = 0; lastRecordedAttacks.current = 0;
@@ -478,19 +479,9 @@ function BattleMatch() {
       setOpponent({ ...opponent });
 
       if (levelConfig.leaderboardTournament && roundNumber >= Number(levelConfig.leaderboardTournamentRoundLimit || 10)) {
-        const playerHealth = Math.max(0, Number(character.health) || 0);
-        const opponentHealth = Math.max(0, Number(opponent.health) || 0);
-        const draw = playerHealth === opponentHealth;
-        const playerLost = playerHealth < opponentHealth;
-        setKnockout({
-          defeated: draw ? "DRAW" : playerLost ? character.name : opponent.name,
-          winner: draw ? "DRAW" : playerLost ? opponent.name : character.name,
-          defeatedImage: draw ? "" : playerLost ? character.image : opponent.image,
-          winnerImage: draw ? "" : playerLost ? opponent.image : character.image,
-          winnerHealth: draw ? 0 : playerLost ? opponentHealth : playerHealth,
-          winnerMaximumHealth: draw ? 0 : playerLost ? opponent.maximumHealth : character.maximumHealth,
-          defeatedTeam: draw ? "draw" : playerLost ? "player" : "opponent",
-        });
+        setLeaderboardFinalRoundPending(true);
+        setShowRoundIntro(true);
+        setCurrentTurn("intro");
         return;
       }
 
@@ -769,6 +760,21 @@ function BattleMatch() {
     const resolveNext = (index) => {
       if (cancelled) return;
       if (index >= pendingPoisonTicks.length) {
+        const poisonedIds = new Set(pendingPoisonTicks.map((event) => event.fighterId));
+        if (poisonedIds.has(character.id)) {
+          setCharacter((current) => {
+            const updated = { ...current };
+            if (updated.health > 0) { tickRegenerationEffects(updated); tickSelfModifiers(updated); }
+            return updated;
+          });
+        }
+        if (poisonedIds.has(opponent.id)) {
+          setOpponent((current) => {
+            const updated = { ...current };
+            if (updated.health > 0) { tickRegenerationEffects(updated); tickSelfModifiers(updated); }
+            return updated;
+          });
+        }
         setPendingPoisonTicks([]);
         setCurrentTurn("player");
         return;
@@ -813,6 +819,24 @@ function BattleMatch() {
       clearTimeout(finishTimer);
     };
   }, [showRoundIntro, isPaused, pendingPoisonTicks.length]);
+
+  useEffect(() => {
+    if (!leaderboardFinalRoundPending || currentTurn !== "player" || knockout) return;
+    setLeaderboardFinalRoundPending(false);
+    const playerHealth = Math.max(0, Number(character.health) || 0);
+    const opponentHealth = Math.max(0, Number(opponent.health) || 0);
+    const draw = playerHealth === opponentHealth;
+    const playerLost = playerHealth < opponentHealth;
+    setKnockout({
+      defeated: draw ? "DRAW" : playerLost ? character.name : opponent.name,
+      winner: draw ? "DRAW" : playerLost ? opponent.name : character.name,
+      defeatedImage: draw ? "" : playerLost ? character.image : opponent.image,
+      winnerImage: draw ? "" : playerLost ? opponent.image : character.image,
+      winnerHealth: draw ? 0 : playerLost ? opponentHealth : playerHealth,
+      winnerMaximumHealth: draw ? 0 : playerLost ? opponent.maximumHealth : character.maximumHealth,
+      defeatedTeam: draw ? "draw" : playerLost ? "player" : "opponent",
+    });
+  }, [leaderboardFinalRoundPending, currentTurn, knockout, character.health, opponent.health, character.name, opponent.name, character.image, opponent.image, character.maximumHealth, opponent.maximumHealth]);
 
   // Countdown for the player's defensive window.
   useEffect(() => {
