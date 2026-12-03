@@ -27,11 +27,11 @@ const Shizune = {
   manaRegen: 22,
 
   defense: {
-    amount: 25,
+    amount: 35,
     active: true,
   },
 
-  agility: 21,
+  agility: 41,
 
   cooldown: 3,
   maximumCooldown: 3,
