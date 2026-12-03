@@ -900,12 +900,12 @@ body {
   flex: 1 1 auto;
   flex-direction: column;
   align-items: stretch;
-  gap: 4px;
+  gap: 2px;
   width: 100%;
   min-width: 0;
   min-height: 0;
   height: 100%;
-  padding: 7px !important;
+  padding: 5px !important;
   overflow: hidden;
   color: #e8efff !important;
   text-align: left;
@@ -935,8 +935,8 @@ body {
   flex: 0 0 auto;
   width: 100%;
   /* Keep the existing panel height while making room for cost/cooldown. */
-  height: clamp(34px, 4.2vh, 46px);
-  max-height: 46px;
+  height: clamp(26px, 3vh, 34px);
+  max-height: 34px;
   margin: 0 0 2px;
   object-fit: cover;
   border: 1px solid #536b91;
@@ -978,14 +978,14 @@ body {
 }
 
 #battleLayout .attack-damage {
-  padding: 4px 3px;
+  padding: 2px;
   border-radius: 4px;
   color: #ff7187;
   background: #ff31591c;
 }
 
 #battleLayout .attack-speed {
-  padding: 4px 3px;
+  padding: 2px;
   border: 1px solid #13d5ff;
   border-radius: 4px;
   color: #50e6ff;
