@@ -1296,21 +1296,21 @@ function BattleMatch() {
     if (!showRoundIntro || isPaused) return;
 
     setIsRoundIntroFadingOut(false);
-
-    // Begin fading after the intro has been visible.
-    const fadeTimer = setTimeout(() => {
-      setIsRoundIntroFadingOut(true);
-    }, 1800);
-
-    // Remove the overlay after its fade-out transition.
+    const fadeTimer = setTimeout(() => setIsRoundIntroFadingOut(true), 1800);
     const finishTimer = setTimeout(() => {
       setShowRoundIntro(false);
       setIsRoundIntroFadingOut(false);
       setCurrentTurn(pendingPoisonTicks.length ? "poison" : "player");
     }, 2400);
 
-  // Poison is resolved only after the round announcement has fully cleared.
-  // Each stack gets its own visible poison beat before its HP is deducted.
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(finishTimer);
+    };
+  }, [showRoundIntro, isPaused, pendingPoisonTicks.length]);
+
+  // Poison animations play only after the round announcement has completely cleared.
+  // HP is deducted after each poison visual, one stack at a time.
   useEffect(() => {
     if (currentTurn !== "poison" || showRoundIntro || isPaused || !pendingPoisonTicks.length) return;
     let cancelled = false;
@@ -1319,6 +1319,7 @@ function BattleMatch() {
       [character.id, Math.max(0, Number(character.health) || 0)],
       [opponent.id, Math.max(0, Number(opponent.health) || 0)],
     ]);
+
     const resolveNext = (index) => {
       if (cancelled) return;
       if (index >= pendingPoisonTicks.length) {
@@ -1327,14 +1328,20 @@ function BattleMatch() {
         if (poisonedIds.has(character.id)) {
           setCharacter((current) => {
             const updated = { ...current };
-            if (updated.health > 0) { tickRegenerationEffects(updated); tickSelfModifiers(updated); }
+            if (updated.health > 0) {
+              tickRegenerationEffects(updated);
+              tickSelfModifiers(updated);
+            }
             return updated;
           });
         }
         if (poisonedIds.has(opponent.id)) {
           setOpponent((current) => {
             const updated = { ...current };
-            if (updated.health > 0) { tickRegenerationEffects(updated); tickSelfModifiers(updated); }
+            if (updated.health > 0) {
+              tickRegenerationEffects(updated);
+              tickSelfModifiers(updated);
+            }
             return updated;
           });
         }
@@ -1342,47 +1349,63 @@ function BattleMatch() {
         setCurrentTurn("player");
         return;
       }
+
       const event = pendingPoisonTicks[index];
       const target = event.fighterId === character.id ? "player" : "opponent";
       const effectId = Date.now() + Math.random();
       setCombatEffects((current) => ({
         ...current,
-        [target]: { target, id: effectId, type: "poison", damage: 0, tier: "light", message: "POISON!", effects: [] },
+        [target]: {
+          target,
+          id: effectId,
+          type: "poison",
+          damage: 0,
+          tier: "light",
+          message: "POISON!",
+          effects: [],
+        },
       }));
+
       const animationTimer = window.setTimeout(() => {
         if (cancelled) return;
         const before = remainingHealth.get(event.fighterId) ?? 0;
         const actualDamage = Math.min(Math.max(0, Number(event.damage) || 0), before);
         remainingHealth.set(event.fighterId, Math.max(0, before - actualDamage));
         poisonQueueIndexRef.current = index + 1;
+
         if (actualDamage > 0) {
-          if (target === "player") setCharacter((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
-          else setOpponent((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
+          if (target === "player") {
+            setCharacter((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
+          } else {
+            setOpponent((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
+          }
           if (target === "opponent" && event.source === character.name) {
             setDamageDealt((total) => total + actualDamage);
           }
         }
+
         setCombatEffects((current) => current[target]?.id === effectId
           ? { ...current, [target]: { ...current[target], damage: actualDamage, message: "" } }
           : current);
+
         const finishTimer = window.setTimeout(() => {
           if (cancelled) return;
-          setCombatEffects((current) => current[target]?.id === effectId ? { ...current, [target]: null } : current);
+          setCombatEffects((current) => current[target]?.id === effectId
+            ? { ...current, [target]: null }
+            : current);
           resolveNext(index + 1);
         }, 650);
         timers.push(finishTimer);
       }, 850);
       timers.push(animationTimer);
     };
-    resolveNext(poisonQueueIndexRef.current);
-    return () => { cancelled = true; timers.forEach(window.clearTimeout); };
-  }, [currentTurn, showRoundIntro, isPaused, pendingPoisonTicks.length, character.id, opponent.id]);
 
+    resolveNext(poisonQueueIndexRef.current);
     return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(finishTimer);
+      cancelled = true;
+      timers.forEach(window.clearTimeout);
     };
-  }, [showRoundIntro, isPaused, pendingPoisonTicks.length]);
+  }, [currentTurn, showRoundIntro, isPaused, pendingPoisonTicks.length, character.id, opponent.id]);
 
   useEffect(() => {
     if (!leaderboardFinalRoundPending || currentTurn !== "player" || knockout) return;
