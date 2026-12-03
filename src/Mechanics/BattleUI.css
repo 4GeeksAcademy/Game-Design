@@ -2959,3 +2959,63 @@ body {
 #gameContainer.combat-popups-disabled .wild-combo-break-popup {
   transform:none !important;
 }
+
+
+/* Responsive attack-panel safety:
+   Removing the combat log must also remove its 110px mobile grid track.
+   Short landscape/tablet windows must grow/scroll instead of clipping card data. */
+@media (max-width:700px) {
+  #battleLayout.combat-log-hidden {
+    height:auto;
+    min-height:calc(100dvh - 18px);
+    overflow:visible;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:38px minmax(310px,44dvh) minmax(280px,auto);
+    grid-template-areas:
+      "header"
+      "arena"
+      "attacks";
+    gap:8px;
+  }
+
+  #battleLayout.combat-log-hidden > #battleAttackPanel {
+    min-height:280px;
+    height:auto;
+    overflow:visible;
+  }
+}
+
+@media (max-height:720px) and (min-width:701px) {
+  #battleLayout {
+    height:auto;
+    min-height:calc(100dvh - 28px);
+    overflow:visible;
+    grid-template-rows:36px minmax(280px,1fr) minmax(260px,auto);
+  }
+
+  #battleLayout > #battleAttackPanel {
+    min-height:260px;
+    height:auto;
+  }
+
+  #battleLayout #attackSection,
+  #battleLayout #attack,
+  #battleLayout #attackBody,
+  #battleLayout #attackList {
+    min-height:0;
+  }
+}
+
+@media (max-height:720px) and (min-width:701px) {
+  #battleLayout.combat-log-hidden {
+    height:auto;
+    min-height:calc(100dvh - 28px);
+    overflow:visible;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:36px minmax(280px,1fr) minmax(260px,auto);
+    grid-template-areas:
+      "header"
+      "arena"
+      "attacks";
+  }
+}
