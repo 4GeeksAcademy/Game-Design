@@ -3017,9 +3017,9 @@ body {
    labels; keep those fields visible instead of clipping the card footer. */
 @media (min-width:701px) and (min-height:721px) {
   #battleLayout {
-    grid-template-rows:clamp(34px,5dvh,42px) minmax(0,1fr) clamp(260px,32dvh,310px);
+    grid-template-rows:clamp(34px,5dvh,42px) minmax(0,1fr) clamp(300px,32dvh,330px);
   }
-  #battleLayout > #battleAttackPanel { min-height:260px; }
+  #battleLayout > #battleAttackPanel { min-height:300px; }
   #battleLayout .attack-card-wrapper {
     height:240px;
     min-height:240px;
