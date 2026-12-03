@@ -6,7 +6,7 @@ import {
 import { getAudioSettings, updateAudioSettings } from "../audio/audioManager.js";
 import "./BattlePauseMenu.css";
 
-export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect, onMainMenu, tournamentMode = false }) {
+export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect, onMainMenu, onSettingsChange, tournamentMode = false }) {
   const [tab, setTab] = useState("pause");
   const [keybinds, setKeybinds] = useState(() => loadKeybinds());
   const [audio, setAudio] = useState(() => getAudioSettings());
@@ -70,7 +70,11 @@ export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect
     setKeybinds(defaults); saveKeybinds(defaults); setListeningFor(null);
     setMessage("Default keybinds restored.");
   };
-  const changeAudio = (key, value) => setAudio(updateAudioSettings({ [key]: value }));
+  const changeAudio = (key, value) => {
+    const nextSettings = updateAudioSettings({ [key]: value });
+    setAudio(nextSettings);
+    onSettingsChange?.(nextSettings);
+  };
 
   return <section className="battle-pause-overlay" role="dialog" aria-modal="true" aria-label="Game paused">
     <div className="battle-pause-panel">
