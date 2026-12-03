@@ -3664,12 +3664,12 @@ battlefield > .local-coop-incoming {
 }
 
 .fighter-unit.is-selected .fighter-hud {
-  border-color: #a5ff19;
-  box-shadow: 0 0 15px #a5ff1938, 0 5px 18px #0005;
+  border-color: #20d9ff;
+  box-shadow: 0 0 12px #20d9ff25, 0 5px 18px #0005;
 }
 
 .fighter-unit.is-selected .fighter-art-button {
-  filter: drop-shadow(0 0 13px #a5ff1955);
+  filter: drop-shadow(0 0 9px #20d9ff35);
 }
 
 .fighter-active-indicator {
@@ -3679,10 +3679,10 @@ battlefield > .local-coop-incoming {
   z-index: 2;
   padding: 3px 8px;
   transform: translateX(50%);
-  border: 1px solid #b4ff42a8;
+  border: 1px solid #20d9ff88;
   border-radius: 99px;
-  color: #d4ff79;
-  background: #101a0de8;
+  color: #a9f2ff;
+  background: #081923e8;
   font-size: 8px;
   font-weight: 900;
   letter-spacing: 1px;
@@ -4488,10 +4488,11 @@ battlefield > .local-coop-incoming {
   height:100%;
   max-width:none;
   max-height:none;
-  object-fit:cover;
-  object-position:center center;
+  object-fit:contain;
+  object-position:center bottom;
   border:0;
   border-radius:0;
+  background:transparent;
   animation:team-fighter-card-idle 6.8s ease-in-out infinite;
 }
 .team-battle .fighter-portrait-wrapper .durability-drain-visual {
@@ -4502,6 +4503,22 @@ battlefield > .local-coop-incoming {
 @media (max-width:900px) {
   .team-battle .fighter-portrait-wrapper { width:min(160px,100%); height:min(240px,100%); }
 }
+
+/* The active player portrait should be a compact, transparent frame so the
+   selected-fighter treatment does not cover the stage artwork. */
+.team-battle .player-team .fighter-unit.is-selected .fighter-portrait-wrapper {
+  width:min(160px,100%);
+  height:min(240px,100%);
+  max-width:160px;
+  border-color:#20d9ff88;
+  background:transparent;
+  box-shadow:0 5px 14px #0007;
+}
+.team-battle .player-team .fighter-unit.is-selected .fighter-portrait {
+  object-fit:contain;
+  object-position:center bottom;
+}
+
 @media (prefers-reduced-motion:reduce) {
   #battleLayout .solo-portrait-wrapper > img,
   .team-battle .fighter-art-button:not(:has(.impact-attack)) .fighter-portrait-wrapper > .fighter-portrait {
