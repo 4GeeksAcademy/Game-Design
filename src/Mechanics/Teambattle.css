@@ -5200,16 +5200,19 @@ battlefield > .local-coop-incoming {
   height:248px;
   overflow:visible;
 }
-.team-battle .team-attack-card .team-attack-cost,
-.team-battle .team-attack-card .team-attack-availability {
+.team-battle .team-attack-card .team-attack-cost {
   display:flex !important;
   visibility:visible !important;
   opacity:1 !important;
   flex:0 0 auto;
-}
-.team-battle .team-attack-card .team-attack-cost {
   flex-direction:column;
   margin-top:auto;
+}
+.team-battle .team-attack-card .team-attack-availability {
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  flex:0 0 auto;
 }
 .team-battle .team-attack-effects {
   z-index:30;
