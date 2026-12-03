@@ -1,4 +1,4 @@
-import { applyEffects, tickRegenerationEffects, tickPoison } from "./Health.js";
+import { applyEffects, tickRegenerationEffects, getPoisonTickEvents } from "./Health.js";
 import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
 
 let turns = 1;
@@ -114,9 +114,13 @@ function turn(playerOne, playerTwo, onPoisonTick) {
 
     // Each poison stack ticks independently at the start of the round.
     const poisonTicks = [
-      ...tickPoison(playerOne, (event) => onPoisonTick?.(playerOne, event)),
-      ...tickPoison(playerTwo, (event) => onPoisonTick?.(playerTwo, event)),
+      ...getPoisonTickEvents(playerOne).map((event) => ({ ...event, fighterId: playerOne.id })),
+      ...getPoisonTickEvents(playerTwo).map((event) => ({ ...event, fighterId: playerTwo.id })),
     ];
+    poisonTicks.forEach((event) => {
+      const fighter = event.fighterId === playerOne.id ? playerOne : playerTwo;
+      onPoisonTick?.(fighter, event);
+    });
 
     // Tick active regeneration at the start of each new round.
     tickRegenerationEffects(playerOne);
