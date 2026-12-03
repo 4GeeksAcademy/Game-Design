@@ -845,6 +845,66 @@ export default function TeamBattle() {
     };
   }, [showRoundIntro, roundNumber, isPaused]);
 
+  // The round intro must finish before poison animations and HP loss begin.
+  useEffect(() => {
+    if (isPaused || showRoundIntro || phase !== "poison" || !pendingPoisonTicks.length) return;
+    let cancelled = false;
+    const timers = [];
+    const remainingHealth = new Map([...teams.player, ...teams.opponent].map((fighter) => [fighter.id, Math.max(0, Number(fighter.health) || 0)]));
+    const playerNames = new Set(teams.player.map((fighter) => fighter.name));
+    const poisonedFighterIds = new Set(pendingPoisonTicks.map((event) => event.fighterId));
+    const resolveNext = (index) => {
+      if (cancelled) return;
+      if (index >= pendingPoisonTicks.length) {
+        setTeams((current) => {
+          const finishEffects = (fighters) => fighters.map((fighter) => {
+            if (!poisonedFighterIds.has(fighter.id)) return fighter;
+            const updated = { ...fighter };
+            tickRegenerationEffects(updated);
+            tickSelfModifiers(updated);
+            return updated;
+          });
+          return { player: finishEffects(current.player), opponent: finishEffects(current.opponent) };
+        });
+        const playerAlive = teams.player.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
+        const opponentAlive = teams.opponent.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
+        setPendingPoisonTicks([]);
+        setPhase(!playerAlive ? "defeat" : !opponentAlive ? "victory" : "selecting");
+        return;
+      }
+      const event = pendingPoisonTicks[index];
+      const effectId = Date.now() + Math.random();
+      setCombatEffects((current) => ({ ...current, [event.fighterId]: {
+        id: effectId, type: "poison", damage: 0, tier: "light", message: "POISON!", effects: [],
+      }}));
+      const animationTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        const before = remainingHealth.get(event.fighterId) ?? 0;
+        const actualDamage = Math.min(Math.max(0, Number(event.damage) || 0), before);
+        remainingHealth.set(event.fighterId, Math.max(0, before - actualDamage));
+        if (actualDamage > 0) {
+          setTeams((current) => ({
+            player: current.player.map((fighter) => fighter.id === event.fighterId ? { ...fighter, health: Math.max(0, fighter.health - actualDamage) } : fighter),
+            opponent: current.opponent.map((fighter) => fighter.id === event.fighterId ? { ...fighter, health: Math.max(0, fighter.health - actualDamage) } : fighter),
+          }));
+          if (playerNames.has(event.source)) setDamageDealt((total) => total + actualDamage);
+        }
+        setCombatEffects((current) => current[event.fighterId]?.id === effectId
+          ? { ...current, [event.fighterId]: { ...current[event.fighterId], damage: actualDamage, message: "" } }
+          : current);
+        const finishTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setCombatEffects((current) => current[event.fighterId]?.id === effectId ? { ...current, [event.fighterId]: null } : current);
+          resolveNext(index + 1);
+        }, 650);
+        timers.push(finishTimer);
+      }, 850);
+      timers.push(animationTimer);
+    };
+    resolveNext(0);
+    return () => { cancelled = true; timers.forEach(window.clearTimeout); };
+  }, [isPaused, showRoundIntro, phase, pendingPoisonTicks.length, teams.player.map((fighter) => fighter.id).join("|"), teams.opponent.map((fighter) => fighter.id).join("|")]);
+
   useEffect(() => {
     if (isPaused || !isCpuAssist || phase !== "selecting") return;
 
@@ -2095,6 +2155,7 @@ export default function TeamBattle() {
       });
 
       // Restore each fighter's normal round resources.
+      const queuedPoisonTicks = [];
       const resetFighters = (fighters) =>
         fighters.map((fighter) => {
           const updatedFighter = {
@@ -2129,39 +2190,17 @@ export default function TeamBattle() {
             attacks: fighter.attacks,
           };
 
-          // Poison ticks as separate damage events before regeneration.
-          tickPoison(updatedFighter, (poisonEvent) => {
-            const effectId = Date.now() + Math.random();
-            const delay = Math.max(0, (poisonEvent.stackIndex - 1) * 900);
-            window.setTimeout(() => {
-              if (teams.player.some((playerFighter) => playerFighter.name === poisonEvent.source)) {
-                setDamageDealt((total) => total + poisonEvent.damage);
-                setPoisonDamageDealt((total) => total + poisonEvent.damage);
-              }
-              setCombatEffects((current) => ({
-                ...current,
-                [updatedFighter.id]: {
-                  id: effectId,
-                  type: "poison",
-                  damage: poisonEvent.damage,
-                  tier: "light",
-                  message: "POISON!",
-                  effects: [],
-                },
-              }));
-              window.setTimeout(() => {
-                setCombatEffects((current) =>
-                  current[updatedFighter.id]?.id === effectId
-                    ? { ...current, [updatedFighter.id]: null }
-                    : current,
-                );
-              }, 850);
-            }, delay);
+          // Queue poison now, but do not reduce HP until the round intro is gone.
+          const fighterPoisonTicks = getPoisonTickEvents(updatedFighter);
+          fighterPoisonTicks.forEach((poisonEvent) => {
+            queuedPoisonTicks.push({ ...poisonEvent, fighterId: updatedFighter.id });
           });
 
-          // Regeneration ticks after poison and resource recovery, then modifiers expire.
-          tickRegenerationEffects(updatedFighter);
-          tickSelfModifiers(updatedFighter);
+          // Preserve poison-before-regeneration order for unpoisoned fighters.
+          if (fighterPoisonTicks.length === 0) {
+            tickRegenerationEffects(updatedFighter);
+            tickSelfModifiers(updatedFighter);
+          }
 
           return updatedFighter;
         });
@@ -2198,8 +2237,9 @@ export default function TeamBattle() {
       setCpuActionQueue(null);
       setCpuActionIndex(0);
       setRoundNumber((round) => round + 1);
+      setPendingPoisonTicks(queuedPoisonTicks);
       setShowRoundIntro(true);
-      setPhase("selecting");
+      setPhase(queuedPoisonTicks.length ? "poison" : "selecting");
       return;
     }
 
