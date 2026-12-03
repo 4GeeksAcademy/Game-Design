@@ -78,7 +78,7 @@ export const roster = [
   },
   {
     id: "shizune",
-    image: null,
+    image: Shizune.image,
     data: Shizune,
     color: "shizune",
     description: "THE MEDICAL NINJA",
