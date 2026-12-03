@@ -170,22 +170,34 @@ function cleanseStatusEffects(character, cleanse = {}, fighters = []) {
   return { poisonRemoved, debuffsRemoved };
 }
 
+function getPoisonTickEvents(character) {
+  if (!character || character.health <= 0 || character.poisonImmune === true) return [];
+  const stacks = Array.isArray(character.activePoisonStacks) ? character.activePoisonStacks : [];
+  let remainingHealth = Math.max(0, Number(character.health) || 0);
+  const outcomes = [];
+  stacks.forEach((stack, index) => {
+    if (remainingHealth <= 0) return;
+    const requestedDamage = Math.max(0, Number(stack.damage) || 0);
+    const damage = Math.min(requestedDamage, remainingHealth);
+    if (!damage) return;
+    remainingHealth -= damage;
+    outcomes.push({ damage, stackIndex: index + 1, totalStacks: stacks.length, source: stack.source });
+  });
+  return outcomes;
+}
+
 function tickPoison(character, onStackDamage) {
   if (!character || character.health <= 0) return [];
   if (character.poisonImmune === true) {
     character.activePoisonStacks = [];
     return [];
   }
-  const stacks = Array.isArray(character.activePoisonStacks) ? character.activePoisonStacks : [];
-  const outcomes = [];
-  stacks.forEach((stack, index) => {
-    if (character.health <= 0) return;
-    const requestedDamage = Math.max(0, Number(stack.damage) || 0);
-    const damage = Math.min(requestedDamage, character.health);
+  const outcomes = getPoisonTickEvents(character);
+  outcomes.forEach((event) => {
+    const damage = Math.min(event.damage, Math.max(0, Number(character.health) || 0));
     if (!damage) return;
     character.health = Math.max(0, character.health - damage);
-    const event = { damage, stackIndex: index + 1, totalStacks: stacks.length, source: stack.source };
-    outcomes.push(event);
+    event.damage = damage;
     onStackDamage?.(event);
   });
   return outcomes;
@@ -830,6 +842,7 @@ export {
   applyPoison,
   cleanseStatusEffects,
   tickPoison,
+  getPoisonTickEvents,
   startRegenerationEffect,
   tickRegenerationEffects,
   consumeAttack,
