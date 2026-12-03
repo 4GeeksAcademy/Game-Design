@@ -3011,3 +3011,88 @@ body {
       "attacks";
   }
 }
+
+
+/* Desktop attack cards must have enough vertical room for cost and cooldown
+   labels; keep those fields visible instead of clipping the card footer. */
+@media (min-width:701px) and (min-height:721px) {
+  #battleLayout {
+    grid-template-rows:clamp(34px,5dvh,42px) minmax(0,1fr) clamp(260px,32dvh,310px);
+  }
+  #battleLayout > #battleAttackPanel { min-height:260px; }
+  #battleLayout .attack-card-wrapper {
+    height:240px;
+    min-height:240px;
+    flex-basis:166px;
+  }
+  #battleLayout .attack-card {
+    height:240px;
+    min-height:240px;
+    overflow:visible;
+  }
+  #battleLayout .attack-card .attack-cost,
+  #battleLayout .attack-card .attack-availability-info {
+    display:flex !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    flex:0 0 auto;
+  }
+  #battleLayout .attack-card .attack-cost { margin-top:auto; }
+}
+
+/* Compact windows scroll vertically rather than cutting off the attack footer. */
+@media (max-height:720px) and (min-width:701px) {
+  #battleLayout {
+    grid-template-rows:36px minmax(280px,1fr) minmax(300px,auto);
+  }
+  #battleLayout > #battleAttackPanel {
+    min-height:300px;
+    height:auto;
+  }
+  #battleLayout .attack-card-wrapper {
+    height:240px;
+    min-height:240px;
+  }
+  #battleLayout .attack-card {
+    height:240px;
+    min-height:240px;
+    overflow:visible;
+  }
+}
+
+/* Keep the solo effects popup inside its card's scroll viewport. This avoids
+   the horizontal attack scroller clipping the popup above the card. */
+#battleLayout .attack-card-wrapper .attack-effects-popup {
+  top:6px;
+  right:auto;
+  bottom:auto;
+  left:50%;
+  width:calc(100% - 12px);
+  max-width:230px;
+  max-height:calc(100% - 12px);
+  overflow-y:auto;
+  transform:translateX(-50%);
+  border-color:#50dfff88;
+  background:linear-gradient(145deg,#101d2df7,#080e19fa);
+  text-align:left;
+}
+#battleLayout .attack-effect-description {
+  margin:0 0 7px;
+  color:#d7e4f4;
+  font-size:8px;
+  line-height:1.4;
+}
+#battleLayout .attack-effect.poison-effect,
+#battleLayout .attack-effect-heading.poison-heading { color:#9cff55; }
+#battleLayout .attack-effect.stun-effect,
+#battleLayout .attack-effect-heading.stun-heading { color:#c69aff; }
+#battleLayout .attack-effect.sacrifice-effect,
+#battleLayout .attack-effect-heading.sacrifice-heading { color:#ff637d; }
+#battleLayout .attack-effect.regeneration-effect,
+#battleLayout .attack-effect-heading.regeneration-heading,
+#battleLayout .attack-effect.cleanse-effect,
+#battleLayout .attack-effect-heading.cleanse-heading { color:#65e9c0; }
+#battleLayout .attack-effect.modifier-effect,
+#battleLayout .attack-effect-heading.modifier-heading { color:#75baff; }
+#battleLayout .attack-effect.heal,
+#battleLayout .attack-effect-heading.heal-heading { color:#8dffc4; }
