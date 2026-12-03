@@ -615,7 +615,7 @@ export function updateAudioSettings(next) {
     ...settings,
     ...next,
     ...(hasMotionBlurUpdate ? { motionBlurPreferenceSet: true } : {}),
-    ...(qualityChanged && next.quality === "low"
+    ...(Object.prototype.hasOwnProperty.call(next, "quality") && next.quality === "low"
       ? { hideCombatLog: true, disableCombatPopupAnimations: true }
       : {}),
   };
