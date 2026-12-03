@@ -54,16 +54,17 @@ body {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 0.27fr) minmax(0, 0.73fr);
-  grid-template-rows: 42px minmax(350px, 1fr) minmax(270px, 32vh);
+  grid-template-rows: clamp(34px, 5dvh, 42px) minmax(0, 1fr) clamp(210px, 30dvh, 270px);
   grid-template-areas:
     "header header"
     "arena arena"
     "log attacks";
   gap: 10px;
   width: 100%;
-  min-height: calc(100vh - 30px);
-  height: calc(100vh - 28px);
+  min-height: 0;
+  height: calc(100dvh - 28px);
   max-width: 1780px;
+  overflow: hidden;
   margin: 0 auto;
   font-family: Rajdhani, Arial, sans-serif;
 }
@@ -135,7 +136,8 @@ body {
   min-width: 0;
   min-height: 0;
   padding: 16px clamp(24px, 7vw, 110px) 12px;
-  overflow: visible;
+  overflow: hidden;
+  container-type: size;
   border: 1px solid #1a805b;
   border-radius: 13px;
   background:
@@ -1657,9 +1659,10 @@ body {
   #gameContainer { padding: 9px; }
   #battleLayout {
     height: auto;
-    min-height: calc(100vh - 18px);
+    min-height: calc(100dvh - 18px);
+    overflow: visible;
     grid-template-columns: minmax(0, 0.27fr) minmax(0, 0.73fr);
-    grid-template-rows: 40px minmax(350px, 52vh) minmax(270px, auto);
+    grid-template-rows: 40px minmax(360px, 48dvh) minmax(250px, auto);
   }
   #battleLayout > #battleArena { padding: 14px clamp(16px, 4vw, 45px); gap: clamp(12px, 3vw, 35px); }
   #battleLayout > #battleArena > #opponentSection,
@@ -1672,7 +1675,7 @@ body {
     height: auto;
     min-height: calc(100vh - 18px);
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 38px minmax(330px, 48vh) 125px minmax(280px, auto);
+    grid-template-rows: 38px minmax(310px, 44dvh) 110px minmax(260px, auto);
     grid-template-areas:
       "header"
       "arena"
@@ -1702,7 +1705,10 @@ body {
 
 @media (max-height: 720px) and (min-width: 701px) {
   #battleLayout {
-    grid-template-rows: 36px minmax(290px, 1fr) minmax(245px, 34vh);
+    height: calc(100dvh - 28px);
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: 36px minmax(0, 1fr) clamp(190px, 32dvh, 230px);
     gap: 8px;
   }
   #battleLayout .solo-fighter-art img { max-width: min(100%, 290px); }
@@ -2611,11 +2617,62 @@ body {
   border-radius:inherit;
 }
 #battleLayout .solo-fighter-art { align-items:center; }
-@media (max-height:720px) and (min-width:701px) {
-  #battleLayout .solo-portrait-wrapper { width:clamp(190px,17vw,225px); height:auto; }
+/* Responsive arena containment: portrait and frame always scale as one unit. */
+#battleLayout > #battleArena {
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  container-type:size;
 }
-@media (max-width:700px) {
-  #battleLayout .solo-portrait-wrapper { width:min(42vw,205px); height:auto; }
+#battleLayout > #battleArena > #opponentSection,
+#battleLayout > #battleArena > #characterSection,
+#battleLayout .solo-fighter-unit,
+#battleLayout .solo-fighter-art {
+  min-width:0;
+  max-width:100%;
+}
+#battleLayout .solo-fighter-art {
+  flex:0 1 auto;
+  height:auto;
+  min-height:0;
+  align-items:center;
+}
+#battleLayout .solo-portrait-wrapper {
+  flex:0 0 auto;
+  width:min(clamp(110px,19vw,250px),42cqh,100%);
+  height:auto;
+  min-width:0;
+  min-height:0;
+  max-width:100%;
+  max-height:none;
+  overflow:hidden;
+}
+#battleLayout .solo-portrait-wrapper > img {
+  display:block;
+  width:100%;
+  height:auto;
+  max-width:100%;
+  max-height:none;
+  object-fit:contain;
+}
+
+/* Short landscape screens reserve room for the HUD and bottom controls first. */
+@media (max-height:720px) and (min-width:701px) {
+  #battleLayout .solo-portrait-wrapper {
+    width:min(clamp(90px,17vw,225px),35cqh,100%);
+  }
+}
+
+/* Narrow fallback for browsers without container query units. */
+@supports not (width:1cqh) {
+  #battleLayout .solo-portrait-wrapper {
+    width:min(clamp(110px,19vw,250px),22vh,100%);
+  }
+  @media (max-height:720px) and (min-width:701px) {
+    #battleLayout .solo-portrait-wrapper {
+      width:min(clamp(90px,17vw,225px),18vh,100%);
+    }
+  }
 }
 
 /* Fit every attack detail inside the actual attack-options viewport. */
