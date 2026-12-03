@@ -4738,3 +4738,402 @@ battlefield > .local-coop-incoming {
   22% { opacity: 1; transform: translateY(-5px) scale(1.12); }
   100% { opacity: 0; transform: translateY(-32px) scale(1); }
 }
+
+
+/* =========================================================
+   RESPONSIVE 2v2 BATTLE LAYOUT
+   Keep all four fighters, HUDs, portraits, and attack controls
+   inside the available viewport. Portrait frames scale with
+   their artwork instead of cropping or stretching it.
+========================================================= */
+@media (min-width: 621px) {
+  .team-battle {
+    width:100%;
+    height:100vh;
+    height:100dvh;
+    min-height:0;
+    max-height:100dvh;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    gap:clamp(6px,1.2vh,12px);
+    padding:clamp(7px,1.5vh,14px) clamp(9px,1.5vw,22px);
+  }
+
+  .team-battle .battle-header {
+    flex:0 0 auto;
+    min-width:0;
+    min-height:34px;
+  }
+
+  .team-battle .battlefield {
+    flex:1 1 0;
+    min-width:0;
+    min-height:0;
+    width:100%;
+    height:auto;
+    overflow:hidden;
+    grid-template-columns:minmax(0,1fr) minmax(62px,.14fr) minmax(0,1fr);
+    gap:clamp(5px,1vw,12px);
+    padding:clamp(7px,1.3vh,16px);
+  }
+
+  .team-battle .battle-team {
+    min-width:0;
+    min-height:0;
+    overflow:hidden;
+    gap:clamp(4px,.8vh,10px);
+  }
+
+  .team-battle .team-heading {
+    flex:0 0 auto;
+    min-height:20px;
+  }
+
+  .team-battle .fighter-grid {
+    flex:1 1 0;
+    min-width:0;
+    min-height:0;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:stretch;
+    gap:clamp(5px,.9vw,14px);
+  }
+
+  .team-battle .fighter-unit {
+    width:100%;
+    max-width:none;
+    min-width:0;
+    min-height:0;
+    gap:clamp(3px,.65vh,8px);
+  }
+
+  .team-battle .fighter-hud {
+    flex:0 1 auto;
+    min-width:0;
+    gap:clamp(2px,.45vh,5px);
+    padding:clamp(4px,.7vh,8px) clamp(5px,.65vw,9px);
+  }
+
+  .team-battle .fighter-hud-heading h3 {
+    font-size:clamp(10px,.95vw,15px);
+  }
+
+  .team-battle .fighter-hud .resource-row {
+    grid-template-columns:16px minmax(0,1fr) auto;
+    gap:4px;
+    font-size:clamp(7px,.62vw,9px);
+  }
+
+  .team-battle .fighter-hud .resource-value {
+    min-width:38px;
+    font-size:clamp(7px,.62vw,9px);
+  }
+
+  .team-battle .fighter-charge-row {
+    min-width:0;
+    gap:3px;
+  }
+
+  .team-battle .fighter-portrait-stage {
+    flex:1 1 0;
+    min-width:0;
+    min-height:0;
+    width:100%;
+    height:auto;
+    max-height:clamp(105px,25dvh,235px);
+    overflow:hidden;
+    align-items:center;
+  }
+
+  .team-battle .fighter-portrait-wrapper {
+    display:block;
+    flex:0 1 auto;
+    width:auto;
+    height:100%;
+    max-width:100%;
+    max-height:100%;
+    aspect-ratio:2 / 3;
+    margin-inline:auto;
+    overflow:hidden;
+  }
+
+  .team-battle .fighter-portrait-wrapper > .fighter-portrait {
+    display:block;
+    width:100%;
+    height:100%;
+    max-width:100%;
+    max-height:100%;
+    object-fit:contain;
+    object-position:center center;
+  }
+
+  .team-battle .battle-bottom {
+    flex:0 0 clamp(205px,31dvh,320px);
+    min-width:0;
+    min-height:0;
+    grid-template-columns:minmax(170px,.6fr) minmax(0,1fr) minmax(0,1fr);
+    gap:clamp(6px,.8vw,12px);
+    overflow:hidden;
+  }
+
+  .team-battle .combat-log,
+  .team-battle .player-attack-panel {
+    min-width:0;
+    min-height:0;
+    height:100%;
+  }
+
+  .team-battle .team-attack-grid {
+    min-width:0;
+    min-height:0;
+    overflow-x:auto;
+    overflow-y:hidden;
+  }
+}
+
+/* Portrait tablets get vertically stacked teams so each fighter retains
+   enough horizontal room for the complete HUD and proportional portrait. */
+@media (min-width:621px) and (max-width:850px) {
+  .team-battle .battlefield {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) 30px minmax(0,1fr);
+    gap:4px;
+    overflow:hidden;
+  }
+
+  .team-battle .battle-team {
+    gap:3px;
+  }
+
+  .team-battle .team-heading {
+    min-height:16px;
+  }
+
+  .team-battle .team-heading h2 {
+    font-size:10px;
+  }
+
+  .team-battle .fighter-grid {
+    gap:clamp(7px,2vw,18px);
+  }
+
+  .team-battle .fighter-unit {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(80px,.65fr);
+    align-items:center;
+    gap:clamp(5px,1vw,12px);
+  }
+
+  .team-battle .fighter-hud {
+    grid-column:1;
+    grid-row:1;
+  }
+
+  .team-battle .fighter-hud-pointer {
+    display:none;
+  }
+
+  .team-battle .fighter-portrait-stage {
+    grid-column:2;
+    grid-row:1;
+    height:100%;
+    max-height:clamp(82px,17dvh,145px);
+  }
+
+  .team-battle .fighter-portrait-wrapper {
+    height:100%;
+    width:auto;
+    max-width:100%;
+  }
+
+  .team-battle .battle-center {
+    min-height:0;
+    justify-content:center;
+  }
+
+  .team-battle .battle-center p {
+    max-width:100%;
+    margin:0;
+    font-size:10px;
+  }
+}
+
+/* Mobile uses a readable vertical flow and allows page scrolling rather
+   than forcing four fighters and attack controls into a tiny viewport. */
+@media (max-width:620px) {
+  .team-battle {
+    width:100%;
+    height:auto;
+    min-height:100vh;
+    min-height:100dvh;
+    max-height:none;
+    overflow:visible;
+    padding:8px;
+    gap:9px;
+  }
+
+  .team-battle .battle-header {
+    min-height:38px;
+    flex:0 0 auto;
+  }
+
+  .team-battle .battlefield {
+    width:100%;
+    min-width:0;
+    min-height:620px;
+    height:auto;
+    flex:0 0 auto;
+    overflow:visible;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) 36px minmax(0,1fr);
+    gap:7px;
+    padding:9px;
+  }
+
+  .team-battle .battle-team {
+    min-width:0;
+    min-height:0;
+    gap:4px;
+  }
+
+  .team-battle .fighter-grid {
+    min-width:0;
+    min-height:0;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+  }
+
+  .team-battle .fighter-unit {
+    min-width:0;
+    max-width:none;
+    gap:5px;
+  }
+
+  .team-battle .fighter-hud {
+    min-width:0;
+    padding:5px;
+    gap:3px;
+  }
+
+  .team-battle .fighter-hud-heading h3 {
+    font-size:clamp(9px,2.8vw,12px);
+  }
+
+  .team-battle .fighter-hud .resource-row {
+    grid-template-columns:15px minmax(0,1fr) auto;
+    gap:3px;
+    font-size:7px;
+  }
+
+  .team-battle .fighter-hud .resource-value {
+    min-width:32px;
+    font-size:7px;
+  }
+
+  .team-battle .fighter-charge-row {
+    gap:2px;
+  }
+
+  .team-battle .fighter-hud-pointer {
+    display:none;
+  }
+
+  .team-battle .fighter-portrait-stage {
+    flex:1 1 auto;
+    width:100%;
+    height:auto;
+    min-height:0;
+    max-height:clamp(100px,19dvh,155px);
+    overflow:hidden;
+    align-items:center;
+  }
+
+  .team-battle .fighter-portrait-wrapper {
+    display:block;
+    width:auto;
+    height:100%;
+    max-width:100%;
+    max-height:100%;
+    aspect-ratio:2 / 3;
+    overflow:hidden;
+  }
+
+  .team-battle .fighter-portrait-wrapper > .fighter-portrait {
+    width:100%;
+    height:100%;
+    max-width:100%;
+    max-height:100%;
+    object-fit:contain;
+  }
+
+  .team-battle .battle-bottom {
+    width:100%;
+    height:auto;
+    min-height:0;
+    flex:0 0 auto;
+    grid-template-columns:minmax(0,1fr);
+    overflow:visible;
+  }
+
+  .team-battle .player-attack-panel {
+    width:100%;
+    min-height:245px;
+    height:auto;
+  }
+}
+
+/* Very short landscape windows remain scrollable instead of clipping
+   fighter cards or the attack controls. */
+@media (max-height:560px) and (min-width:621px) {
+  .team-battle {
+    height:auto;
+    min-height:100vh;
+    min-height:100dvh;
+    max-height:none;
+    overflow:visible;
+  }
+
+  .team-battle .battlefield {
+    flex:0 0 auto;
+    min-height:350px;
+  }
+
+  .team-battle .battle-bottom {
+    flex:0 0 250px;
+  }
+
+  .team-battle .fighter-portrait-stage {
+    max-height:125px;
+  }
+}
+
+/* Hiding the log gives all remaining attack panels the freed grid width. */
+.team-battle.combat-log-hidden .battle-bottom {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));
+}
+
+@media (max-width:620px) {
+  .team-battle.combat-log-hidden .battle-bottom {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+
+/* This preference removes optional popup motion only. Combat state, timers,
+   damage, status effects, and turn resolution remain untouched. */
+.team-battle.combat-popups-disabled .combat-popup,
+.team-battle.combat-popups-disabled .wild-combo-popup,
+.team-battle.combat-popups-disabled .wild-combo-break-popup,
+.team-battle.combat-popups-disabled .fighter-impact-number,
+.team-battle.combat-popups-disabled .fighter-impact-status,
+.team-battle.combat-popups-disabled .durability-drain-visual,
+.team-battle.combat-popups-disabled .poison-droplet-visual,
+.team-battle.combat-popups-disabled .ally-popup-attack-name,
+.team-battle.combat-popups-disabled .ally-popup-outcome {
+  animation:none !important;
+  transition:none !important;
+}
+.team-battle.combat-popups-disabled .combat-popup,
+.team-battle.combat-popups-disabled .wild-combo-popup,
+.team-battle.combat-popups-disabled .wild-combo-break-popup {
+  transform:none !important;
+}
