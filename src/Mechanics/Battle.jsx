@@ -1345,6 +1345,11 @@ function BattleMatch() {
             return updated;
           });
         }
+        setCombatEffects((current) => ({
+          ...current,
+          player: current.player?.type?.startsWith("poison") ? null : current.player,
+          opponent: current.opponent?.type?.startsWith("poison") ? null : current.opponent,
+        }));
         setPendingPoisonTicks([]);
         setCurrentTurn("player");
         return;
@@ -1385,7 +1390,7 @@ function BattleMatch() {
         }
 
         setCombatEffects((current) => current[target]?.id === effectId
-          ? { ...current, [target]: { ...current[target], damage: actualDamage, message: "" } }
+          ? { ...current, [target]: { ...current[target], type: "poison-damage", damage: actualDamage, message: "" } }
           : current);
 
         const finishTimer = window.setTimeout(() => {
