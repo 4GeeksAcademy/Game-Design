@@ -518,7 +518,7 @@ function BattleMatch() {
 
   // Detect a knockout only once and save the fighters for the animations.
   useEffect(() => {
-    if (knockout || currentTurn === "poison") return;
+    if (knockout || currentTurn === "poison" || leaderboardFinalRoundPending) return;
 
     if (character.health <= 0) {
       // Finish the combo-break celebration before mounting the K.O. cutscene.
@@ -555,6 +555,564 @@ function BattleMatch() {
     character.maximumHealth,
     opponent.maximumHealth,
     knockout,
+import Opponent from "./Opponent.jsx";
+import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
+import { roster } from "./Main Page/CharacterSelection.jsx";
+import { getCharacterImage } from "./SkinManager.js";
+import { useLocation, useNavigate } from "react-router-dom";
+import { recordFestivalEvent } from "./Main Page/Festival/FestivalChallenges";
+import { recordDailyObjectiveEvent } from "./Main Page/Festival/FestivalDailyObjectives";
+import FestivalChallengePopup from "./Main Page/Festival/FestivalChallengePopup";
+import Character from "./Character.jsx";
+import AttackOptions from "./AttackOptions.jsx";
+import BattleResultScreen from "./BattleResultScreen.jsx";
+import RoundIntroOverlay from "./RoundIntroOverlay.jsx";
+import KnockoutOverlay from "./KnockoutOverlay.jsx";
+import { attackCharacter, evadeAttack, tickRegenerationEffects } from "./Health.js";
+import { turn } from "./Turns.js";
+import { storyBackgrounds } from "./Main Page/Story/StoryBackgrounds.js";
+import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
+import { aiDefendOrEvade, aiTurn, aiChooseStunTargets } from "./AI.js";
+import { createNormalAIController } from "./AI_NormalDifficulty.js";
+import { createHardAIController, createHardSavingState, recordHardPressureOutcome } from "./AI_HardDifficulty.js";
+import { addCoins } from "./Currency.js";
+import { getEquippedAttacks, getBotEquippedAttacks, getNormalDifficultyAttacks, getHardDifficultyAttacks, getAttackDisplayName } from "./AttackLoadouts.js";
+import StoryResultsScreen from "./Main Page/Story/StoryResultScreen.jsx";
+import BattlePauseMenu from "./BattlePauseMenu.jsx";
+import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
+import { playComboSound, playComboBreakSound } from "../audio/audioManager.js";
+import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+
+function createBattleFighter(characterId, battleId, difficulty = "Easy") {
+  const selected = roster.find((fighter) => fighter.id === characterId);
+  if (!selected?.data) return null;
+
+  const data = selected.data;
+  // Human equipment and CPU builds are independent. Bot kits are configured
+  // in Bot Simulator, so an empty player loadout cannot disable the opponent.
+  const sourceAttacks = battleId === "opponent"
+    ? difficulty === "Hard"
+      ? getHardDifficultyAttacks(selected.id, data.attacks ?? [], data.slot)
+      : difficulty === "Normal"
+        ? getNormalDifficultyAttacks(selected.id, data.attacks ?? [], data.slot)
+        : getBotEquippedAttacks(selected.id, data.attacks ?? [], data.slot)
+    : getEquippedAttacks(selected.id, data.attacks ?? [], data.slot);
+  const attacks = sourceAttacks.map((attack) => ({ ...attack, name: getAttackDisplayName(attack) })).map((attack) => {
+    const remainingUses = Number.isInteger(attack.uses)
+      ? attack.uses
+      : attack.remainingUses;
+    const cooldownRemaining = attack.cooldownRemaining ?? 0;
+
+    return {
+      ...attack,
+      remainingUses,
+      cooldownRemaining,
+      cooldownStartedThisRound: false,
+      state:
+        (remainingUses == null || remainingUses > 0) &&
+        cooldownRemaining <= 0,
+      buff: attack.buff ? { ...attack.buff } : attack.buff,
+      debuff: attack.debuff ? { ...attack.debuff } : attack.debuff,
+      heal: attack.heal
+        ? {
+            ...attack.heal,
+            buff: attack.heal.buff ? { ...attack.heal.buff } : attack.heal.buff,
+          }
+        : attack.heal,
+      activeEffects: (attack.activeEffects ?? []).map((effect) => ({
+        ...effect,
+        effects: { ...effect.effects },
+      })),
+    };
+  });
+
+  return {
+    ...data,
+    activePoisonStacks: [],
+    id: battleId,
+    image: getCharacterImage(selected.id, selected.image ?? data.image),
+    activeModifiers: (data.activeModifiers ?? []).map((modifier) => ({
+      ...modifier,
+    })),
+    health: data.health,
+    maximumHealth: data.maximumHealth ?? data.health,
+    mana: data.mana,
+    maximumMana: data.maximumMana ?? data.mana,
+    manaRegen: data.manaRegen,
+    defense:
+      typeof data.defense === "object" && data.defense
+        ? { ...data.defense }
+        : data.defense,
+    attacks,
+    turnFinished: false,
+    blocked: false,
+  };
+}
+
+function cloneBattleAttackForPreview(attack) {
+  return {
+    ...attack,
+    buff: attack.buff ? { ...attack.buff } : attack.buff,
+    debuff: attack.debuff ? { ...attack.debuff } : attack.debuff,
+    heal: attack.heal
+      ? {
+          ...attack.heal,
+          buff: attack.heal.buff ? { ...attack.heal.buff } : attack.heal.buff,
+        }
+      : attack.heal,
+    activeEffects: (attack.activeEffects ?? []).map((effect) => ({
+      ...effect,
+      effects: { ...effect.effects },
+    })),
+    stunned: attack.stunned ? { ...attack.stunned } : attack.stunned,
+  };
+}
+
+function cloneBattleFighterForPreview(fighter) {
+  return {
+    ...fighter,
+    activePoisonStacks: (fighter?.activePoisonStacks ?? []).map((stack) => ({ ...stack })),
+    defense:
+      typeof fighter?.defense === "object" && fighter.defense
+        ? { ...fighter.defense }
+        : fighter?.defense,
+    activeModifiers: (fighter?.activeModifiers ?? []).map((modifier) => ({
+      ...modifier,
+    })),
+    attacks: (fighter?.attacks ?? []).map(cloneBattleAttackForPreview),
+  };
+}
+
+function IncomingResourceBar({ label, value, maximum, kind, before }) {
+  const safeMaximum = Math.max(1, Number(maximum) || 1);
+  const safeValue = Math.max(0, Number(value) || 0);
+  const percentage = Math.max(0, Math.min(100, (safeValue / safeMaximum) * 100));
+  const difference =
+    before === undefined ? null : safeValue - (Number(before) || 0);
+
+  return (
+    <div className={`incoming-resource incoming-resource-${kind}`}>
+      <div className="incoming-resource-heading">
+        <span>{label}</span>
+        <strong>
+          {safeValue}
+          <small> / {safeMaximum}</small>
+          {difference !== null && difference !== 0 && (
+            <em className={difference < 0 ? "resource-loss" : "resource-gain"}>
+              {difference > 0 ? "+" : ""}
+              {difference}
+            </em>
+          )}
+        </strong>
+      </div>
+      <div
+        className="incoming-resource-track"
+        role="img"
+        aria-label={`${label}: ${safeValue} of ${safeMaximum}`}
+      >
+        <div
+          className="incoming-resource-fill"
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function getIncomingResourceSnapshot(fighter) {
+  return {
+    health: Math.max(0, Number(fighter?.health) || 0),
+    maximumHealth: Math.max(1, Number(fighter?.maximumHealth) || Number(fighter?.health) || 1),
+    cooldown: Math.max(0, Number(fighter?.cooldown) || 0),
+    maximumCooldown: Math.max(
+      1,
+      Number(fighter?.maximumCooldown) || Number(fighter?.cooldown) || 1,
+    ),
+    mana: Math.max(0, Number(fighter?.mana) || 0),
+    maximumMana: Math.max(1, Number(fighter?.maximumMana) || Number(fighter?.mana) || 1),
+  };
+}
+
+function RoundIntroHealthBar({ fighter }) {
+  const maximumHealth = Number(fighter.maximumHealth) || 1;
+  const health = Math.max(0, Number(fighter.health) || 0);
+  const percent = Math.max(0, Math.min(100, (health / maximumHealth) * 100));
+
+  const healthLevel =
+    percent <= 10
+      ? "critical"
+      : percent <= 30
+        ? "danger"
+        : percent <= 50
+          ? "warning"
+          : "healthy";
+
+  return (
+    <div
+      className={`battle-intro-healthbar health-${healthLevel}`}
+      role="img"
+      aria-label={`${health} of ${maximumHealth} health remaining`}
+    >
+      <div
+        className="battle-intro-healthbar-fill"
+        style={{ width: `${percent}%` }}
+      />
+    </div>
+  );
+}
+
+function BattleMatch() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const levelConfig = location.state ?? {};
+  const isStoryMode = levelConfig.gameMode === "story";
+  const cpuDifficulty = levelConfig.opponentDifficulty ?? levelConfig.difficulty ?? "Easy";
+
+  // Resolve both fighters directly from CharacterSelection's shared roster.
+  const requestedPlayerId = location.state?.playerId;
+  const playerId = roster.some((fighter) => fighter.id === requestedPlayerId)
+    ? requestedPlayerId
+    : "mina";
+
+  const requestedOpponentId = location.state?.opponentId;
+  const opponentId = roster.some((fighter) => fighter.id === requestedOpponentId)
+    ? requestedOpponentId
+    : playerId === "mina"
+      ? "rockLee"
+      : "mina";
+
+  const [character, setCharacter] = useState(() =>
+    createBattleFighter(playerId, "player", cpuDifficulty),
+  );
+
+  const [opponent, setOpponent] = useState(() =>
+    createBattleFighter(opponentId, "opponent", cpuDifficulty),
+  );
+
+  const [damageDealt, setDamageDealt] = useState(0);
+  const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
+  const [leaderboardFinalRoundPending, setLeaderboardFinalRoundPending] = useState(false);
+  const [combatDefense, setCombatDefense] = useState(0);
+  const lastRewardedDamage = useRef(0);
+  const rewardPaidRef = useRef(false);
+
+  const aiControllerRef = useRef(null);
+  const aiAttackHealthBeforeRef = useRef(null);
+  const hardSavingStateRef = useRef(createHardSavingState());
+
+  useEffect(() => {
+    const damageSinceLastUpdate = damageDealt - lastRewardedDamage.current;
+
+    // Update the tracker before recording rewards.
+    lastRewardedDamage.current = damageDealt;
+
+    if (damageSinceLastUpdate > 0) {
+      if (isStoryMode) addCoins(Math.floor(damageSinceLastUpdate));
+
+      // Update Festival damage challenges.
+      recordFestivalEvent("damage", damageSinceLastUpdate);
+      recordDailyObjectiveEvent("damage", damageSinceLastUpdate);
+    }
+  }, [damageDealt, isStoryMode]);
+
+  const [attacksUsed, setAttacksUsed] = useState(0);
+  const lastRecordedAttacks = useRef(0);
+
+  useEffect(() => {
+    const newAttacks = attacksUsed - lastRecordedAttacks.current;
+
+    lastRecordedAttacks.current = attacksUsed;
+
+    if (newAttacks > 0) {
+      recordFestivalEvent("attack", newAttacks);
+    }
+  }, [attacksUsed]);
+  const [defenseTimeLeft, setDefenseTimeLeft] = useState(10);
+  const [currentTurn, setCurrentTurn] = useState("intro");
+  const [showIncomingAttack, setShowIncomingAttack] = useState(false);
+  const [roundNumber, setRoundNumber] = useState(1);
+  const [showRoundIntro, setShowRoundIntro] = useState(true);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const [knockout, setKnockout] = useState(null);
+  const [showResults, setShowResults] = useState(false);
+  const [isKnockoutFadingOut, setIsKnockoutFadingOut] = useState(false);
+
+  const [isRoundIntroFadingOut, setIsRoundIntroFadingOut] = useState(false);
+
+  const [showFinishOverlay, setShowFinishOverlay] = useState(false);
+
+  const [isFinishFadingOut, setIsFinishFadingOut] = useState(false);
+  // Temporary popup queue and permanent combat history.
+  const [combatMessages, setCombatMessages] = useState([]);
+  const [combatLog, setCombatLog] = useState([]);
+  const [aiAttack, setAiAttack] = useState(null);
+  const incomingDefenseResolvedRef = useRef(false);
+  const [combatEffects, setCombatEffects] = useState({});
+  const [comboState, setComboState] = useState(null);
+  const [comboBreakState, setComboBreakState] = useState(null);
+  const [highestCombo, setHighestCombo] = useState(0);
+  const comboStreakRef = useRef(0);
+  const highestComboRef = useRef(0);
+
+  const endComboStreak = useCallback(() => {
+    const count = comboStreakRef.current;
+    if (count >= 3) {
+      playComboBreakSound(count);
+      setComboBreakState({ count, id: Date.now() + Math.random() });
+    }
+    comboStreakRef.current = 0;
+    setComboState(null);
+    return count;
+  }, []);
+
+  const recordComboOutcome = useCallback((successful) => {
+    if (!successful) {
+      endComboStreak();
+      return;
+    }
+    const nextCount = Math.min(10, comboStreakRef.current + 1);
+    comboStreakRef.current = nextCount;
+    if (nextCount >= 3) {
+      playComboSound(nextCount);
+      const stage = nextCount >= 10 ? 10 : nextCount >= 8 ? 8 : nextCount;
+      setComboState({ count: nextCount, stage, id: Date.now() + Math.random() });
+      if (nextCount > highestComboRef.current) {
+        highestComboRef.current = nextCount;
+        setHighestCombo(nextCount);
+      }
+    }
+  }, [endComboStreak]);
+
+  useEffect(() => {
+    if (currentTurn !== "player") endComboStreak();
+  }, [currentTurn, endComboStreak]);
+
+  const resetBattle = useCallback(() => {
+    aiControllerRef.current?.stop();
+    aiControllerRef.current = null;
+    aiAttackHealthBeforeRef.current = null;
+    hardSavingStateRef.current = createHardSavingState();
+    setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
+    setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
+    setDamageDealt(0); setPendingPoisonTicks([]); setLeaderboardFinalRoundPending(false); setCombatDefense(0); setAttacksUsed(0);
+    comboStreakRef.current = 0; highestComboRef.current = 0;
+    setComboState(null); setComboBreakState(null); setHighestCombo(0);
+    lastRewardedDamage.current = 0; lastRecordedAttacks.current = 0;
+    rewardPaidRef.current = false;
+    festivalBattleRecorded.current = false;
+    setDefenseTimeLeft(10); setCurrentTurn("intro"); setShowIncomingAttack(false);
+    setRoundNumber(1); setShowRoundIntro(true); setKnockout(null); setShowResults(false); setIsKnockoutFadingOut(false);
+    setIsRoundIntroFadingOut(false); setShowFinishOverlay(false); setIsFinishFadingOut(false);
+    setCombatMessages([]); setCombatLog([]); setAiAttack(null); setCombatEffects({}); setIsPaused(false);
+  }, [playerId, opponentId]);
+
+  useEffect(() => {
+    if (isPaused || knockout) return undefined;
+    const handlePauseKey = (event) => {
+      if (event.key === "Escape" && !event.repeat) { event.preventDefault(); setIsPaused(true); }
+    };
+    window.addEventListener("keydown", handlePauseKey);
+    return () => window.removeEventListener("keydown", handlePauseKey);
+  }, [isPaused, knockout]);
+
+  // Preview each response on cloned fighters so the card never mutates live combat state.
+  const incomingAttackPreviews = useMemo(() => {
+    if (!aiAttack) return null;
+
+    const selectedAttackIds = aiChooseStunTargets(character, aiAttack.stun);
+    const createPreview = (choice) => {
+      const previewAttacker = cloneBattleFighterForPreview(opponent);
+      const previewDefender = cloneBattleFighterForPreview(character);
+      const stunOptions = {
+        fighters: [previewAttacker, previewDefender],
+        selectedAttackIds,
+      };
+
+      const result =
+        choice === "defend"
+          ? attackCharacter(
+              cloneBattleAttackForPreview(aiAttack),
+              previewAttacker,
+              previewDefender,
+              getModifiedCharacterStat(previewDefender, "defense"),
+              { ...stunOptions, blocked: true },
+            )
+          : choice === "evade"
+            ? evadeAttack(
+                cloneBattleAttackForPreview(aiAttack),
+                previewAttacker,
+                previewDefender,
+                stunOptions,
+              )
+            : attackCharacter(
+                cloneBattleAttackForPreview(aiAttack),
+                previewAttacker,
+                previewDefender,
+                0,
+                { ...stunOptions, blocked: false },
+              );
+
+      if (!result) return null;
+
+      // Match the extra cooldown reduction applied by the live block handler.
+      if (choice === "defend") {
+        result.defender.cooldown = Math.max(
+          0,
+          (result.defender.cooldown ?? 0) - 1,
+        );
+      }
+
+      return getIncomingResourceSnapshot(result.defender);
+    };
+
+    return {
+      current: getIncomingResourceSnapshot(character),
+      defend: character.cooldown > 0 ? createPreview("defend") : null,
+      evade: createPreview("evade"),
+      takeDamage: createPreview("take-damage"),
+    };
+  }, [aiAttack, character, opponent]);
+
+  const characterRef = useRef(character);
+  const opponentRef = useRef(opponent);
+  const knockoutRef = useRef(knockout);
+  const festivalBattleRecorded = useRef(false);
+
+  useEffect(() => {
+    if (!knockout || festivalBattleRecorded.current) return;
+
+    // Prevent the same match from being counted twice.
+    festivalBattleRecorded.current = true;
+
+    // Every completed match counts, including defeats.
+    recordFestivalEvent("battle", 1);
+    recordDailyObjectiveEvent("battle", 1);
+
+    // Only victories count toward victory challenges.
+    if (knockout.defeatedTeam === "opponent") {
+      recordFestivalEvent("victory", 1);
+      recordDailyObjectiveEvent("victory", 1);
+    }
+  }, [knockout]);
+
+  useEffect(() => {
+    characterRef.current = character;
+    opponentRef.current = opponent;
+    knockoutRef.current = knockout;
+  }, [character, opponent, knockout, comboBreakState]);
+
+  // Display one queued message at a time.
+  const firstMessageId = combatMessages[0]?.id;
+
+  useEffect(() => {
+    if (firstMessageId === undefined) return;
+
+    const timer = setTimeout(() => {
+      setCombatMessages((messages) => messages.slice(3));
+    }, 2800);
+
+    return () => clearTimeout(timer);
+  }, [firstMessageId]);
+
+  // Advance to the next round after both fighters finish.
+  useEffect(() => {
+    if (
+      character.turnFinished &&
+      opponent.turnFinished &&
+      character.health > 0 &&
+      opponent.health > 0 &&
+      !knockout &&
+      !comboBreakState
+    ) {
+      const poisonTicks = turn(character, opponent);
+      setPendingPoisonTicks(poisonTicks);
+      if ((cpuDifficulty) === "Hard") {
+        recordHardPressureOutcome(hardSavingStateRef.current, character);
+      }
+
+      setCharacter({ ...character });
+      setOpponent({ ...opponent });
+
+      if (levelConfig.leaderboardTournament && roundNumber >= Number(levelConfig.leaderboardTournamentRoundLimit || 10)) {
+        setLeaderboardFinalRoundPending(true);
+        setShowRoundIntro(true);
+        setCurrentTurn("intro");
+        return;
+      }
+
+      setRoundNumber((round) => round + 1);
+      setShowRoundIntro(true);
+      setCurrentTurn("intro");
+    }
+  }, [character, opponent, knockout]);
+
+  // Show the individual K.O. cutscene, then the final results cards.
+  useEffect(() => {
+    if (!knockout) return;
+
+    setShowFinishOverlay(false);
+    setIsFinishFadingOut(false);
+    setIsKnockoutFadingOut(false);
+    setShowResults(false);
+
+    // Let the combo-break rating finish before the K.O. cutscene takes over.
+    const comboDelay = comboBreakState || comboStreakRef.current >= 3 ? 3300 : 0;
+    if (comboStreakRef.current >= 3) endComboStreak();
+    const koFadeTimer = setTimeout(() => setIsKnockoutFadingOut(true), comboDelay + 2100);
+    const finishTimer = setTimeout(() => setShowFinishOverlay(true), comboDelay + 2600);
+    const fadeTimer = setTimeout(() => setIsFinishFadingOut(true), comboDelay + 5000);
+    const resultsTimer = setTimeout(() => setShowResults(true), comboDelay + 5600);
+
+    return () => {
+      clearTimeout(koFadeTimer);
+      clearTimeout(finishTimer);
+      clearTimeout(fadeTimer);
+      clearTimeout(resultsTimer);
+    };
+  }, [knockout, comboBreakState, endComboStreak]);
+
+  // Detect a knockout only once and save the fighters for the animations.
+  useEffect(() => {
+    if (knockout || currentTurn === "poison" || leaderboardFinalRoundPending) return;
+
+    if (character.health <= 0) {
+      // Finish the combo-break celebration before mounting the K.O. cutscene.
+      if (comboStreakRef.current >= 3) endComboStreak();
+      setKnockout({
+        defeated: character.name,
+        winner: opponent.name,
+        defeatedImage: character.image,
+        winnerImage: opponent.image,
+        winnerHealth: Math.max(0, opponent.health),
+        winnerMaximumHealth: opponent.maximumHealth,
+        defeatedTeam: "player",
+      });
+    } else if (opponent.health <= 0) {
+      // Finish the combo-break celebration before mounting the K.O. cutscene.
+      if (comboStreakRef.current >= 3) endComboStreak();
+      setKnockout({
+        defeated: opponent.name,
+        winner: character.name,
+        defeatedImage: opponent.image,
+        winnerImage: character.image,
+        winnerHealth: Math.max(0, character.health),
+        winnerMaximumHealth: character.maximumHealth,
+        defeatedTeam: "opponent",
+      });
+    }
+  }, [
+    character.health,
+    opponent.health,
+    character.name,
+    opponent.name,
+    character.image,
+    opponent.image,
+    character.maximumHealth,
+    opponent.maximumHealth,
+    knockout,
+    leaderboardFinalRoundPending,
     currentTurn,
   ]);
 
