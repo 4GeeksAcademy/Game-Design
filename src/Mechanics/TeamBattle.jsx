@@ -871,6 +871,13 @@ export default function TeamBattle() {
         const playerAlive = teams.player.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
         const opponentAlive = teams.opponent.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
         poisonQueueIndexRef.current = 0;
+        setCombatEffects((current) => {
+          const cleared = { ...current };
+          poisonedFighterIds.forEach((fighterId) => {
+            if (cleared[fighterId]?.type?.startsWith("poison")) cleared[fighterId] = null;
+          });
+          return cleared;
+        });
         setPendingPoisonTicks([]);
         setPhase(!playerAlive ? "defeat" : !opponentAlive ? "victory" : "selecting");
         return;
@@ -894,7 +901,7 @@ export default function TeamBattle() {
           if (playerNames.has(event.source)) setDamageDealt((total) => total + actualDamage);
         }
         setCombatEffects((current) => current[event.fighterId]?.id === effectId
-          ? { ...current, [event.fighterId]: { ...current[event.fighterId], damage: actualDamage, message: "" } }
+          ? { ...current, [event.fighterId]: { ...current[event.fighterId], type: "poison-damage", damage: actualDamage, message: "" } }
           : current);
         const finishTimer = window.setTimeout(() => {
           if (cancelled) return;
