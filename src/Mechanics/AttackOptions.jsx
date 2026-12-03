@@ -28,46 +28,127 @@ function AttackEffects({ attack }) {
   const buffs = Object.entries(attack.buff ?? {}).filter(
     ([, amount]) => typeof amount === "number" && amount !== 0,
   );
-
   const debuffs = Object.entries(attack.debuff ?? {}).filter(
     ([, amount]) => typeof amount === "number" && amount !== 0,
   );
+  const healEffects = Object.entries(attack.heal?.buff ?? {}).filter(
+    ([, amount]) => typeof amount === "number" && amount !== 0,
+  );
+  const poison = attack.poison;
+  const hasPoison = Number(poison?.stacks) > 0 && Number(poison?.damagePerStack) > 0;
+  const hasStun = Boolean(attack.stun);
+  const hasSacrifice = Number(attack.sacrifice?.health) > 0;
+  const hasRegeneration = Number(attack.regeneration?.amount) > 0;
+  const hasHeal = Number(attack.heal?.amount) > 0;
+  const hasCleanse = Boolean(attack.cleanse);
+  const hasModifiers = Boolean(attack.attackModifiers || attack.characterModifiers);
+  const hasEffects =
+    buffs.length || debuffs.length || healEffects.length || hasPoison ||
+    hasStun || hasSacrifice || hasRegeneration || hasHeal || hasCleanse ||
+    hasModifiers || Boolean(attack.description);
 
-  if (buffs.length === 0 && debuffs.length === 0) {
-    return null;
-  }
+  if (!hasEffects) return null;
 
   return (
-    <div className="attack-effects-popup">
-      <h6>Attack Effects</h6>
-
+    <div className="attack-effects-popup" role="tooltip">
+      <h6>ATTACK EFFECTS</h6>
+      {attack.description && (
+        <p className="attack-effect-description">{attack.description}</p>
+      )}
       {buffs.length > 0 && (
         <div className="attack-effect-group">
           <span className="attack-effect-heading buff-heading">BUFFS</span>
-
           <div className="attack-effect-list">
             {buffs.map(([stat, amount]) => (
               <span key={stat} className="attack-effect buff">
-                {stat.toUpperCase()} {amount > 0 ? "+" : ""}
-                {amount}
+                {stat.toUpperCase()} {amount > 0 ? "+" : ""}{amount}
               </span>
             ))}
           </div>
         </div>
       )}
-
       {debuffs.length > 0 && (
         <div className="attack-effect-group">
           <span className="attack-effect-heading debuff-heading">DEBUFFS</span>
-
           <div className="attack-effect-list">
             {debuffs.map(([stat, amount]) => (
               <span key={stat} className="attack-effect debuff">
-                {stat.toUpperCase()} {amount > 0 ? "+" : ""}
-                {amount}
+                {stat.toUpperCase()} {amount > 0 ? "+" : ""}{amount}
               </span>
             ))}
           </div>
+        </div>
+      )}
+      {healEffects.length > 0 && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading heal-heading">HEAL / SUPPORT BUFFS</span>
+          <div className="attack-effect-list">
+            {healEffects.map(([stat, amount]) => (
+              <span key={stat} className="attack-effect heal">
+                {stat.toUpperCase()} {amount > 0 ? "+" : ""}{amount}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {hasHeal && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading heal-heading">HEALING</span>
+          <span className="attack-effect heal">
+            {attack.heal.amount} HP · TARGET: {(attack.heal.target ?? "self").toUpperCase()}
+          </span>
+        </div>
+      )}
+      {hasRegeneration && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading regeneration-heading">REGENERATION</span>
+          <span className="attack-effect regeneration-effect">
+            +{attack.regeneration.amount} HP PER TURN · {attack.regeneration.duration ?? 1} TURN{Number(attack.regeneration.duration ?? 1) === 1 ? "" : "S"}
+          </span>
+          {Object.keys(attack.regeneration.onExpireDebuff ?? {}).length > 0 && (
+            <span className="attack-effect debuff">EXPIRY PENALTY: {Object.entries(attack.regeneration.onExpireDebuff).map(([stat, amount]) => `${stat.toUpperCase()} -${amount}`).join(" · ")}</span>
+          )}
+        </div>
+      )}
+      {hasPoison && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading poison-heading">POISON</span>
+          <span className="attack-effect poison-effect">
+            {poison.stacks} STACK{Number(poison.stacks) === 1 ? "" : "S"} · {poison.damagePerStack} DAMAGE EACH TURN PER STACK
+          </span>
+        </div>
+      )}
+      {hasStun && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading stun-heading">STUN</span>
+          <span className="attack-effect stun-effect">
+            {attack.stun.type === "selected" ? `${attack.stun.amount ?? 1} SELECTED ATTACK(S)` : `${attack.stun.amount ?? 1} OPPONENT ATTACK(S)`}
+            {attack.stun.duration ? ` · ${attack.stun.duration} ROUND${Number(attack.stun.duration) === 1 ? "" : "S"}` : ""}
+          </span>
+        </div>
+      )}
+      {hasSacrifice && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading sacrifice-heading">HEALTH SACRIFICE</span>
+          <span className="attack-effect sacrifice-effect">PAY {attack.sacrifice.health} HP TO ACTIVATE</span>
+        </div>
+      )}
+      {hasCleanse && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading cleanse-heading">CLEANSE</span>
+          <span className="attack-effect cleanse-effect">
+            {[
+              attack.cleanse.poison && "REMOVE POISON",
+              attack.cleanse.debuffs && "REMOVE DEBUFFS",
+              attack.cleanse.all && "REMOVE ALL STATUS EFFECTS",
+            ].filter(Boolean).join(" · ") || "STATUS EFFECT REMOVAL"}
+          </span>
+        </div>
+      )}
+      {hasModifiers && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading modifier-heading">SPECIAL MODIFIERS</span>
+          <span className="attack-effect modifier-effect">TEMPORARY ATTACK / CHARACTER STAT MODIFIERS</span>
         </div>
       )}
     </div>
