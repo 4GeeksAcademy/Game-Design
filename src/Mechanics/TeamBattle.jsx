@@ -3231,6 +3231,7 @@ export default function TeamBattle() {
     setCpuActionIndex(0);
     setDefenseTimeLeft(10);
     setDamageDealt(0);
+    setPendingPoisonTicks([]);
     setCombatDefense(0);
     setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
