@@ -1473,7 +1473,6 @@ export default function TeamBattle() {
     (result.poisonApplied ?? []).forEach(() => recordComboOutcome(true));
     if ((result.poisonApplied ?? []).length > 0) {
       const stackCount = result.poisonApplied.length;
-      setPoisonTrackingActive(true);
       const stackEffectId = Date.now() + Math.random();
       setCombatEffects((current) => ({ ...current, [defender.id]: { id: stackEffectId, type: "poison-stack", damage: 0, tier: "light", message: `+${stackCount} POISON ${stackCount === 1 ? "STACK" : "STACKS"}`, effects: [] } }));
       window.setTimeout(() => setCombatEffects((current) => current[defender.id]?.id === stackEffectId ? { ...current, [defender.id]: null } : current), 1900);
