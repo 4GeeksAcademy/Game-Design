@@ -23,7 +23,7 @@ import {
 import { getCharacterImage } from "./SkinManager.js";
 import { getEquippedAttacks, getBotEquippedAttacks, getNormalDifficultyAttacks, getHardDifficultyAttacks, getAttackDisplayName, getAttackKey } from "./AttackLoadouts.js";
 import { addCoins } from "./Currency.js";
-import { playGameSound } from "../audio/audioManager.js";
+import { playGameSound, getAudioSettings } from "../audio/audioManager.js";
 import { resetAttacks } from "./Turns.js";
 import TeamAttackOptions from "./TeamAttackOptions.jsx";
 import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
@@ -474,6 +474,10 @@ export default function TeamBattle() {
   const [defenseOutcome, setDefenseOutcome] = useState(null);
   const [phase, setPhase] = useState("selecting");
   const [isPaused, setIsPaused] = useState(false);
+  const [displaySettings, setDisplaySettings] = useState(() => getAudioSettings());
+  const hideCombatLog = displaySettings.hideCombatLog === true;
+  const disableCombatPopupAnimations =
+    displaySettings.disableCombatPopupAnimations === true;
   const festivalBattleRecorded = useRef(false);
 
   useEffect(() => {
@@ -3347,12 +3351,12 @@ export default function TeamBattle() {
   }
 
   return (
-    <main className={`team-battle ${comboState ? "team-combo-active" : ""} ${isLocalCoop ? "is-local-coop" : ""} ${levelConfig.localPvP ? "is-local-pvp" : ""}`}>
+    <main className={`team-battle ${comboState ? "team-combo-active" : ""} ${isLocalCoop ? "is-local-coop" : ""} ${levelConfig.localPvP ? "is-local-pvp" : ""} ${hideCombatLog ? "combat-log-hidden" : ""} ${disableCombatPopupAnimations ? "combat-popups-disabled" : ""}`}>
       <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
       <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>
-      {isPaused && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetBattle} onCharacterSelect={() => navigate("/character-select", { state: levelConfig })} onMainMenu={() => navigate("/")} />}
+      {isPaused && <BattlePauseMenu onResume={() => setIsPaused(false)} onSettingsChange={setDisplaySettings} onRestart={resetBattle} onCharacterSelect={() => navigate("/character-select", { state: levelConfig })} onMainMenu={() => navigate("/")} />}
 
       {isFinalTeamPhase && !knockout && (
 <div
@@ -3990,20 +3994,22 @@ export default function TeamBattle() {
           })()}
       </section>
       <section className="battle-bottom">
-        <div className="combat-log">
-          <header>
-            <span className="log-dot" /> COMBAT LOG
-          </header>
+        {!hideCombatLog && (
+          <div className="combat-log">
+            <header>
+              <span className="log-dot" /> COMBAT LOG
+            </header>
 
-          <div className="combat-log-messages" aria-live="polite">
-            {combatLog.map((entry) => (
-              <p key={entry.id} className={`combat-log-entry ${entry.type}`}>
-                <span className="combat-log-time">{entry.time}</span>
-                <span>{entry.text}</span>
-              </p>
-            ))}
+            <div className="combat-log-messages" aria-live="polite">
+              {combatLog.map((entry) => (
+                <p key={entry.id} className={`combat-log-entry ${entry.type}`}>
+                  <span className="combat-log-time">{entry.time}</span>
+                  <span>{entry.text}</span>
+                </p>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {teams.player
           .filter((fighter) => !fighter.isCpuTeammate)
