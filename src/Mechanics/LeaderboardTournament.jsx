@@ -283,7 +283,14 @@ export default function LeaderboardTournament() {
       [randomizedCpuPool[index], randomizedCpuPool[swapIndex]] =
         [randomizedCpuPool[swapIndex], randomizedCpuPool[index]];
     }
-    const ordered = [selected, ...randomizedCpuPool];
+    // The roster currently has 16 eligible CPU candidates after excluding
+    // the selected fighter, but the league needs only 15 CPU entrants.
+    // Keep the player plus a random, unique sample of exactly 15 opponents.
+    if (randomizedCpuPool.length < 15) {
+      setMessage("The tournament needs 15 available CPU fighters in addition to your selection.");
+      return;
+    }
+    const ordered = [selected, ...randomizedCpuPool.slice(0, 15)];
     finalRevealStartedRef.current = false;
     setFinalResultsReveal(null);
     const next = createLeaderboardTournament(selected, ordered);
