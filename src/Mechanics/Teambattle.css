@@ -5137,3 +5137,34 @@ battlefield > .local-coop-incoming {
 .team-battle.combat-popups-disabled .wild-combo-break-popup {
   transform:none !important;
 }
+
+
+/* The fighter button owns the portrait frame's available space. */
+@media (min-width:621px) {
+  .team-battle .fighter-art-button {
+    flex:1 1 0;
+    min-width:0;
+    min-height:0;
+    height:auto;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    overflow:hidden;
+  }
+}
+@media (max-width:620px) {
+  .team-battle .fighter-art-button {
+    min-width:0;
+    min-height:0;
+    height:auto;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    overflow:hidden;
+  }
+}
+
+/* The poison droplets themselves carry the animation, not their wrapper. */
+.team-battle.combat-popups-disabled .poison-droplet-visual i {
+  animation:none !important;
+}
