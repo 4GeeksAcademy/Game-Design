@@ -794,6 +794,7 @@ function BattleMatch() {
   const [damageDealt, setDamageDealt] = useState(0);
   const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
   const poisonQueueIndexRef = useRef(0);
+  const poisonQueueIndexRef = useRef(0);
   const [leaderboardFinalRoundPending, setLeaderboardFinalRoundPending] = useState(false);
   const [combatDefense, setCombatDefense] = useState(0);
   const lastRewardedDamage = useRef(0);
@@ -898,7 +899,7 @@ function BattleMatch() {
     hardSavingStateRef.current = createHardSavingState();
     setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
     setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
-    setDamageDealt(0); setPendingPoisonTicks([]); poisonQueueIndexRef.current = 0; setLeaderboardFinalRoundPending(false); setCombatDefense(0); setAttacksUsed(0);
+    setDamageDealt(0); setPendingPoisonTicks([]); poisonQueueIndexRef.current = 0; poisonQueueIndexRef.current = 0; setLeaderboardFinalRoundPending(false); setCombatDefense(0); setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
     setComboState(null); setComboBreakState(null); setHighestCombo(0);
     lastRewardedDamage.current = 0; lastRecordedAttacks.current = 0;
@@ -1030,6 +1031,7 @@ function BattleMatch() {
     ) {
       const poisonTicks = turn(character, opponent);
       setPendingPoisonTicks(poisonTicks);
+      poisonQueueIndexRef.current = 0;
       if ((cpuDifficulty) === "Hard") {
         recordHardPressureOutcome(hardSavingStateRef.current, character);
       }
