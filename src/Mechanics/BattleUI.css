@@ -2930,3 +2930,32 @@ body {
 .battle-finish-overlay.finish-draw .battle-finish-title{color:#f4f7fb;text-shadow:0 0 18px #13d5ff88,0 0 36px #ffcf5855}
 .battle-finish-overlay.finish-draw .battle-finish-message{color:#ffcf58}
 .battle-finish-overlay.finish-draw .battle-finish-flash{background:radial-gradient(circle,#13d5ff22,transparent 68%)}
+
+
+/* Optional combat-log visibility preference: reclaim the full bottom row
+   for the attack panel instead of leaving an empty log grid column. */
+#battleLayout.combat-log-hidden {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:
+    "header"
+    "arena"
+    "attacks";
+}
+
+/* Optional popup-motion preference is shared by solo and team battles.
+   It suppresses decorative popup animation without touching combat logic. */
+#gameContainer.combat-popups-disabled .combat-popup,
+#gameContainer.combat-popups-disabled .wild-combo-popup,
+#gameContainer.combat-popups-disabled .wild-combo-break-popup,
+#gameContainer.combat-popups-disabled .fighter-impact-number,
+#gameContainer.combat-popups-disabled .fighter-impact-status,
+#gameContainer.combat-popups-disabled .durability-drain-visual,
+#gameContainer.combat-popups-disabled .poison-droplet-visual i {
+  animation:none !important;
+  transition:none !important;
+}
+#gameContainer.combat-popups-disabled .combat-popup,
+#gameContainer.combat-popups-disabled .wild-combo-popup,
+#gameContainer.combat-popups-disabled .wild-combo-break-popup {
+  transform:none !important;
+}
