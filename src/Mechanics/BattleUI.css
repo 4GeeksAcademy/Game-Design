@@ -244,12 +244,13 @@ body {
   position: relative;
   z-index: 5;
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   flex-direction: column;
-  gap: 6px;
+  gap: clamp(3px, 0.5vh, 5px);
   width: 100%;
   min-width: 0;
-  padding: 9px 11px;
+  min-height: 0;
+  padding: clamp(6px, 0.65vh, 8px) clamp(8px, 0.7vw, 10px);
   border: 1px solid #ffffff20;
   border-top: 2px solid var(--fighter-accent);
   border-radius: 9px;
@@ -409,12 +410,12 @@ body {
 #battleLayout .solo-fighter-art {
   position: relative;
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   align-items: flex-end;
   justify-content: center;
   width: 100%;
   min-width: 0;
-  min-height: 140px;
+  min-height: 0;
   height: auto;
   padding: 0;
   overflow: visible;
@@ -2557,12 +2558,12 @@ body {
   display:block;
   flex:0 0 auto;
   align-self:center;
-  width:clamp(205px,19vw,250px);
-  height:clamp(300px,36vh,380px);
+  width:clamp(190px,15vw,220px);
+  height:clamp(250px,25vh,280px);
   min-width:0;
-  min-height:0;
-  max-width:min(250px,100%);
-  max-height:100%;
+  min-height:250px;
+  max-width:min(220px,100%);
+  max-height:none;
   margin-inline:auto;
   overflow:hidden;
   box-sizing:border-box;
@@ -2601,7 +2602,7 @@ body {
 }
 #battleLayout .solo-fighter-art { align-items:center; }
 @media (max-height:720px) and (min-width:701px) {
-  #battleLayout .solo-portrait-wrapper { width:clamp(190px,17vw,225px); height:min(34vh,310px); }
+  #battleLayout .solo-portrait-wrapper { width:clamp(185px,15vw,215px); height:min(34vh,245px); min-height:min(34vh,245px); }
 }
 @media (max-width:700px) {
   #battleLayout .solo-portrait-wrapper { width:min(42vw,205px); height:clamp(245px,34vh,310px); }
@@ -2628,7 +2629,7 @@ body {
   flex:1 1 auto;
   align-items:stretch;
   height:auto;
-  min-height:0;
+  min-height:170px;
   padding:4px 4px 7px;
   gap:8px;
   overflow-x:auto;
@@ -2638,7 +2639,7 @@ body {
   flex:0 0 145px;
   width:145px;
   min-width:145px;
-  min-height:0;
+  min-height:170px;
   height:100%;
 }
 #battleLayout .attack-card {
@@ -2646,7 +2647,7 @@ body {
   justify-content:flex-start;
   align-items:stretch;
   gap:3px;
-  min-height:0;
+  min-height:170px;
   height:100%;
   padding:6px !important;
   overflow:hidden;
