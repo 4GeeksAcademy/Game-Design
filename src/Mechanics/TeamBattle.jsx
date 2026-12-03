@@ -12,7 +12,7 @@ import {
   canFighterUseAttack,
   applyHeal,
   tickRegenerationEffects,
-  tickPoison,
+  getPoisonTickEvents,
   consumeAttack,
 } from "./Health.js";
 import {
@@ -53,7 +53,6 @@ import {
 import StoryResultsScreen from "./Main Page/Story/StoryResultScreen.jsx";
 import BattlePauseMenu from "./BattlePauseMenu.jsx";
 import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
-import PoisonHUD from "./PoisonHUD.jsx";
 import { playComboSound, playComboBreakSound } from "../audio/audioManager.js";
 import BattleResultScreen from "./BattleResultScreen.jsx";
 import RoundIntroOverlay from "./RoundIntroOverlay.jsx";
@@ -254,12 +253,13 @@ function FighterPreview({
                   {combatEffect.type === "heal" ? `+${combatEffect.damage}` : `-${combatEffect.damage}`}
                 </strong>
               )}
-              {combatEffect.message && <span className={combatEffect.message === "STUNNED!" ? "team-stunned-callout" : ""}>{combatEffect.message}</span>}
+              {combatEffect.message && <span className={`${combatEffect.message === "STUNNED!" ? "team-stunned-callout" : ""} ${combatEffect.type === "poison-stack" ? "poison-stack-callout" : ""}`}>{combatEffect.message}</span>}
               {(combatEffect.effects ?? []).map((effect, index) => (
                 <b key={index} className={`fighter-impact-status effect-${effect.stat}`} style={{ animationDelay: `${index * 650}ms` }}>{effect.label}</b>
               ))}
             </div>
           )}
+          <PoisonHUD fighter={fighter} />
           {fighter.health <= 0 && (
             <span className="fighter-ko-badge" aria-label="Knocked out">K.O.</span>
           )}
@@ -548,8 +548,7 @@ export default function TeamBattle() {
     "Choose your fighters' targets.",
   ]);
   const [damageDealt, setDamageDealt] = useState(0);
-  const [poisonDamageDealt, setPoisonDamageDealt] = useState(0);
-  const [poisonTrackingActive, setPoisonTrackingActive] = useState(false);
+  const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
   const [combatDefense, setCombatDefense] = useState(0);
   const [attacksUsed, setAttacksUsed] = useState(0);
   const [comboState, setComboState] = useState(null);
@@ -3193,8 +3192,6 @@ export default function TeamBattle() {
     setCpuActionIndex(0);
     setDefenseTimeLeft(10);
     setDamageDealt(0);
-    setPoisonDamageDealt(0);
-    setPoisonTrackingActive(false);
     setCombatDefense(0);
     setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
@@ -3298,7 +3295,6 @@ export default function TeamBattle() {
     <main className={`team-battle ${comboState ? "team-combo-active" : ""} ${isLocalCoop ? "is-local-coop" : ""} ${levelConfig.localPvP ? "is-local-pvp" : ""}`}>
       <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
-      <PoisonHUD active={poisonTrackingActive} total={poisonDamageDealt} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
       <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>
       {isPaused && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetBattle} onCharacterSelect={() => navigate("/character-select", { state: levelConfig })} onMainMenu={() => navigate("/")} />}
