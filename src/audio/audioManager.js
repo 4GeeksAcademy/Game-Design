@@ -6,7 +6,18 @@ import "./visualQuality.css";
 // synthesized prototypes later without changing game components.
 
 const STORAGE_KEY = "wild-cards-audio-settings";
-const DEFAULTS = { master: 0.75, music: 0.3, effects: 0.65, voices: 0.8, muted: false, motionBlur: false, motionBlurPreferenceSet: false, quality: "normal" };
+const DEFAULTS = {
+  master: 0.75,
+  music: 0.3,
+  effects: 0.65,
+  voices: 0.8,
+  muted: false,
+  motionBlur: false,
+  motionBlurPreferenceSet: false,
+  quality: "normal",
+  hideCombatLog: false,
+  disableCombatPopupAnimations: false,
+};
 
 let audioContext = null;
 let masterGain = null;
@@ -207,6 +218,16 @@ function loadSettings() {
     // changes the new preference in this version.
     if (saved.motionBlurPreferenceSet !== true) {
       loaded.motionBlur = false;
+    }
+    // Existing players already using Low quality receive the new performance
+    // defaults, while previously saved manual overrides remain respected.
+    if (saved.quality === "low") {
+      if (!Object.prototype.hasOwnProperty.call(saved, "hideCombatLog")) {
+        loaded.hideCombatLog = true;
+      }
+      if (!Object.prototype.hasOwnProperty.call(saved, "disableCombatPopupAnimations")) {
+        loaded.disableCombatPopupAnimations = true;
+      }
     }
     return loaded;
   } catch {
@@ -594,6 +615,9 @@ export function updateAudioSettings(next) {
     ...settings,
     ...next,
     ...(hasMotionBlurUpdate ? { motionBlurPreferenceSet: true } : {}),
+    ...(qualityChanged && next.quality === "low"
+      ? { hideCombatLog: true, disableCombatPopupAnimations: true }
+      : {}),
   };
   saveSettings();
   if (audioSettingsChanged) {
