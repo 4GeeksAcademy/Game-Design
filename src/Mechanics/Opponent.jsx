@@ -1,6 +1,7 @@
 import React from "react";
 import { getModifiedCharacterStat } from "./Modifiers.js";
 import "./BattleUI.css";
+import PoisonHUD from "./PoisonHUD.jsx";
 
 function ResourceBar({ label, value, maximum, type }) {
   const max = Math.max(1, Number(maximum) || 1);
@@ -62,6 +63,7 @@ function Opponent({ opponent, setOpponent, combatEffect = null, isAttacking = fa
         <div role="group" tabIndex={0} className={`solo-fighter-art ${combatEffect?.type ? `combat-effect-${combatEffect.type}` : ""}`} aria-label={`${opponent.name} fighter artwork. Hover or focus to view stats.`}>
           <div className={`solo-portrait-wrapper ${hasStun ? "fighter-stunned" : ""}`}>
             <img key={combatEffect?.id ?? "idle"} id="opponentImage" src={opponent.image} alt={opponent.name} />
+            <PoisonHUD fighter={opponent} />
             {hasStun && <span className="solo-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
             {combatEffect?.target === "opponent" && ["debuff-drain", "damage"].includes(combatEffect.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
           </div>
