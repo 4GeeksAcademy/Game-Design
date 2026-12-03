@@ -1,17 +1,17 @@
 import React from "react";
 import "./PoisonHUD.css";
 
-export default function PoisonHUD({ active = false, total = 0 }) {
-  if (!active) return null;
-  const value = Math.max(0, Number(total) || 0);
-  const fill = Math.min(100, value);
+export default function PoisonHUD({ fighter }) {
+  const stacks = Array.isArray(fighter?.activePoisonStacks) ? fighter.activePoisonStacks : [];
+  const total = stacks.reduce((sum, stack) => sum + Math.max(0, Number(stack.damage) || 0), 0);
+  if (!fighter || total <= 0) return null;
+  const maximum = Math.max(1, Number(fighter.maximumHealth) || Number(fighter.health) || 1);
+  const fill = Math.max(0, Math.min(100, (total / maximum) * 100));
   return (
-    <aside className="wild-poison-hud-anchor" aria-live="polite" aria-label={`Total poison damage inflicted: ${value}`}>
-      <div className="wild-poison-hud">
-        <div className="wild-poison-hud-heading"><span>☠ POISON DAMAGE</span><strong>{value}</strong></div>
-        <div className="wild-poison-hud-track" role="img" aria-label={`${value} poison damage inflicted`}><div className="wild-poison-hud-fill" style={{ width: `${fill}%` }} /></div>
-        <small className="wild-poison-hud-foot">TOTAL DAMAGE INFLICTED</small>
-      </div>
-    </aside>
+    <div className="wild-poison-card-meter" role="status" aria-label={`${fighter.name} will take ${total} poison damage at the end of this round`}>
+      <div className="wild-poison-card-heading"><span>☠ POISON · ROUND END</span><strong>{total} DMG</strong></div>
+      <div className="wild-poison-card-track"><div className="wild-poison-card-fill" style={{ width: `${fill}%` }} /></div>
+      <small>{total} DAMAGE WILL BE INFLICTED</small>
+    </div>
   );
 }
