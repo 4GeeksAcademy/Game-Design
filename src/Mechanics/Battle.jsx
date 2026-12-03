@@ -1508,7 +1508,6 @@ const stunOptions = {
               difficulty={cpuDifficulty}
               onCombatEffect={triggerCombatEffect}
               onComboEvent={recordComboOutcome}
-              onPoisonApplied={(count) => { if (count > 0) setPoisonTrackingActive(true); }}
             />
               <button
                 type="button"
