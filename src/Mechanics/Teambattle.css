@@ -5188,3 +5188,54 @@ battlefield > .local-coop-incoming {
 .team-battle.combat-popups-disabled .poison-droplet-visual i {
   animation:none !important;
 }
+
+
+/* Team attack details stay visible on laptop and desktop card layouts. */
+.team-battle .team-attack-wrapper {
+  min-height:248px;
+  height:248px;
+}
+.team-battle .team-attack-card {
+  min-height:248px;
+  height:248px;
+  overflow:visible;
+}
+.team-battle .team-attack-card .team-attack-cost,
+.team-battle .team-attack-card .team-attack-availability {
+  display:flex !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  flex:0 0 auto;
+}
+.team-battle .team-attack-card .team-attack-cost {
+  flex-direction:column;
+  margin-top:auto;
+}
+.team-battle .team-attack-effects {
+  z-index:30;
+  max-width:min(260px,80vw);
+  max-height:min(260px,65vh);
+  overflow-y:auto;
+  border-color:#50dfff88;
+  background:linear-gradient(145deg,#101d2df7,#080e19fa);
+}
+.team-battle .team-effect-description {
+  margin:0 0 7px;
+  color:#d7e4f4;
+  font-size:8px;
+  line-height:1.4;
+}
+.team-battle .team-effect.poison-effect,
+.team-battle .team-effect-heading.poison-heading { color:#9cff55; }
+.team-battle .team-effect.stun-effect,
+.team-battle .team-effect-heading.stun-heading { color:#c69aff; }
+.team-battle .team-effect.sacrifice-effect,
+.team-battle .team-effect-heading.sacrifice-heading { color:#ff637d; }
+.team-battle .team-effect.regeneration-effect,
+.team-battle .team-effect-heading.regeneration-heading,
+.team-battle .team-effect.cleanse-effect,
+.team-battle .team-effect-heading.cleanse-heading { color:#65e9c0; }
+.team-battle .team-effect.modifier-effect,
+.team-battle .team-effect-heading.modifier-heading { color:#75baff; }
+.team-battle .team-effect.heal,
+.team-battle .team-effect-heading.heal-heading { color:#8dffc4; }
