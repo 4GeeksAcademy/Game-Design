@@ -549,6 +549,7 @@ export default function TeamBattle() {
   ]);
   const [damageDealt, setDamageDealt] = useState(0);
   const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
+  const poisonQueueIndexRef = useRef(0);
   const [combatDefense, setCombatDefense] = useState(0);
   const [attacksUsed, setAttacksUsed] = useState(0);
   const [comboState, setComboState] = useState(null);
@@ -868,6 +869,7 @@ export default function TeamBattle() {
         });
         const playerAlive = teams.player.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
         const opponentAlive = teams.opponent.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
+        poisonQueueIndexRef.current = 0;
         setPendingPoisonTicks([]);
         setPhase(!playerAlive ? "defeat" : !opponentAlive ? "victory" : "selecting");
         return;
@@ -882,6 +884,7 @@ export default function TeamBattle() {
         const before = remainingHealth.get(event.fighterId) ?? 0;
         const actualDamage = Math.min(Math.max(0, Number(event.damage) || 0), before);
         remainingHealth.set(event.fighterId, Math.max(0, before - actualDamage));
+        poisonQueueIndexRef.current = index + 1;
         if (actualDamage > 0) {
           setTeams((current) => ({
             player: current.player.map((fighter) => fighter.id === event.fighterId ? { ...fighter, health: Math.max(0, fighter.health - actualDamage) } : fighter),
@@ -901,7 +904,7 @@ export default function TeamBattle() {
       }, 850);
       timers.push(animationTimer);
     };
-    resolveNext(0);
+    resolveNext(poisonQueueIndexRef.current);
     return () => { cancelled = true; timers.forEach(window.clearTimeout); };
   }, [isPaused, showRoundIntro, phase, pendingPoisonTicks.length, teams.player.map((fighter) => fighter.id).join("|"), teams.opponent.map((fighter) => fighter.id).join("|")]);
 
@@ -2236,6 +2239,7 @@ export default function TeamBattle() {
       setCpuActionQueue(null);
       setCpuActionIndex(0);
       setRoundNumber((round) => round + 1);
+      poisonQueueIndexRef.current = 0;
       setPendingPoisonTicks(queuedPoisonTicks);
       setShowRoundIntro(true);
       setPhase(queuedPoisonTicks.length ? "poison" : "selecting");
@@ -3232,6 +3236,7 @@ export default function TeamBattle() {
     setDefenseTimeLeft(10);
     setDamageDealt(0);
     setPendingPoisonTicks([]);
+    poisonQueueIndexRef.current = 0;
     setCombatDefense(0);
     setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
