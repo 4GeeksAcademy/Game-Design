@@ -897,7 +897,6 @@ function BattleMatch() {
       defeatedTeam: draw ? "draw" : playerLost ? "player" : "opponent",
     });
   }, [leaderboardFinalRoundPending, currentTurn, knockout, character.health, opponent.health, character.name, opponent.name, character.image, opponent.image, character.maximumHealth, opponent.maximumHealth]);
-  }, [showRoundIntro]);
 
   // Countdown for the player's defensive window.
   useEffect(() => {
