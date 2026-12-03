@@ -756,6 +756,58 @@ function BattleMatch() {
       setCurrentTurn(pendingPoisonTicks.length ? "poison" : "player");
     }, 2400);
 
+  // Poison is resolved only after the round announcement has fully cleared.
+  // Each stack gets its own visible poison beat before its HP is deducted.
+  useEffect(() => {
+    if (currentTurn !== "poison" || showRoundIntro || isPaused || !pendingPoisonTicks.length) return;
+    let cancelled = false;
+    const timers = [];
+    const remainingHealth = new Map([
+      [character.id, Math.max(0, Number(character.health) || 0)],
+      [opponent.id, Math.max(0, Number(opponent.health) || 0)],
+    ]);
+    const resolveNext = (index) => {
+      if (cancelled) return;
+      if (index >= pendingPoisonTicks.length) {
+        setPendingPoisonTicks([]);
+        setCurrentTurn("player");
+        return;
+      }
+      const event = pendingPoisonTicks[index];
+      const target = event.fighterId === character.id ? "player" : "opponent";
+      const effectId = Date.now() + Math.random();
+      setCombatEffects((current) => ({
+        ...current,
+        [target]: { target, id: effectId, type: "poison", damage: 0, tier: "light", message: "POISON!", effects: [] },
+      }));
+      const animationTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        const before = remainingHealth.get(event.fighterId) ?? 0;
+        const actualDamage = Math.min(Math.max(0, Number(event.damage) || 0), before);
+        remainingHealth.set(event.fighterId, Math.max(0, before - actualDamage));
+        if (actualDamage > 0) {
+          if (target === "player") setCharacter((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
+          else setOpponent((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
+          if (target === "opponent" && event.source === character.name) {
+            setDamageDealt((total) => total + actualDamage);
+          }
+        }
+        setCombatEffects((current) => current[target]?.id === effectId
+          ? { ...current, [target]: { ...current[target], damage: actualDamage, message: "" } }
+          : current);
+        const finishTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setCombatEffects((current) => current[target]?.id === effectId ? { ...current, [target]: null } : current);
+          resolveNext(index + 1);
+        }, 650);
+        timers.push(finishTimer);
+      }, 850);
+      timers.push(animationTimer);
+    };
+    resolveNext(0);
+    return () => { cancelled = true; timers.forEach(window.clearTimeout); };
+  }, [currentTurn, showRoundIntro, isPaused, pendingPoisonTicks.length, character.id, opponent.id]);
+
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(finishTimer);
