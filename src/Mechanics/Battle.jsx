@@ -23,7 +23,7 @@ import { getEquippedAttacks, getBotEquippedAttacks, getNormalDifficultyAttacks, 
 import StoryResultsScreen from "./Main Page/Story/StoryResultScreen.jsx";
 import BattlePauseMenu from "./BattlePauseMenu.jsx";
 import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
-import { playComboSound, playComboBreakSound } from "../audio/audioManager.js";
+import { playComboSound, playComboBreakSound, getAudioSettings } from "../audio/audioManager.js";
 import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 
@@ -280,6 +280,10 @@ function BattleMatch() {
   const [roundNumber, setRoundNumber] = useState(1);
   const [showRoundIntro, setShowRoundIntro] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
+  const [displaySettings, setDisplaySettings] = useState(() => getAudioSettings());
+  const hideCombatLog = displaySettings.hideCombatLog === true;
+  const disableCombatPopupAnimations =
+    displaySettings.disableCombatPopupAnimations === true;
 
   const [knockout, setKnockout] = useState(null);
   const [showResults, setShowResults] = useState(false);
@@ -1209,7 +1213,7 @@ const stunOptions = {
   }, [aiAttack]);
 
   return (
-    <div className={`container-fluid mt-3 ${comboState ? "solo-combo-active" : ""}`} id="gameContainer">
+    <div className={`container-fluid mt-3 ${comboState ? "solo-combo-active" : ""} ${hideCombatLog ? "combat-log-hidden" : ""} ${disableCombatPopupAnimations ? "combat-popups-disabled" : ""}`} id="gameContainer">
       <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
@@ -1225,6 +1229,7 @@ const stunOptions = {
       {!knockout && <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>}
       {isPaused && <BattlePauseMenu
         tournamentMode={Boolean(levelConfig.tournament || levelConfig.leaderboardTournament)}
+        onSettingsChange={setDisplaySettings}
         onResume={() => setIsPaused(false)}
         onRestart={resetBattle}
         onCharacterSelect={() => navigate("/character-select", { state: location.state })}
@@ -1376,7 +1381,7 @@ const stunOptions = {
       ) : knockout ? null : (
         <>
           {/* Horizontal arcade HUD matching the 2v2 battle foundation. */}
-          <div id="battleLayout">
+          <div id="battleLayout" className={hideCombatLog ? "combat-log-hidden" : ""}>
             <header className="solo-battle-header">
               <div className="solo-team-label solo-opponent-label">CPU OPPONENT</div>
               <h1>WILD CARDS <span>ROUND {roundNumber}</span></h1>
@@ -1561,8 +1566,9 @@ const stunOptions = {
               />
             </div>
 
-            {/* Bottom-left combat log, paired with the attack panel. */}
-            <div id="combatLog">
+            {/* Optional visual history; combat state continues when this panel is hidden. */}
+            {!hideCombatLog && (
+              <div id="combatLog">
               <div id="combatLogHeader">
                 <h4>📜 Combat Log</h4>
                 <span>{combatLog.length} events</span>
@@ -1584,7 +1590,8 @@ const stunOptions = {
                   ))
                 )}
               </div>
-            </div>
+              </div>
+            )}
 
             <div id="battleAttackPanel">
             <AttackOptions
