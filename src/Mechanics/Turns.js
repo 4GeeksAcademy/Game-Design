@@ -113,23 +113,27 @@ function turn(playerOne, playerTwo, onPoisonTick) {
     recoverCooldown(playerTwo);
 
     // Each poison stack ticks independently at the start of the round.
+    const playerPoisonTicks = getPoisonTickEvents(playerOne);
+    const opponentPoisonTicks = getPoisonTickEvents(playerTwo);
     const poisonTicks = [
-      ...getPoisonTickEvents(playerOne).map((event) => ({ ...event, fighterId: playerOne.id })),
-      ...getPoisonTickEvents(playerTwo).map((event) => ({ ...event, fighterId: playerTwo.id })),
+      ...playerPoisonTicks.map((event) => ({ ...event, fighterId: playerOne.id })),
+      ...opponentPoisonTicks.map((event) => ({ ...event, fighterId: playerTwo.id })),
     ];
     poisonTicks.forEach((event) => {
       const fighter = event.fighterId === playerOne.id ? playerOne : playerTwo;
       onPoisonTick?.(fighter, event);
     });
 
-    // Tick active regeneration at the start of each new round.
-    tickRegenerationEffects(playerOne);
-    tickRegenerationEffects(playerTwo);
-    
-    // Reduce temporary modifier durations after this round's
-    // regeneration and cooldown recovery have been completed.
-    tickSelfModifiers(playerOne);
-    tickSelfModifiers(playerTwo);
+    // Keep poison ahead of health regeneration. Poisoned fighters finish
+    // these end-of-round effects after their queued poison animation resolves.
+    if (!playerPoisonTicks.length) {
+      tickRegenerationEffects(playerOne);
+      tickSelfModifiers(playerOne);
+    }
+    if (!opponentPoisonTicks.length) {
+      tickRegenerationEffects(playerTwo);
+      tickSelfModifiers(playerTwo);
+    }
 
     playerOne.turnFinished = false;
     playerTwo.turnFinished = false;
