@@ -446,7 +446,7 @@ function Homescreen() {
               ))}
             </div>
             <p className="quality-setting-note">
-              Low reduces decorative effects while keeping the complete interface and gameplay visible. High enhances the visual effects supported by your device and the game's artwork.
+              Low automatically hides the combat log and disables optional combat popup animations to free space and reduce visual work. You can change either option below at any time. High enhances the visual effects supported by your device and the game's artwork.
             </p>
           </div>
 
