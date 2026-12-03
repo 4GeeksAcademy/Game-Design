@@ -862,8 +862,10 @@ export default function TeamBattle() {
           const finishEffects = (fighters) => fighters.map((fighter) => {
             if (!poisonedFighterIds.has(fighter.id)) return fighter;
             const updated = { ...fighter };
-            tickRegenerationEffects(updated);
-            tickSelfModifiers(updated);
+            if (updated.health > 0) {
+              tickRegenerationEffects(updated);
+              tickSelfModifiers(updated);
+            }
             return updated;
           });
           return { player: finishEffects(current.player), opponent: finishEffects(current.opponent) };
