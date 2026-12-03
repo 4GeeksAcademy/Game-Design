@@ -134,7 +134,7 @@ function Character({
           aria-label={`${character.name} fighter artwork. Focus or hover to view stats.`}
         >
           <div className={`solo-portrait-wrapper ${hasStun ? "fighter-stunned" : ""}`}>
-            <img key={combatEffect?.id ?? "idle"} src={character.image} id="characterImage" alt={character.name} />
+            <img src={character.image} id="characterImage" alt={character.name} />
             <PoisonHUD fighter={character} />
             {hasStun && <span className="solo-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
             {combatEffect?.target === "player" && ["debuff-drain", "damage"].includes(combatEffect.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
