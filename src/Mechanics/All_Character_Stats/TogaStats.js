@@ -80,7 +80,7 @@ const Toga = {
       cost: 18,
       state: true,
       buffRequiresHit: true,
-      turnCooldown: 6
+      turnCooldown: 6,
       buff: {
         health: 65,
         mana: 35,
