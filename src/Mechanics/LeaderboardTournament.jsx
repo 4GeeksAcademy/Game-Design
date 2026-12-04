@@ -765,27 +765,51 @@ export default function LeaderboardTournament() {
             )}
           </section>
 
-          {showStandings && <aside className="wcl-standings-panel wcl-leaderboard-drawer wcl-challenge-leaderboard">
+          <aside className="wcl-standings-panel wcl-leaderboard-drawer wcl-league-leaderboard">
             <div className="wcl-standings-heading">
-              <div><span className="wcl-leaderboard-eyebrow">PHASE {Math.min((tournament.phaseIndex ?? 0) + 1, 5)} · LIVE CHALLENGE</span><h2>CHALLENGE LEADERBOARD</h2><p>{tournament.phaseChallenge?.title || "CURRENT PHASE CHALLENGE"}</p></div>
-              <strong>{challengeStandings.length} <small>ACTIVE</small></strong>
+              <div><span className="wcl-leaderboard-eyebrow">LIVE SEASON RANKINGS</span><h2>LEAGUE LEADERBOARD</h2><p>Overall points · wins · draws · losses</p></div>
+              <strong>{standings.length} <small>FIGHTERS</small></strong>
             </div>
-            <div className="wcl-challenge-board-metric"><span>CURRENT CHALLENGE SCORE</span><strong>{challengeMetricLabel}</strong></div>
             <ol className="wcl-standings-list">
-              {challengeStandings.map((fighter, index) => (
+              {standings.map((fighter, index) => (
                 <li key={fighter.id} style={{ "--rank-index": index }} className={fighter.isPlayer ? "is-player" : ""}>
                   <button type="button" className="wcl-standing-profile-trigger" onClick={() => setSelectedProfileId(fighter.id)} aria-label={`View ${fighter.name}'s tournament profile`}>
                     <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
                     <img src={imageFor(fighterFor(fighter.id))} alt="" />
-                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : fighter.difficulty}</small></span>
-                    <strong className="wcl-points wcl-challenge-score">{challengeMetricValue(fighter).toLocaleString()}<small>{challengeMetricLabel}</small></strong>
+                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : `${fighter.difficulty} CPU`} · {fighter.wins ?? 0}W / {fighter.losses ?? 0}L / {fighter.draws ?? 0}D</small></span>
+                    <strong className="wcl-points">{Number(fighter.points || 0).toLocaleString()}<small>LEAGUE PTS</small></strong>
                     <span className="wcl-profile-open-hint">VIEW PROFILE ↗</span>
                   </button>
                 </li>
               ))}
             </ol>
-            {!challengeStandings.length && <p className="wcl-no-challenges">No active competitors are currently ranked for this challenge.</p>}
-          </aside>}
+            <button type="button" className="wcl-leaderboard-toggle wcl-challenge-toggle" onClick={() => setShowStandings((visible) => !visible)} aria-expanded={showStandings}>
+              {showStandings ? "HIDE CHALLENGE LEADERBOARD" : "OPEN CHALLENGE LEADERBOARD"} <span>{showStandings ? "−" : "+"}</span>
+            </button>
+            {showStandings && <section className={`wcl-challenge-leaderboard wcl-challenge-theme-${tournament.phaseChallenge?.id || "damage"}`}>
+              <div className="wcl-challenge-section-heading">
+                <span>PHASE {Math.min((tournament.phaseIndex ?? 0) + 1, 5)} · LIVE CHALLENGE</span>
+                <h2>CHALLENGE LEADERBOARD</h2>
+                <strong>{tournament.phaseChallenge?.title || "CURRENT PHASE CHALLENGE"}</strong>
+                <p>{tournament.phaseChallenge?.description || "Current phase challenge standings."}</p>
+              </div>
+              <div className="wcl-challenge-board-metric"><span>LIVE CHALLENGE SCORE</span><strong>{challengeMetricLabel}</strong></div>
+              <ol className="wcl-standings-list">
+                {challengeStandings.map((fighter, index) => (
+                  <li key={fighter.id} style={{ "--rank-index": index }} className={fighter.isPlayer ? "is-player" : ""}>
+                    <button type="button" className="wcl-standing-profile-trigger" onClick={() => setSelectedProfileId(fighter.id)} aria-label={`View ${fighter.name}'s tournament profile`}>
+                      <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
+                      <img src={imageFor(fighterFor(fighter.id))} alt="" />
+                      <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : `${fighter.difficulty} CPU`}</small></span>
+                      <strong className="wcl-points wcl-challenge-score">{challengeMetricValue(fighter).toLocaleString()}<small>{challengeMetricLabel}</small></strong>
+                      <span className="wcl-profile-open-hint">VIEW PROFILE ↗</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              {!challengeStandings.length && <p className="wcl-no-challenges">No active competitors are currently ranked for this challenge.</p>}
+            </section>}
+          </aside>
         </div>
       )}
       {selectedProfile && (
