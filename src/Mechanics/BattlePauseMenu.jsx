@@ -200,7 +200,7 @@ export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect
           </label>
         </section>
       </div>}
-      {tab === "settings" && <button className="battle-pause-close" onClick={onResume}>SAVE SETTINGS & RESUME</button>}
+      {/* Use the BACK TO PAUSE MENU control above to leave settings. */}
       
     </div>
   </section>;
