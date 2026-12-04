@@ -3358,7 +3358,7 @@ export default function TeamBattle() {
       <ComboPopup combo={comboState} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
       <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>
-      {isPaused && <BattlePauseMenu onResume={() => setIsPaused(false)} onSettingsChange={setDisplaySettings} onRestart={resetBattle} onCharacterSelect={() => navigate("/character-select", { state: levelConfig })} onMainMenu={() => navigate("/")} />}
+      {isPaused && <BattlePauseMenu onResume={() => setIsPaused(false)} onSettingsChange={setDisplaySettings} onRestart={resetBattle} showRematch={!isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament} onCharacterSelect={() => navigate("/character-select", { state: levelConfig })} onMainMenu={() => navigate("/")} />}
 
       {isFinalTeamPhase && !knockout && (
 <div
