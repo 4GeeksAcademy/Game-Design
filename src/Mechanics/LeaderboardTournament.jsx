@@ -125,6 +125,10 @@ export default function LeaderboardTournament() {
   const playerChallengeRank = player ? challengeStandings.findIndex((fighter) => fighter.id === player.id) + 1 : 0;
   const selectedProfile = tournament?.participants.find((fighter) => fighter.id === selectedProfileId) || null;
   const selectedProfileRank = selectedProfile ? standings.findIndex((fighter) => fighter.id === selectedProfile.id) + 1 : 0;
+  const selectedProfileChallengeRank = selectedProfile ? challengeStandings.findIndex((fighter) => fighter.id === selectedProfile.id) + 1 : 0;
+  const challengeMetric = tournament?.phaseChallenge?.metric || "damage";
+  const challengeMetricLabel = challengeMetric === "damage" ? "DMG" : challengeMetric === "hits" ? "HITS" : "WINS";
+  const challengeMetricValue = (fighter) => Number(fighter.phaseStats?.[challengeMetric]) || 0;
   const selectedProfileChallenges = selectedProfile
     ? (tournament?.challengeHistory || []).filter((entry) => entry.winnerId === selectedProfile.id)
     : [];
@@ -755,27 +759,32 @@ export default function LeaderboardTournament() {
                 )}
                 <button type="button" className="wcl-secondary wcl-save-game" onClick={() => { saveLeaderboardTournament(tournament); setMessage("GAME SAVED · Your league is ready whenever you return."); }}>SAVE GAME</button>
                 <button type="button" className="wcl-leaderboard-toggle" onClick={() => setShowStandings((visible) => !visible)} aria-expanded={showStandings}>
-                  {showStandings ? "HIDE LEADERBOARD" : "SHOW LEADERBOARD"} <span>{showStandings ? "−" : "+"}</span>
+                  {showStandings ? "HIDE CHALLENGE LEADERS" : "SHOW CHALLENGE LEADERS"} <span>{showStandings ? "−" : "+"}</span>
                 </button>
               </div>
             )}
           </section>
 
-          {showStandings && <aside className="wcl-standings-panel wcl-leaderboard-drawer">
-            <div className="wcl-standings-heading"><div><span className="wcl-leaderboard-eyebrow">LIVE COMPETITION</span><h2>LEAGUE LEADERBOARD</h2></div><strong>{standings.length} <small>FIGHTERS</small></strong></div>
+          {showStandings && <aside className="wcl-standings-panel wcl-leaderboard-drawer wcl-challenge-leaderboard">
+            <div className="wcl-standings-heading">
+              <div><span className="wcl-leaderboard-eyebrow">PHASE {Math.min((tournament.phaseIndex ?? 0) + 1, 5)} · LIVE CHALLENGE</span><h2>CHALLENGE LEADERBOARD</h2><p>{tournament.phaseChallenge?.title || "CURRENT PHASE CHALLENGE"}</p></div>
+              <strong>{challengeStandings.length} <small>ACTIVE</small></strong>
+            </div>
+            <div className="wcl-challenge-board-metric"><span>CURRENT CHALLENGE SCORE</span><strong>{challengeMetricLabel}</strong></div>
             <ol className="wcl-standings-list">
-              {standings.map((fighter, index) => (
-                <li key={fighter.id} style={{ "--rank-index": index }} className={`${fighter.isPlayer ? "is-player" : ""} ${fighter.eliminated ? "is-eliminated" : ""}`}>
+              {challengeStandings.map((fighter, index) => (
+                <li key={fighter.id} style={{ "--rank-index": index }} className={fighter.isPlayer ? "is-player" : ""}>
                   <button type="button" className="wcl-standing-profile-trigger" onClick={() => setSelectedProfileId(fighter.id)} aria-label={`View ${fighter.name}'s tournament profile`}>
                     <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
                     <img src={imageFor(fighterFor(fighter.id))} alt="" />
-                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : fighter.eliminated ? "ELIMINATED" : fighter.difficulty}</small></span>
-                    <strong className="wcl-points">{fighter.points}<small>PTS</small></strong>
+                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : fighter.difficulty}</small></span>
+                    <strong className="wcl-points wcl-challenge-score">{challengeMetricValue(fighter).toLocaleString()}<small>{challengeMetricLabel}</small></strong>
                     <span className="wcl-profile-open-hint">VIEW PROFILE ↗</span>
                   </button>
                 </li>
               ))}
             </ol>
+            {!challengeStandings.length && <p className="wcl-no-challenges">No active competitors are currently ranked for this challenge.</p>}
           </aside>}
         </div>
       )}
@@ -788,8 +797,10 @@ export default function LeaderboardTournament() {
               <div>
                 <span className="wcl-profile-eyebrow">{selectedProfile.isPlayer ? "YOUR TOURNAMENT PROFILE" : "TOURNAMENT CONTENDER"}</span>
                 <h2 id="wcl-profile-dialog-title">{selectedProfile.name}</h2>
-                <strong className="wcl-detail-rank">#{selectedProfileRank || "—"} <small>OVERALL RANK</small></strong>
+                <strong className="wcl-detail-rank">#{selectedProfileChallengeRank || "—"} <small>CHALLENGE RANK</small></strong>
+                <span className="wcl-detail-overall-rank">OVERALL POSITION · #{selectedProfileRank || "—"}</span>
                 <span className="wcl-detail-status">{selectedProfile.eliminated ? "ELIMINATED" : "ACTIVE CONTENDER"}</span>
+                <span className="wcl-detail-current-score">{tournament.phaseChallenge?.title || "CURRENT CHALLENGE"} · {challengeMetricValue(selectedProfile).toLocaleString()} {challengeMetricLabel}</span>
               </div>
             </div>
             <div className="wcl-detail-record">
