@@ -142,14 +142,14 @@ export default function GameIntro({ onComplete }) {
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === "Tab") return;
+      if (!musicStarted || event.key === "Tab") return;
       event.preventDefault();
       finishIntro();
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [finishIntro]);
+  }, [finishIntro, musicStarted]);
 
   const slide = INTRO_SLIDES[slideIndex];
   const finalWords = ["LET'S", "WILD", "CARD!"];
