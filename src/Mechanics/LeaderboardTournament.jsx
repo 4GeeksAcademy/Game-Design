@@ -802,7 +802,7 @@ export default function LeaderboardTournament() {
                     <button type="button" className="wcl-standing-profile-trigger" onClick={() => setSelectedProfileId(fighter.id)} aria-label={`View ${fighter.name}'s tournament profile`}>
                       <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
                       <img src={imageFor(fighterFor(fighter.id))} alt="" />
-                      <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : `${fighter.difficulty} CPU`}</small></span>
+                      <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : "TOURNAMENT CONTENDER"}</small></span>
                       <strong className="wcl-points wcl-challenge-score">{challengeMetricValue(fighter).toLocaleString()}<small>{challengeMetricLabel}</small></strong>
                       <span className="wcl-profile-open-hint">VIEW PROFILE ↗</span>
                     </button>
