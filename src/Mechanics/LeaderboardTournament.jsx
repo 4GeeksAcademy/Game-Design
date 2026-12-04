@@ -755,7 +755,7 @@ export default function LeaderboardTournament() {
             ) : (
               <div className="wcl-actions wcl-actions-toolbar">
                 {tournament.pendingHumanMatch ? (
-                  <p className="wcl-message" role="status">MATCH READY · ENTER THE ARENA TO CONTINUE</p>
+                  <button type="button" className="wcl-primary wcl-next-challenger-button" onClick={resumePendingMatch}>FACE YOUR NEXT CHALLENGER <span aria-hidden="true">▶</span></button>
                 ) : canAdvancePhase ? (
                   <button type="button" className="wcl-primary" onClick={advancePhase}>REVEAL ELIMINATIONS & CONTINUE</button>
                 ) : (
