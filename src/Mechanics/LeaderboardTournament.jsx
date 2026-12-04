@@ -117,7 +117,7 @@ export default function LeaderboardTournament() {
   const challengeStandings = useMemo(() => {
     if (!tournament) return [];
     const metric = tournament.phaseChallenge?.metric || "damage";
-    return [...tournament.participants].filter((fighter) => !fighter.eliminated).sort((a, b) =>
+    return [...tournament.participants].filter((fighter) => fighter.eliminated !== true).sort((a, b) =>
       (Number(b.phaseStats?.[metric]) || 0) - (Number(a.phaseStats?.[metric]) || 0) ||
       (Number(b.points) || 0) - (Number(a.points) || 0) || a.seed - b.seed
     );
@@ -696,6 +696,12 @@ export default function LeaderboardTournament() {
               <p>{tournament.phaseChallenge?.title || "CURRENT PHASE"}</p>
               <em>{Number(player?.phaseStats?.[tournament.phaseChallenge?.metric || "damage"]) || 0} {tournament.phaseChallenge?.metric === "damage" ? "DAMAGE" : tournament.phaseChallenge?.metric === "hits" ? "HITS" : "WINS"}</em>
             </div>
+            <div className="wcl-elimination-count-card">
+              <span>THIS PHASE'S ELIMINATIONS</span>
+              <strong>{getLeaderboardEliminationCount(tournament)}</strong>
+              <p>FIGHTERS WILL BE ELIMINATED</p>
+              <em>{phase.label}</em>
+            </div>
           </aside>
           <section className="wcl-main-panel">
             <div className="wcl-phase-heading">
@@ -773,11 +779,11 @@ export default function LeaderboardTournament() {
               </div>
               <ol className="wcl-standings-list">
               {standings.map((fighter, index) => (
-                <li key={fighter.id} style={{ "--rank-index": index }} className={fighter.isPlayer ? "is-player" : ""}>
+                <li key={fighter.id} style={{ "--rank-index": index }} className={[fighter.isPlayer ? "is-player" : "", fighter.eliminated ? "is-eliminated" : ""].filter(Boolean).join(" ")} data-eliminated={fighter.eliminated ? "true" : "false"}>
                   <button type="button" className="wcl-standing-profile-trigger" onClick={() => setSelectedProfileId(fighter.id)} aria-label={`View ${fighter.name}'s tournament profile`}>
                     <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
                     <img src={imageFor(fighterFor(fighter.id))} alt="" />
-                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : "TOURNAMENT CONTENDER"}</small></span>
+                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : "TOURNAMENT CONTENDER"}</small>{fighter.eliminated && <em className="wcl-ko-tag">K.O. · ELIMINATED</em>}</span>
                     <strong className="wcl-points">{Number(fighter.points || 0).toLocaleString()}<small>LEAGUE PTS</small></strong>
                     <span className="wcl-profile-open-hint">VIEW PROFILE ↗</span>
                   </button>
