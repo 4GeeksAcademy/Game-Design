@@ -266,10 +266,15 @@ function getHardAttackUtility(attack, attacker, defender) {
   );
   utility += Math.min(selfMissingHealth, selfHealAmount) * 1.8;
   if (attack.stun) utility += 12;
+  if (attack.poison) {
+    const poisonValue = Math.max(0, Number(attack.poison.stacks) || 0) *
+      Math.max(0, Number(attack.poison.damagePerStack) || 0);
+    utility += 16 + poisonValue * 1.8;
+  }
   if (attack.buff) utility += 8;
   if (attack.heal) utility += 10;
   utility -= cost * 0.45;
-  if (damage <= 0 && !attack.buff && !attack.debuff && !attack.heal && !attack.stun) {
+  if (damage <= 0 && !attack.buff && !attack.debuff && !attack.heal && !attack.stun && !attack.poison) {
     utility -= 100;
   }
   return utility;
