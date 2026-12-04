@@ -33,8 +33,8 @@ const Shizune = {
 
   agility: 41,
 
-  cooldown: 3,
-  maximumCooldown: 3,
+  cooldown: 5,
+  maximumCooldown: 5,
 
   recovery: 1,
 
@@ -64,7 +64,7 @@ const Shizune = {
       image: PreparedNeedleShotImage,
       description: "Shizune fires a precisely aimed senbon needle coated with a mild toxin.",
       damage: 8,
-      speed: 52,
+      speed: 82,
       cost: 5,
       state: true,
       poison: { stacks: 1, damagePerStack: 7 },
@@ -88,7 +88,7 @@ const Shizune = {
       image: HiddenNeedleTechniqueImage,
       description: "Shizune launches concealed senbon with exceptional speed and accuracy.",
       damage: 24,
-      speed: 52,
+      speed: 92,
       cost: 7,
       
       state: true,
@@ -105,7 +105,7 @@ const Shizune = {
       description: "Shizune closes the distance and injects a concentrated toxin with a senbon.",
       damage: 10,
       speed: 15,
-      cost: 13,
+      cost: 0,
       locked: true,
       unlockCost: 25000,
       state: true,
@@ -133,7 +133,7 @@ const Shizune = {
       description: "Shizune administers an antidote, restoring health while cleansing poison and temporary debuffs.",
       damage: 0,
       speed: 18,
-      cost: 28,
+      cost: 0,
       uses: 1,
       state: true,
       heal: {

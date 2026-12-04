@@ -45,9 +45,8 @@ const Kirishima = {
       state: true,
       buff: {
         defense: 20,
-        maximumCooldown: 3,
-        cooldown: 3,
-        recovery: 1,
+        maximumCooldown: 2,
+        cooldown: 2,
         manaRegen: 14,
       },
 
@@ -84,12 +83,12 @@ const Kirishima = {
     {
       name: "Red Gauntlet",
       image: Attack2,
-      damage: 35,
+      damage: 45,
       speed: 40,
       cost: 10,
       state: true,
       buff: {
-        defense: 3,
+        defense: 1,
       },
     },
 
@@ -101,8 +100,9 @@ const Kirishima = {
       cost: 13,
       state: true,
       buff: {
-        defense: 7,
+        defense: 1,
         mana: 30,
+        cooldown: 1,
       },
     },
 
@@ -114,8 +114,8 @@ const Kirishima = {
       cost: 15,
       state: true,
       buff: {
-        defense: 8,
-        cooldown: 1,
+        defense: 3,
+        
       },
     },
     
@@ -127,7 +127,7 @@ const Kirishima = {
       cost: 18,
       state: true,
       buff: {
-        agility: 6,
+        agility: 3,
         cooldown: 1,
         mana: 25,
       },
@@ -142,7 +142,7 @@ const Kirishima = {
       cost: 21,
       state: true,
       buff: {
-        defense: 8,
+        defense: 4,
       },
       debuff: {defense: 12, agility: 6,},
          // STUN CONFIGURATION
@@ -165,6 +165,7 @@ const Kirishima = {
       speed: 0,
       cost: 50,
       state: true,
+      turnCooldown: 2,
       uses: 1,
       buff: {
         health: 155,

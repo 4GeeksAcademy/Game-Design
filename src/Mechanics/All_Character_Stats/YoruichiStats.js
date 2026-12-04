@@ -23,7 +23,7 @@ const Yoruichi = {
   maximumCooldown: 5,
   recovery: 2,
 
-  agility: 82,
+  agility: 91,
   defense: {
     amount: 15,
   },
@@ -94,7 +94,7 @@ const Yoruichi = {
       image: Attack5,
       damage: 24,
       cost: 24,
-      speed: 50,
+      speed: 67,
       state: true,
       buffRequiresHit: true,
 
@@ -110,7 +110,7 @@ const Yoruichi = {
       image: Attack6,
       damage: 35,
       cost: 30,
-      speed: 38,
+      speed: 88,
       state: true,
       turnCooldown: 3,
       uses: 3,

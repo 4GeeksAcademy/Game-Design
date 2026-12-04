@@ -86,22 +86,24 @@ const Kenpachi = {
       image: Attack3,
       damage: 0,
       speed: 0,
-      cost: 35,
+      cost: 45,
       state: true,
-      duration: 2,
+      turnCooldown: 2,
+      duration: 1,
       buff: {
         health: 20,
         agility: 20,
-        manaRegen: 15,
+        manaRegen: 1,
         cooldown: 1,
       },
+      duration: 1,
       characterModifiers: {
         agility: {
-          multiplier: 1.2,
+          multiplier: 1.1,
         },
         
         manaRegen: {
-          multiplier: 1.4,
+          multiplier: 1.1,
         },
         recovery: {
           amount: 1

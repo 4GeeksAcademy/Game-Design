@@ -34,11 +34,10 @@ const Chad = {
     image: HeavyBlow,
     damage: 140,
     speed: 30,
-    cost: 20,
+    cost: 9,
     state: true,
     buff: {
-      defense: 5,
-      recovery: 1,
+      defense: 3,
     },
   },
 
@@ -47,10 +46,9 @@ const Chad = {
     image: GiantArmSmash,
     damage: 120,
     speed: 20,
-    cost: 28,
+    cost: 12,
     state: true,
     buff: {
-      mana: 10,
       cooldown: 1,
     },
   },
@@ -60,13 +58,8 @@ const Chad = {
     image: ElDirecto,
     damage: 160,
     speed: 40,
-    cost: 32,
+    cost: 17,
     state: true,
-    buff: {
-      defense: 10,
-      recovery: 1,
-      cooldown: 1,
-    },
   },
 
   {
@@ -75,7 +68,7 @@ const Chad = {
       unlockCost: 5070000,
     image: LaMuerte,
     damage: 250,
-    speed: 45,
+    speed: 35,
     turnCooldown: 3,
     cost: 45,
     state: true,

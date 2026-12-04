@@ -62,7 +62,7 @@ const mina = {
       name: "Acid Blast",
       image: Attack2,
       damage: 25,
-      speed: 30,
+      speed: 40,
       cost: 15,
       buff: {
         defense: 3,
@@ -89,7 +89,7 @@ const mina = {
       
       image: Attack3,
       damage: 40,
-      speed: 20,
+      speed: 30,
       cost: 40,
       turnCooldown: 1,
       buffRequiresHit: true,
@@ -123,7 +123,7 @@ const mina = {
       locked: true,
       unlockCost: 40000,
       damage: 10,
-      speed: 20,
+      speed: 45,
       cost: 25,
       turnCooldown: 4,
       buffRequiresHit: true,

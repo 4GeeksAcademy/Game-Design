@@ -18,8 +18,8 @@ const TenTen = {
   mana: 100,
   maximumMana: 100,
   manaRegen: 45,
-  cooldown: 3,
-  maximumCooldown: 3,
+  cooldown: 4,
+  maximumCooldown: 4,
   recovery: 1,
   agility: 65,
 
@@ -75,10 +75,12 @@ const TenTen = {
       speed: 0,
       cost: 30,
       state: true,
+      turnCooldown: 1,
       uses: 1,
       buff: {
-        defense: 30,
+        defense: 60,
         cooldown: 3,
+        maximumCooldown: 3,
       },
     },
 
@@ -88,7 +90,7 @@ const TenTen = {
       description:
         "Uses her scrolls to unleash a large wave of weapons against the opponent.",
       damage: 42,
-      speed: 40,
+      speed: 60,
       cost: 25,
       state: true,
       debuff: {
@@ -103,7 +105,7 @@ const TenTen = {
       unlockCost: 10000,
       image: Attack6,
       damage: 70,
-      speed: 40,
+      speed: 70,
       cost: 45,
       state: true,
       debuff: {
@@ -122,7 +124,7 @@ const TenTen = {
       description:
         "Attacks with a chained sickle, dealing damage and weakening the opponent's defense.",
       damage: 70,
-      speed: 41,
+      speed: 71,
       cost: 45,
       state: true,
       debuff: {

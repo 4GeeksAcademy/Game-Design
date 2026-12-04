@@ -22,7 +22,7 @@ const rockLee = {
   recovery: 2,
   agility: 50,
   defense: {
-    amount: 23,
+    amount: 33,
     active: true,
   },
 
@@ -41,8 +41,8 @@ const rockLee = {
         agility: 35,
         mana: 60,
         defense: 10,
-        cooldown: 2,
-        maximumCooldown: 2,
+        cooldown: 3,
+        maximumCooldown: 3,
         recovery: 1,
       },
       state: true,
@@ -70,7 +70,7 @@ const rockLee = {
       cost: 11,
       buff: {
         agility: 3,
-        mana: 3,
+        manaRegen: 3,
       },
       stun: {
         type: "random", // "selected" | "random" | "all"

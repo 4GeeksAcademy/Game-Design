@@ -18,8 +18,8 @@ const Picolo = {
   mana: 120,
   maximumMana: 120,
   manaRegen: 55,
-  cooldown: 3,
-  maximumCooldown: 3,
+  cooldown: 4,
+  maximumCooldown: 4,
   recovery: 1,
   agility: 48,
 
@@ -38,7 +38,7 @@ const Picolo = {
       cost: 35,
       state: true,
       buff: {
-        health: 30,
+        health: 50,
       },
     },
 
@@ -58,6 +58,7 @@ const Picolo = {
         agility: 5,
         mana: 70,
         manaRegen: 12,
+        recovery:1,
       },
     },
 
