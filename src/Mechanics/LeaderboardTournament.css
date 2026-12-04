@@ -275,3 +275,12 @@
 .wcl-standings-list li.is-eliminated .wcl-standing-name strong,.wcl-standings-list li.is-eliminated .wcl-standing-name small,.wcl-standings-list li.is-eliminated .wcl-points,.wcl-standings-list li.is-eliminated .wcl-rank{color:#78838e}
 .wcl-ko-tag{display:inline-block;width:max-content;margin-top:2px;padding:2px 5px;border:1px solid #9aa4ae88;border-radius:3px;background:#77818d26;color:#b5bec7;font-size:.47rem;font-style:normal;font-weight:1000;letter-spacing:.1em;line-height:1.2}
 .wcl-standings-list li.is-eliminated .wcl-ko-tag{color:#c1c8cf;border-color:#aab3bc99;background:#7d879233}
+
+
+/* Clear call-to-action for returning to the saved pending opponent. */
+.wcl-actions-toolbar .wcl-next-challenger-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:48px;padding:13px 22px;border:1px solid #70eaff;background:linear-gradient(105deg,#13d5ff 0%,#0b91c5 58%,#ff3159 150%);color:#041018;box-shadow:0 0 22px #13d5ff30,inset 0 1px #ffffff70;text-shadow:0 1px #ffffff30;transition:transform .2s ease,filter .2s ease,box-shadow .2s ease}
+.wcl-actions-toolbar .wcl-next-challenger-button:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 0 30px #13d5ff66,inset 0 1px #ffffff90}
+.wcl-next-challenger-button span{font-size:1.05rem;transition:transform .2s ease}
+.wcl-next-challenger-button:hover span{transform:translateX(4px)}
+.wcl-next-challenger-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.wcl-next-challenger-button,.wcl-next-challenger-button span{transition:none}}
