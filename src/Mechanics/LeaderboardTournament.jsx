@@ -75,10 +75,14 @@ export default function LeaderboardTournament() {
   // When returning from a battle, hydrate the saved pending match immediately so
   // its result can be committed before the resume prompt can offer it again.
   const [tournament, setTournament] = useState(() =>
-    location.state?.leaderboardTournamentResult ? loadLeaderboardTournament() : null,
+    location.state?.leaderboardTournamentResult || location.state?.leaderboardTournamentReturn
+      ? loadLeaderboardTournament()
+      : null,
   );
   const [showResumePrompt, setShowResumePrompt] = useState(() =>
-    Boolean(loadLeaderboardTournament()) && !location.state?.leaderboardTournamentResult,
+    Boolean(loadLeaderboardTournament()) &&
+    !location.state?.leaderboardTournamentResult &&
+    !location.state?.leaderboardTournamentReturn,
   );
   const [unlockedIds, setUnlockedIds] = useState(() => getUnlockedCharacters());
   const [selectedPlayerId, setSelectedPlayerId] = useState(() => getUnlockedCharacters().find((id) => id !== "yoruichi") || "");
@@ -775,6 +779,24 @@ export default function LeaderboardTournament() {
                     {player?.eliminated ? "SIMULATE NEXT MATCHDAY" : "PLAY NEXT MATCHUP"}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="wcl-customize-attacks-button"
+                  onClick={() => {
+                    saveLeaderboardTournament(tournament);
+                    navigate("/inventory", {
+                      state: {
+                        activeTab: "attacks",
+                        returnTo: location.pathname,
+                        selectionState: { leaderboardTournamentReturn: true },
+                      },
+                    });
+                  }}
+                >
+                  <span className="wcl-customize-attacks-icon" aria-hidden="true">✦</span>
+                  CUSTOMIZE ATTACKS
+                  <span className="wcl-customize-attacks-arrow" aria-hidden="true">↗</span>
+                </button>
                 <button type="button" className="wcl-secondary wcl-save-game" onClick={() => { saveLeaderboardTournament(tournament); setMessage("GAME SAVED · Your league is ready whenever you return."); }}>SAVE GAME</button>
                 <button type="button" className="wcl-leaderboard-toggle" onClick={() => setShowStandings((visible) => !visible)} aria-expanded={showStandings}>
                   {showStandings ? "HIDE CHALLENGE LEADERS" : "SHOW CHALLENGE LEADERS"} <span>{showStandings ? "−" : "+"}</span>
