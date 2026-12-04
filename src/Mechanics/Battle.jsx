@@ -720,6 +720,28 @@ function BattleMatch() {
             .filter(([, amount]) => Number(amount) !== 0)
             .map(([stat, amount]) => ({ stat, kind: "debuff", label: `↓ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` }));
           if (result?.stunnedAttacks?.length || attack.stun) targetEffects.push({ stat: "stun", kind: "debuff", label: "STUN APPLIED" });
+      if (result?.poisonApplied?.length) {
+        const poisonDamage = result.poisonApplied.reduce(
+          (total, stack) => total + Math.max(0, Number(stack.damage) || 0),
+          0,
+        );
+        targetEffects.push({
+          stat: "poison",
+          kind: "debuff",
+          label: `☠ POISON ${result.poisonApplied.length} STACK(S) · ${poisonDamage} DAMAGE / TURN`,
+        });
+      }
+          if (result?.poisonApplied?.length) {
+            const poisonDamage = result.poisonApplied.reduce(
+              (total, stack) => total + Math.max(0, Number(stack.damage) || 0),
+              0,
+            );
+            targetEffects.push({
+              stat: "poison",
+              kind: "debuff",
+              label: `☠ POISON ${result.poisonApplied.length} STACK(S) · ${poisonDamage} DAMAGE / TURN`,
+            });
+          }
           const selfEffects = Object.entries(result?.buffsApplied ?? {})
             .filter(([, amount]) => Number(amount) !== 0)
             .map(([stat, amount]) => ({ stat, kind: "buff", label: `↑ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` }));
