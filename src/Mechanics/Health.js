@@ -667,11 +667,21 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
   const poisonNotAppliedReason = ATK.poisonRequiresHit && blocked ? "blocked" : null;
   const poisonApplied = poisonNotAppliedReason ? [] : applyPoison(ATK.poison, attacker, defender);
 
-  // Apply cleanse effects to the selected recipient (or the attacker for self-cleanses).
+  // A cleanse without an explicit target is self-directed. This prevents
+  // support moves from accidentally removing the opponent's poison stacks.
+  // Explicit "opponent" targeting remains available for intentional enemy cleanses.
   let cleanseResult = null;
   if (ATK.cleanse) {
-    const target = ATK.cleanse.target === "self" ? attacker : (options.cleanseTarget ?? defender);
-    cleanseResult = cleanseStatusEffects(target, ATK.cleanse, options.fighters ?? [attacker, defender]);
+    const target = ATK.cleanse.target === "opponent"
+      ? defender
+      : ATK.cleanse.target === "self" || !ATK.cleanse.target
+        ? attacker
+        : (options.cleanseTarget ?? defender);
+    cleanseResult = cleanseStatusEffects(
+      target,
+      ATK.cleanse,
+      options.fighters ?? [attacker, defender],
+    );
   }
 
   // Apply stun unless the attack requires a successful hit
@@ -799,8 +809,17 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
 
   // Poison and cleanses resolve only when the attack connects.
   const poisonApplied = evaded ? [] : applyPoison(ATK.poison, attacker, defender);
+  const cleanseTarget = ATK.cleanse?.target === "opponent"
+    ? defender
+    : ATK.cleanse?.target === "self" || !ATK.cleanse?.target
+      ? attacker
+      : (options.cleanseTarget ?? defender);
   const cleanseResult = !evaded && ATK.cleanse
-    ? cleanseStatusEffects(ATK.cleanse.target === "self" ? attacker : (options.cleanseTarget ?? defender), ATK.cleanse, options.fighters ?? [attacker, defender])
+    ? cleanseStatusEffects(
+        cleanseTarget,
+        ATK.cleanse,
+        options.fighters ?? [attacker, defender],
+      )
     : null;
 
   // A successful evade prevents stun.
