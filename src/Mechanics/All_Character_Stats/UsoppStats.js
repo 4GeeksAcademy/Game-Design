@@ -20,9 +20,9 @@ const Usopp = {
   cooldown: 4,
   maximumCooldown: 4,
   recovery: 1,
-  agility: 40,
+  agility: 55,
   defense: {
-    amount: 15,
+    amount: 21,
     active: true,
   },
 

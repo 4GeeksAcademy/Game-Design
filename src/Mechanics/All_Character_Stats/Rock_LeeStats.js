@@ -14,15 +14,15 @@ const rockLee = {
   slot: 6, // Maximum attacks this character can equip.
 
   health: 80,
-  mana: 50,
-  maximumMana: 50,
-  manaRegen: 10,
+  mana: 60,
+  maximumMana: 60,
+  manaRegen: 35,
   cooldown: 4,
   maximumCooldown: 4,
   recovery: 2,
-  agility: 40,
+  agility: 50,
   defense: {
-    amount: 12,
+    amount: 23,
     active: true,
   },
 
@@ -38,8 +38,8 @@ const rockLee = {
       uses: 1,
       turnCooldown: 5,
       buff: {
-        agility: 5,
-        mana: 50,
+        agility: 35,
+        mana: 60,
         defense: 10,
         cooldown: 2,
         maximumCooldown: 2,

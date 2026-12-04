@@ -20,13 +20,13 @@ const Kenpachi = {
 
   mana: 250,
   maximumMana: 250,
-  manaRegen: 32,
+  manaRegen: 49,
 
   defense: {
-    amount: 5,
+    amount: 15,
   },
 
-  agility: 41,
+  agility: 81,
 
   cooldown: 2,
   maximumCooldown: 2,
@@ -39,8 +39,8 @@ const Kenpachi = {
     {
       name: "Overwhelming Slash",
       image: Attack1,
-      damage: 50,
-      speed: 35,
+      damage: 70,
+      speed: 45,
       cost: 20,
       state: true,
       debuffRequiresHit: true,
@@ -53,7 +53,7 @@ const Kenpachi = {
     {
       name: "Head-On Assault",
       image: Attack2,
-      damage: 65,
+      damage: 95,
       speed: 60,
       cost: 30,
       debuffRequiresHit: true,
@@ -68,7 +68,7 @@ const Kenpachi = {
     {
       name: "Relentless Cleave",
       image: Attack6,
-      damage: 60,
+      damage: 120,
       speed: 40,
       cost: 31,
       state: true,
@@ -90,6 +90,7 @@ const Kenpachi = {
       state: true,
       duration: 2,
       buff: {
+        health: 40,
         agility: 20,
         manaRegen: 15,
         cooldown: 1,
@@ -119,9 +120,9 @@ const Kenpachi = {
     {
       name: "Kendo Strike",
       image: Attack4,
-      damage: 70,
-      speed: 30,
-      cost: 60,
+      damage: 110,
+      speed: 40,
+      cost: 56,
       state: true,
     },
 
@@ -129,7 +130,7 @@ const Kenpachi = {
     {
       name: "Nozarashi",
       locked: true,
-      unlockCost: 50000,
+      unlockCost: 2000000,
       image: Attack5,
       damage: 0,
       speed: 0,

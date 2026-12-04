@@ -19,9 +19,9 @@ const mina = {
   cooldown: 4,
   maximumCooldown: 4,
   recovery: 1,
-  agility: 20,
+  agility: 36,
   defense: {
-    amount: 45,
+    amount: 60,
     active: true,
   },
 

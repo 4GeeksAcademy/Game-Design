@@ -24,7 +24,7 @@ const Toga = {
     amount: 10,
   },
 
-  agility: 47,
+  agility: 77,
 
   cooldown: 5,
   maximumCooldown: 5,

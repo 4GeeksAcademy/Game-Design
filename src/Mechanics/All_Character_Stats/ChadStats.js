@@ -18,13 +18,13 @@ const Chad = {
   health: 120,
   mana: 85,
   maximumMana: 85,
-  manaRegen: 20,
+  manaRegen: 40,
   cooldown: 3,
   maximumCooldown: 3,
   recovery: 1,
-  agility: 9,
+  agility: 13,
   defense: {
-    amount: 65,
+    amount: 84,
     active: true,
   },
 
@@ -32,8 +32,8 @@ const Chad = {
   {
     name: "Heavy Blow",
     image: HeavyBlow,
-    damage: 60,
-    speed: 15,
+    damage: 140,
+    speed: 30,
     cost: 20,
     state: true,
     buff: {
@@ -45,8 +45,8 @@ const Chad = {
   {
     name: "Giant Arm Smash",
     image: GiantArmSmash,
-    damage: 80,
-    speed: 10,
+    damage: 120,
+    speed: 20,
     cost: 28,
     state: true,
     buff: {
@@ -58,8 +58,8 @@ const Chad = {
   {
     name: "El Directo",
     image: ElDirecto,
-    damage: 70,
-    speed: 30,
+    damage: 160,
+    speed: 40,
     cost: 32,
     state: true,
     buff: {
@@ -72,10 +72,10 @@ const Chad = {
   {
     name: "La Muerte",
       locked: true,
-      unlockCost: 27000,
+      unlockCost: 5070000,
     image: LaMuerte,
-    damage: 200,
-    speed: 30,
+    damage: 250,
+    speed: 45,
     turnCooldown: 3,
     cost: 45,
     state: true,

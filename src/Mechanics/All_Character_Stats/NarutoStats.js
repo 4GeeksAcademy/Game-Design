@@ -13,16 +13,16 @@ const Naruto = {
 
   slot: 5, // Maximum attacks this character can equip.
 
-  health: 120,
-  mana: 170,
-  maximumMana: 170,
-  manaRegen: 55,
+  health: 140,
+  mana: 175,
+  maximumMana: 175,
+  manaRegen: 89,
   cooldown: 3,
   maximumCooldown: 3,
   recovery: 1,
-  agility: 35,
+  agility: 55,
   defense: {
-    amount: 25,
+    amount: 45,
     active: true,
   },
 
@@ -104,7 +104,7 @@ const Naruto = {
     {
       name: "Tailed Beast Bomb Rasenshuriken",
       locked: true,
-      unlockCost: 30000,
+      unlockCost: 700000,
       image: Attack5,
       damage: 135,
       uses: 1,

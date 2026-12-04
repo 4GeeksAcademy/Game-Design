@@ -17,16 +17,16 @@ const Luffy = {
 
   slot: 6, // Maximum attacks this character can equip.
 
-  health: 140,
-  mana: 120,
-  maximumMana: 120,
-  manaRegen: 40,
+  health: 160,
+  mana: 130,
+  maximumMana: 130,
+  manaRegen: 55,
   cooldown: 4,
   maximumCooldown: 4,
   recovery: 1,
-  agility: 35,
+  agility: 45,
   defense: {
-    amount: 28,
+    amount: 42,
     active: true,
   },
 
@@ -44,8 +44,8 @@ const Luffy = {
       },
       state: true,
       buff: {
-        agility: 10,
-        mana: 50,
+        agility: 23,
+        mana: 70,
       },
     },
     {
@@ -96,7 +96,7 @@ const Luffy = {
       name: "Gum-Gum Pistol",
       image: Attack3,
       damage: 35,
-      speed: 55,
+      speed: 61,
       cost: 15,
       state: true,
     },
@@ -104,8 +104,8 @@ const Luffy = {
       id: "Gum-Gum Gatling",
       name: "Gum-Gum Gatling",
       image: Attack4,
-      damage: 52,
-      speed: 50,
+      damage: 44,
+      speed: 55,
       cost: 20,
       state: true,
     },
@@ -113,7 +113,7 @@ const Luffy = {
       id: "Gum-Gum Bazooka",
       name: "Gum-Gum Bazooka",
       image: Attack5,
-      damage: 70,
+      damage: 77,
       speed: 25,
       cost: 30,
       state: true,
@@ -124,8 +124,8 @@ const Luffy = {
       locked: true,
       unlockCost: 7000,
       image: Attack6,
-      damage: 80,
-      speed: 55,
+      damage: 88,
+      speed: 67,
       cost: 40,
       state: true,
       buff: {
@@ -146,7 +146,7 @@ const Luffy = {
       buff: { defense: 15 },
       attackModifiers: {
         targetAttackIds: null,
-        stats: { damage: { multiplier: 1.25 } },
+        stats: { damage: { multiplier: 1.35 } },
       },
     },
     {
@@ -160,11 +160,21 @@ const Luffy = {
       turnCooldown: 3,
       duration: 1,
       state: true,
-      buff: {
-        agility: 35,
-        cooldown: 5,
-        maximumCooldown: 5,
-        recovery: 2,
+      characterModifiers: {
+        agility: {
+          multiplier: 1.1,
+          agility: 25,
+        },
+        recovery: {
+         amount: 1,
+        },
+
+         maximumCooldown: {
+          amount: 5,
+         },
+         cooldown: {
+          amount: 5,
+         }
       },
     },
     {
@@ -173,7 +183,7 @@ const Luffy = {
       image: ConquerorsHakiImage,
       description: "Luffy releases an overwhelming wave of kingly ambition. Weaker opponents can be overwhelmed and briefly stunned.",
       damage: 0,
-      speed: 60,
+      speed: 70,
       cost: 45,
       turnCooldown: 5,
       state: true,
@@ -183,8 +193,7 @@ const Luffy = {
         cooldown: 3,
       },
       stun: {
-        type: "random",
-        amount: 2,
+        type: "all",
         duration: 1,
       },
       stunRequiresHit: true,
@@ -196,10 +205,10 @@ const Luffy = {
       description: "Luffy enlarges and hardens his arm with Haki before delivering a crushing punch.",
       festivalExclusive: true,
       locked: true,
-      damage: 70,
-      speed: 25,
-      cost: 35,
-      turnCooldown: 2,
+      damage: 110,
+      speed: 45,
+      cost: 45,
+      turnCooldown: 3,
       state: true,
     },
   ],

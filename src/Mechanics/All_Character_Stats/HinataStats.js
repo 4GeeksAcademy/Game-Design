@@ -20,7 +20,7 @@ const Hinata = {
 
   mana: 105,
   maximumMana: 105,
-  manaRegen: 26,
+  manaRegen: 65,
 
   defense: {
     amount: 27,
@@ -44,7 +44,7 @@ const Hinata = {
       state: true,
       buff: {
         manaRegen: 11,
-        mana: 25,
+        mana: 35,
         cooldown: 2,
         maximumCooldown: 2,
       },

@@ -14,20 +14,20 @@ const Goku = {
   name: "Goku",
   image: GokuImage,
 
-  slot: 8, // Maximum attacks this character can equip.
+  slot: 7, // Maximum attacks this character can equip.
   // Base Stats
   health: 170,
   maximumHealth: 170,
 
   mana: 130,
   maximumMana: 130,
-  manaRegen: 41,
+  manaRegen: 71,
 
   defense: {
-    amount: 40,
+    amount: 50,
   },
 
-  agility: 40,
+  agility: 50,
 
   cooldown: 4,
   maximumCooldown: 4,

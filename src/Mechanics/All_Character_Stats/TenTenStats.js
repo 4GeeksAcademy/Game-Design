@@ -17,14 +17,14 @@ const TenTen = {
   health: 95,
   mana: 100,
   maximumMana: 100,
-  manaRegen: 25,
+  manaRegen: 45,
   cooldown: 3,
   maximumCooldown: 3,
   recovery: 1,
-  agility: 35,
+  agility: 65,
 
   defense: {
-    amount: 15,
+    amount: 27,
   },
 
   attacks: [

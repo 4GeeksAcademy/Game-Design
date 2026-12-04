@@ -24,7 +24,7 @@ const Shizune = {
 
   mana: 95,
   maximumMana: 95,
-  manaRegen: 22,
+  manaRegen: 47,
 
   defense: {
     amount: 35,
@@ -191,6 +191,7 @@ const Shizune = {
       unlockCost: 18000,
       buff: {
         cooldown: 4,
+        maximumCooldown: 4,
       },
       debuff: {
         cooldown: 2

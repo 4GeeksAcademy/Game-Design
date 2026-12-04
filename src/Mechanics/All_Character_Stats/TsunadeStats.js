@@ -24,11 +24,11 @@ const Tsunade = {
   manaRegen: 62,
 
   defense: {
-    amount: 40,
+    amount: 61,
     active: true,
   },
 
-  agility: 20,
+  agility: 30,
 
   cooldown: 3,
   maximumCooldown: 3,
