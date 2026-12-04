@@ -147,3 +147,37 @@
 .wcl-challenge-board-metric strong{color:#13d5ff;font-size:.72rem;letter-spacing:.1em}
 .wcl-detail-overall-rank{display:block;margin-top:5px;color:#9bb1c4;font-size:.55rem;font-weight:900;letter-spacing:.08em}
 .wcl-detail-current-score{display:block;margin-top:5px;color:#ffca62;font-size:.57rem;font-weight:900;letter-spacing:.07em}
+
+
+/* Leaderboard row spacing: give names flexible room and reserve a readable score column. */
+.wcl-layout{grid-template-columns:minmax(220px,270px) minmax(360px,1fr) minmax(320px,400px)}
+.wcl-standings-panel{min-width:0;width:100%}
+.wcl-standings-list{width:100%;min-width:0}
+.wcl-standings-list li{min-width:0;width:100%;box-sizing:border-box}
+.wcl-standing-profile-trigger{width:100%;min-width:0;box-sizing:border-box;grid-template-columns:34px 54px minmax(0,1fr) minmax(88px,112px);column-gap:12px;padding:8px 12px}
+.wcl-standing-profile-trigger .wcl-standing-name{min-width:0;overflow:hidden}
+.wcl-standing-profile-trigger .wcl-standing-name strong{font-size:.82rem;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.wcl-standing-profile-trigger .wcl-standing-name small{font-size:.58rem;white-space:normal;line-height:1.25}
+.wcl-standing-profile-trigger .wcl-points{min-width:88px;white-space:nowrap;text-align:right;justify-self:stretch;font-size:1.15rem}
+.wcl-standing-profile-trigger .wcl-points small{font-size:.52rem}
+.wcl-standings-list img{width:54px;height:54px;object-fit:contain}
+.wcl-challenge-final-leaderboard{max-width:760px}
+.wcl-challenge-final-leaderboard .wcl-standings-list li{grid-template-columns:34px 46px minmax(0,1fr) minmax(90px,120px);gap:12px;padding:8px 12px}
+.wcl-challenge-final-leaderboard .wcl-standings-list .wcl-points{min-width:90px;white-space:nowrap;text-align:right}
+.wcl-challenge-final-leaderboard .wcl-standings-list .wcl-standing-name strong{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1180px){
+  .wcl-layout{grid-template-columns:minmax(205px,245px) minmax(0,1fr)}
+  .wcl-layout .wcl-leaderboard-drawer{grid-column:1/-1}
+  .wcl-leaderboard-drawer .wcl-standing-profile-trigger{grid-template-columns:34px 54px minmax(0,1fr) minmax(100px,130px)}
+}
+@media(max-width:760px){
+  .wcl-layout{grid-template-columns:minmax(0,1fr)}
+  .wcl-leaderboard-drawer .wcl-standing-profile-trigger{grid-template-columns:28px 42px minmax(0,1fr) minmax(76px,92px);gap:8px;padding:7px 8px}
+  .wcl-leaderboard-drawer .wcl-standing-profile-trigger .wcl-points{min-width:76px;font-size:1rem}
+  .wcl-leaderboard-drawer .wcl-standings-list img{width:42px;height:42px}
+}
+@media(max-width:430px){
+  .wcl-leaderboard-drawer .wcl-standing-profile-trigger{grid-template-columns:24px 36px minmax(0,1fr) 72px;gap:6px;padding:6px}
+  .wcl-leaderboard-drawer .wcl-standing-profile-trigger .wcl-points{min-width:72px;font-size:.9rem}
+  .wcl-leaderboard-drawer .wcl-standings-list img{width:36px;height:36px}
+}
