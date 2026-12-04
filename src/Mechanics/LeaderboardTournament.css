@@ -220,3 +220,45 @@
  .wcl-league-leaderboard .wcl-points{min-width:76px;font-size:.9rem}
  .wcl-challenge-leaderboard{padding:10px}
 }
+
+
+/* Tight, explicit five-column row layout: rank, portrait, name/record, score, profile hint. */
+.wcl-league-leaderboard{padding:10px!important}
+.wcl-league-leaderboard>.wcl-standings-heading{margin:0 0 8px;padding:0 2px 8px}
+.wcl-league-leaderboard>.wcl-standings-list{gap:4px;margin:7px 0 0;padding:0 2px 0 0}
+.wcl-league-leaderboard>.wcl-standings-list li{display:block;min-width:0;min-height:0;padding:0;overflow:hidden}
+.wcl-league-leaderboard .wcl-standing-profile-trigger{display:grid;grid-template-columns:25px 40px minmax(0,1fr) 76px 58px;column-gap:7px;row-gap:0;align-items:center;min-height:54px;padding:5px 7px;width:100%;box-sizing:border-box}
+.wcl-league-leaderboard .wcl-standing-profile-trigger>img{display:block;width:40px;height:40px;min-width:40px;object-fit:contain}
+.wcl-league-leaderboard .wcl-standing-profile-trigger .wcl-standing-name{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;width:100%;overflow:visible}
+.wcl-league-leaderboard .wcl-standing-profile-trigger .wcl-standing-name strong{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f4f7fc;font-size:.76rem;line-height:1.15}
+.wcl-league-leaderboard .wcl-standing-profile-trigger .wcl-standing-name small{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9db1c4;font-size:.49rem;line-height:1.15;letter-spacing:.045em}
+.wcl-league-leaderboard .wcl-standing-profile-trigger .wcl-points{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-width:0;width:100%;white-space:nowrap;font-size:.9rem;line-height:1.1}
+.wcl-league-leaderboard .wcl-standing-profile-trigger .wcl-points small{font-size:.43rem;line-height:1.2;letter-spacing:.04em}
+.wcl-league-leaderboard .wcl-standing-profile-trigger .wcl-profile-open-hint{position:static;display:block;justify-self:end;align-self:center;min-width:0;white-space:nowrap;text-align:right;color:#13d5ff;font-size:.43rem;letter-spacing:.035em;opacity:0;transition:opacity .18s}
+.wcl-league-leaderboard .wcl-standing-profile-trigger:hover .wcl-profile-open-hint,.wcl-league-leaderboard .wcl-standing-profile-trigger:focus-visible .wcl-profile-open-hint{opacity:1}
+.wcl-league-leaderboard .wcl-standing-profile-trigger:hover .wcl-standing-name strong{color:#7ceaff}
+.wcl-league-leaderboard .wcl-standing-profile-trigger:focus-visible{outline-offset:-3px}
+.wcl-challenge-leaderboard{padding:10px!important}
+.wcl-challenge-leaderboard>.wcl-standings-list{gap:4px;margin-top:7px}
+.wcl-challenge-leaderboard .wcl-standing-profile-trigger{grid-template-columns:25px 40px minmax(0,1fr) 76px 58px;gap:7px;min-height:54px;padding:5px 7px}
+.wcl-challenge-leaderboard .wcl-standing-profile-trigger>img{width:40px;height:40px;object-fit:contain}
+.wcl-challenge-leaderboard .wcl-standing-profile-trigger .wcl-standing-name{min-width:0}
+.wcl-challenge-leaderboard .wcl-standing-profile-trigger .wcl-profile-open-hint{position:static;justify-self:end;white-space:nowrap;text-align:right;opacity:0}
+.wcl-challenge-leaderboard .wcl-standing-profile-trigger:hover .wcl-profile-open-hint,.wcl-challenge-leaderboard .wcl-standing-profile-trigger:focus-visible .wcl-profile-open-hint{opacity:1}
+@media(max-width:1180px){
+ .wcl-league-leaderboard>.wcl-standings-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger{grid-template-columns:22px 36px minmax(0,1fr) 68px 52px;gap:5px;padding:5px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger>img{width:36px;height:36px;min-width:36px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger .wcl-profile-open-hint{font-size:.39rem}
+}
+@media(max-width:760px){
+ .wcl-league-leaderboard{padding:8px!important}
+ .wcl-league-leaderboard>.wcl-standings-list{grid-template-columns:1fr;max-height:520px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger{grid-template-columns:24px 38px minmax(0,1fr) 72px 56px;gap:7px;padding:5px 6px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger>img{width:38px;height:38px;min-width:38px}
+}
+@media(max-width:390px){
+ .wcl-league-leaderboard .wcl-standing-profile-trigger{grid-template-columns:21px 34px minmax(0,1fr) 62px;gap:6px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger>img{width:34px;height:34px;min-width:34px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger .wcl-profile-open-hint{display:none}
+}
