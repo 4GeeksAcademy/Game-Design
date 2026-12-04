@@ -904,6 +904,8 @@ function BattleMatch() {
         if (poisonedIds.has(character.id)) {
           setCharacter((current) => {
             const updated = { ...current };
+            // All current stacks deal their round damage; one stack then expires.
+            updated.activePoisonStacks = (updated.activePoisonStacks ?? []).slice(1);
             if (updated.health > 0) {
               tickRegenerationEffects(updated);
               tickSelfModifiers(updated);
