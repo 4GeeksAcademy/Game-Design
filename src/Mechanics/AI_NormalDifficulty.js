@@ -207,11 +207,11 @@ function scoreAttack(attack) {
 
 function getNormalAttackPriority(attacks) {
   const damagingAttacks = attacks
-    .filter((attack) => (attack.damage ?? 0) > 0)
+    .filter((attack) => (attack.damage ?? 0) > 0 || attack.poison)
     .sort((a, b) => scoreAttack(b) - scoreAttack(a));
 
   const utilityAttacks = attacks
-    .filter((attack) => (attack.damage ?? 0) <= 0)
+    .filter((attack) => (attack.damage ?? 0) <= 0 && !attack.poison)
     .sort((a, b) => scoreAttack(b) - scoreAttack(a));
 
   return [...damagingAttacks, ...utilityAttacks];
