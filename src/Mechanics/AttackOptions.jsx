@@ -564,7 +564,7 @@ ${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
                         </span>
                       </div>
 
-                      <div className="attack-cost">
+                      <div className="attack-cost attack-resource-details">
                         <span className="attack-mana-cost">
                           COST: {modifiedCost} MANA
                         </span>
@@ -575,16 +575,16 @@ ${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
                           </span>
                         )}
 
-                        {Number.isInteger(attack.uses) && (
-                          <span className="attack-availability-info">
+                        {(Number.isInteger(attack.uses) || Number.isInteger(attack.remainingUses)) && (
+                          <span className="attack-availability-info attack-uses-info">
                             USES: {attack.remainingUses ?? attack.uses}/
-                            {attack.uses}
+                            {attack.uses ?? attack.remainingUses}
                           </span>
                         )}
 
-                        {Number(attack.turnCooldown) > 0 && (
-                          <span className="attack-availability-info">
-                            {(attack.cooldownRemaining ?? 0) > 0
+                        {(Number(attack.turnCooldown) > 0 || Number(attack.cooldownRemaining) > 0) && (
+                          <span className="attack-availability-info attack-cooldown-info">
+                            {(Number(attack.cooldownRemaining) || 0) > 0
                               ? `COOLDOWN: ${attack.cooldownRemaining} ROUNDS`
                               : "COOLDOWN: READY"}
                           </span>
