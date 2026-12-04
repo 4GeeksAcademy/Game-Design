@@ -6,7 +6,7 @@ import {
 import { getAudioSettings, updateAudioSettings } from "../audio/audioManager.js";
 import "./BattlePauseMenu.css";
 
-export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect, onMainMenu, onSettingsChange, tournamentMode = false }) {
+export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect, onMainMenu, onSettingsChange, tournamentMode = false, showRematch = false }) {
   const [tab, setTab] = useState("pause");
   const [keybinds, setKeybinds] = useState(() => loadKeybinds());
   const [audio, setAudio] = useState(() => getAudioSettings());
@@ -83,7 +83,7 @@ export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect
       {tab === "pause" && <div className="battle-pause-actions">
         <button className="primary" onClick={onResume}>RESUME MATCH</button>
         <button onClick={() => setTab("settings")}>SETTINGS</button>
-        {!tournamentMode && <button onClick={onRestart}>RESTART MATCH</button>}
+        {showRematch && <button onClick={onRestart}>REMATCH</button>}
         {!tournamentMode && <button onClick={onCharacterSelect}>CHARACTER SELECT</button>}
         <button className="danger" onClick={onMainMenu}>
           {tournamentMode ? "FORFEIT TOURNAMENT" : "MAIN MENU"}
@@ -201,7 +201,7 @@ export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect
         </section>
       </div>}
       {tab === "settings" && <button className="battle-pause-close" onClick={onResume}>SAVE SETTINGS & RESUME</button>}
-      {tab === "pause" && <button className="battle-pause-close" onClick={onResume}>BACK TO MATCH</button>}
+      
     </div>
   </section>;
 }
