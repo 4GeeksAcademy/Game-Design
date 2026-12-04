@@ -460,3 +460,66 @@
 @keyframes wclCinematicCardFadeOut{from{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}to{opacity:0;transform:translateY(-18px) scale(.97);filter:blur(8px)}}
 @keyframes wclCinematicContentFadeOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(-12px)}}
 @media(prefers-reduced-motion:reduce){.wcl-cinematic-overlay.is-exiting,.wcl-cinematic-overlay.is-exiting>*,.wcl-cinematic-overlay.is-exiting .wcl-eliminated-fighter,.wcl-cinematic-overlay.is-exiting .wcl-lower-placement,.wcl-cinematic-overlay.is-exiting .wcl-podium-winner,.wcl-cinematic-overlay.is-exiting .wcl-standings-list li{animation:none!important}}
+
+
+/* Special customization action: a distinct amethyst-and-gold treatment separates
+   fighter loadouts from the standard tournament controls. */
+.wcl-actions-toolbar .wcl-customize-attacks-button{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:48px;
+  padding:12px 19px;
+  overflow:hidden;
+  border:1px solid #e6c477;
+  border-radius:5px;
+  background:
+    linear-gradient(112deg,transparent 0%,#ffffff18 46%,transparent 58%),
+    linear-gradient(125deg,#54258b 0%,#32165f 52%,#17112b 100%);
+  color:#ffe6a6;
+  font-size:.72rem;
+  font-weight:1000;
+  letter-spacing:.105em;
+  text-shadow:0 1px 8px #090313;
+  box-shadow:inset 0 1px #ffffff30,0 0 0 1px #9e65d52b,0 0 22px #a65aff35;
+  transition:transform .2s ease,filter .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.wcl-actions-toolbar .wcl-customize-attacks-button:before{
+  content:"";
+  position:absolute;
+  inset:-2px;
+  background:linear-gradient(105deg,transparent 25%,#f8d99555 50%,transparent 75%);
+  transform:translateX(-120%);
+  transition:transform .55s ease;
+  pointer-events:none;
+}
+.wcl-actions-toolbar .wcl-customize-attacks-button:hover{
+  transform:translateY(-2px);
+  filter:brightness(1.14);
+  border-color:#fff0bd;
+  box-shadow:inset 0 1px #ffffff55,0 0 0 1px #d6a4ff55,0 0 30px #b66cff70;
+}
+.wcl-actions-toolbar .wcl-customize-attacks-button:hover:before{transform:translateX(120%)}
+.wcl-customize-attacks-icon{
+  color:#ffe4a0;
+  font-size:1.05rem;
+  line-height:1;
+  text-shadow:0 0 12px #ffd77d;
+}
+.wcl-customize-attacks-arrow{
+  color:#d9b6ff;
+  font-size:1rem;
+  transition:transform .2s ease;
+}
+.wcl-customize-attacks-button:hover .wcl-customize-attacks-arrow{transform:translate(2px,-2px)}
+.wcl-customize-attacks-button:focus-visible{outline:3px solid #fff0bd;outline-offset:3px}
+@media(max-width:760px){
+  .wcl-actions-toolbar .wcl-customize-attacks-button{width:100%;min-height:46px}
+}
+@media(prefers-reduced-motion:reduce){
+  .wcl-actions-toolbar .wcl-customize-attacks-button,
+  .wcl-customize-attacks-button:before,
+  .wcl-customize-attacks-arrow{transition:none}
+}
