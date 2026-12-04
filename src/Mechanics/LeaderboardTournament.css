@@ -262,3 +262,16 @@
  .wcl-league-leaderboard .wcl-standing-profile-trigger>img{width:34px;height:34px;min-width:34px}
  .wcl-league-leaderboard .wcl-standing-profile-trigger .wcl-profile-open-hint{display:none}
 }
+
+
+/* Phase elimination counter in the player's left-side profile. */
+.wcl-elimination-count-card{display:grid;justify-items:center;gap:4px;margin-top:10px;padding:13px 10px;border:1px solid #ff536b88;border-left:3px solid #ff536b;border-radius:6px;background:linear-gradient(135deg,#ff31591f,#160f1b 78%);text-align:center;box-shadow:inset 0 1px #ffffff10,0 0 18px #ff315916}
+.wcl-elimination-count-card>span{color:#ff9aa8;font-size:.53rem;font-weight:1000;letter-spacing:.12em}
+.wcl-elimination-count-card>strong{color:#fff;font-size:2.1rem;font-style:italic;line-height:1;text-shadow:0 0 15px #ff315966}
+.wcl-elimination-count-card>p{margin:0;color:#e6b8c0;font-size:.52rem;font-weight:900;letter-spacing:.09em}
+.wcl-elimination-count-card>em{margin-top:3px;color:#ff7187;font-size:.49rem;font-style:normal;font-weight:1000;letter-spacing:.1em}
+.wcl-standings-list li.is-eliminated{opacity:1;filter:grayscale(1);border-color:#65717d55;background:linear-gradient(100deg,#68717d18,#ffffff02);box-shadow:none}
+.wcl-standings-list li.is-eliminated .wcl-standing-profile-trigger{color:#84909c}
+.wcl-standings-list li.is-eliminated .wcl-standing-name strong,.wcl-standings-list li.is-eliminated .wcl-standing-name small,.wcl-standings-list li.is-eliminated .wcl-points,.wcl-standings-list li.is-eliminated .wcl-rank{color:#78838e}
+.wcl-ko-tag{display:inline-block;width:max-content;margin-top:2px;padding:2px 5px;border:1px solid #9aa4ae88;border-radius:3px;background:#77818d26;color:#b5bec7;font-size:.47rem;font-style:normal;font-weight:1000;letter-spacing:.1em;line-height:1.2}
+.wcl-standings-list li.is-eliminated .wcl-ko-tag{color:#c1c8cf;border-color:#aab3bc99;background:#7d879233}
