@@ -84,6 +84,7 @@ export default function LeaderboardTournament() {
   const [selectedPlayerId, setSelectedPlayerId] = useState(() => getUnlockedCharacters().find((id) => id !== "yoruichi") || "");
   const [message, setMessage] = useState("");
   const [showStandings, setShowStandings] = useState(false);
+  const [selectedProfileId, setSelectedProfileId] = useState(null);
   const [showTournamentIntro, setShowTournamentIntro] = useState(false);
   const [showChallengeReveal, setShowChallengeReveal] = useState(false);
   const [opponentIntro, setOpponentIntro] = useState(null);
@@ -122,6 +123,11 @@ export default function LeaderboardTournament() {
     );
   }, [tournament]);
   const playerChallengeRank = player ? challengeStandings.findIndex((fighter) => fighter.id === player.id) + 1 : 0;
+  const selectedProfile = tournament?.participants.find((fighter) => fighter.id === selectedProfileId) || null;
+  const selectedProfileRank = selectedProfile ? standings.findIndex((fighter) => fighter.id === selectedProfile.id) + 1 : 0;
+  const selectedProfileChallenges = selectedProfile
+    ? (tournament?.challengeHistory || []).filter((entry) => entry.winnerId === selectedProfile.id)
+    : [];
 
   useEffect(() => {
     // Never erase a saved league just because the resume screen is being shown.
@@ -760,14 +766,58 @@ export default function LeaderboardTournament() {
             <ol className="wcl-standings-list">
               {standings.map((fighter, index) => (
                 <li key={fighter.id} style={{ "--rank-index": index }} className={`${fighter.isPlayer ? "is-player" : ""} ${fighter.eliminated ? "is-eliminated" : ""}`}>
-                  <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
-                  <img src={imageFor(fighterFor(fighter.id))} alt="" />
-                  <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : fighter.eliminated ? "ELIMINATED" : fighter.difficulty}</small></span>
-                  <strong className="wcl-points">{fighter.points}<small>PTS</small></strong>
+                  <button type="button" className="wcl-standing-profile-trigger" onClick={() => setSelectedProfileId(fighter.id)} aria-label={`View ${fighter.name}'s tournament profile`}>
+                    <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
+                    <img src={imageFor(fighterFor(fighter.id))} alt="" />
+                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : fighter.eliminated ? "ELIMINATED" : fighter.difficulty}</small></span>
+                    <strong className="wcl-points">{fighter.points}<small>PTS</small></strong>
+                    <span className="wcl-profile-open-hint">VIEW PROFILE ↗</span>
+                  </button>
                 </li>
               ))}
             </ol>
           </aside>}
+        </div>
+      )}
+      {selectedProfile && (
+        <div className="wcl-cinematic-overlay wcl-player-profile-overlay" role="dialog" aria-modal="true" aria-labelledby="wcl-profile-dialog-title" onClick={(event) => { if (event.target === event.currentTarget) setSelectedProfileId(null); }}>
+          <section className="wcl-player-detail-card">
+            <button type="button" className="wcl-profile-close" onClick={() => setSelectedProfileId(null)} aria-label="Close player profile">×</button>
+            <div className="wcl-player-detail-hero">
+              <img src={imageFor(fighterFor(selectedProfile.id))} alt="" />
+              <div>
+                <span className="wcl-profile-eyebrow">{selectedProfile.isPlayer ? "YOUR TOURNAMENT PROFILE" : "TOURNAMENT CONTENDER"}</span>
+                <h2 id="wcl-profile-dialog-title">{selectedProfile.name}</h2>
+                <strong className="wcl-detail-rank">#{selectedProfileRank || "—"} <small>OVERALL RANK</small></strong>
+                <span className="wcl-detail-status">{selectedProfile.eliminated ? "ELIMINATED" : "ACTIVE CONTENDER"}</span>
+              </div>
+            </div>
+            <div className="wcl-detail-record">
+              <div><strong>{selectedProfile.wins ?? 0}</strong><span>WINS</span></div>
+              <div><strong>{selectedProfile.losses ?? 0}</strong><span>LOSSES</span></div>
+              <div><strong>{selectedProfile.draws ?? 0}</strong><span>DRAWS</span></div>
+              <div><strong>{selectedProfile.points ?? 0}</strong><span>POINTS</span></div>
+            </div>
+            <div className="wcl-detail-bot-info">
+              <span>COMPETITOR TYPE</span><strong>{selectedProfile.isPlayer ? "HUMAN PLAYER" : "CPU OPPONENT"}</strong>
+              {!selectedProfile.isPlayer && <><span>BOT DIFFICULTY</span><strong className={`wcl-difficulty-${String(selectedProfile.difficulty || "normal").toLowerCase()}`}>{String(selectedProfile.difficulty || "NORMAL").toUpperCase()}</strong></>}
+            </div>
+            <div className="wcl-detail-challenges">
+              <div className="wcl-detail-challenges-heading"><div><span>ACHIEVEMENTS</span><h3>CHALLENGE VICTORIES</h3></div><strong>{selectedProfileChallenges.length}<small>WON</small></strong></div>
+              {selectedProfileChallenges.length ? (
+                <ul>
+                  {selectedProfileChallenges.map((entry, index) => (
+                    <li key={`${entry.phaseIndex}-${entry.challenge?.id || index}`}>
+                      <span className="wcl-detail-trophy">★</span>
+                      <div><strong>{entry.challenge?.title || "PHASE CHALLENGE"}</strong><small>PHASE {Number(entry.phaseIndex) + 1} · {entry.challenge?.description || "Challenge winner"}</small></div>
+                      <em>+{entry.bonusPoints ?? LEADERBOARD_CHALLENGE_BONUS} PTS</em>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="wcl-no-challenges">No challenge victories recorded yet.</p>}
+            </div>
+            <button type="button" className="wcl-primary wcl-profile-done" onClick={() => setSelectedProfileId(null)}>CLOSE PROFILE</button>
+          </section>
         </div>
       )}
       {rankMovementReveal && (
