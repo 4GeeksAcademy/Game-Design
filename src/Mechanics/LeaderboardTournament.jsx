@@ -27,6 +27,19 @@ const fighterFor = (id) => roster.find((fighter) => fighter.id === id);
 const displayName = (fighter) => fighter?.data?.name || fighter?.name || fighter?.id || "Unknown";
 const imageFor = (fighter) => fighter ? getCharacterImage(fighter.id, fighter.image) : "";
 
+const getChallengeEmoji = (challenge) => {
+  const title = String(challenge?.title || "").toLowerCase();
+  const metric = String(challenge?.metric || "").toLowerCase();
+  if (/damage|devastat|destruct|power|heavy/.test(title) || metric === "damage") return "💥";
+  if (/hit|strike|combo|attack|speed/.test(title) || metric === "hits") return "⚔️";
+  if (/win|victor|champion|duel/.test(title) || metric === "wins") return "🏆";
+  if (/surviv|defen|guard|block|endure/.test(title)) return "🛡️";
+  if (/heal|support|recover/.test(title)) return "💚";
+  if (/poison|toxic/.test(title)) return "☠️";
+  if (/agil|evade|dodge/.test(title)) return "💨";
+  return "✨";
+};
+
 function simulateCpuMatch(one, two, roundLimit) {
   const makeBot = (fighter) => {
     const source = fighterFor(fighter.id);
@@ -96,6 +109,7 @@ export default function LeaderboardTournament() {
   const [challengeResultReveal, setChallengeResultReveal] = useState(null);
   const [specialPhaseReveal, setSpecialPhaseReveal] = useState(null);
   const [eliminationReveal, setEliminationReveal] = useState(null);
+  const [nextPhaseReveal, setNextPhaseReveal] = useState(null);
   const [finalResultsReveal, setFinalResultsReveal] = useState(null);
   const finalRevealStartedRef = useRef(false);
   const processedResultIdsRef = useRef(new Set());
@@ -279,6 +293,12 @@ export default function LeaderboardTournament() {
     }, 2800);
     return () => window.clearTimeout(timer);
   }, [rankMovementReveal, challengeResultReveal, eliminationReveal, showTournamentIntro, specialPhaseReveal]);
+
+  useEffect(() => {
+    if (!nextPhaseReveal || eliminationReveal || challengeResultReveal || rankMovementReveal || showTournamentIntro) return undefined;
+    const timer = window.setTimeout(() => fadeCinematic(setNextPhaseReveal, null, () => setShowChallengeReveal(true)), 3600);
+    return () => window.clearTimeout(timer);
+  }, [nextPhaseReveal, eliminationReveal, challengeResultReveal, rankMovementReveal, showTournamentIntro]);
 
   useEffect(() => {
     // Let the challenge-result sequence finish first; only then start the
@@ -558,7 +578,8 @@ export default function LeaderboardTournament() {
       const nextChallenge = rollLeaderboardChallenge();
       participants = participants.map((fighter) => ({ ...fighter, phaseStats: { damage: 0, hits: 0, wins: 0 } }));
       setTournament({ ...tournament, participants, challengeHistory, phaseChallenge: nextChallenge, phaseIndex: tournament.phaseIndex + 1, pairHistory: [], matchDay: 0, matchDayStarted: false, status: "ready" });
-      setShowChallengeReveal(true);
+      setShowChallengeReveal(false);
+      setNextPhaseReveal({ title: "PHASE " + (tournament.phaseIndex + 2), subtitle: LEADERBOARD_PHASES[tournament.phaseIndex + 1]?.label || "NEXT ROUND", remaining, eliminated: eliminationCount });
       setMessage("Phase complete. " + eliminationCount + " fighters eliminated; " + remaining + " remain.");
       return;
     }
@@ -584,7 +605,8 @@ export default function LeaderboardTournament() {
       const nextChallenge = rollLeaderboardChallenge();
       participants = participants.map((fighter) => ({ ...fighter, phaseStats: { damage: 0, hits: 0, wins: 0 } }));
       setTournament({ ...tournament, participants, challengeHistory, phaseChallenge: nextChallenge, phaseIndex: LEADERBOARD_PHASES.length, specialBlock, pairHistory: [], matchDay: 0, matchDayStarted: false, status: "ready" });
-      setShowChallengeReveal(true);
+      setShowChallengeReveal(false);
+      setNextPhaseReveal({ title: "CHAMPIONSHIP ROUND", subtitle: specialBlock.label, remaining, eliminated: eliminationCount });
       if (specialBlock.id === "extended") setSpecialPhaseReveal({ kind: "extended", title: "THE FIELD IS WIDE OPEN", message: "The leader-to-last-place gap is " + lastGap + " points (13 or fewer). Three-match blocks begin now; two contenders will be eliminated after every block." });
       else if (specialBlock.id === "close-top-three") setSpecialPhaseReveal({ kind: "elite", title: "A THREE-WAY TITLE FIGHT", message: "The leader-to-third-place gap is " + topThreeGap + " points (13 or fewer). Two matches remain before four contenders are eliminated." });
       else setSpecialPhaseReveal({ kind: "disappointed", title: "NOT COMPETITIVE ENOUGH", message: "The leader-to-last-place gap is " + lastGap + " points and the leader-to-third-place gap is " + topThreeGap + ". No special rivalry rule was triggered, so the standard championship rules will apply." });
@@ -596,7 +618,8 @@ export default function LeaderboardTournament() {
       const nextChallenge = rollLeaderboardChallenge();
       participants = participants.map((fighter) => ({ ...fighter, phaseStats: { damage: 0, hits: 0, wins: 0 } }));
       setTournament({ ...tournament, participants, challengeHistory, phaseChallenge: nextChallenge, specialBlock, pairHistory: [], matchDay: 0, matchDayStarted: false, status: "ready" });
-      setShowChallengeReveal(true);
+      setShowChallengeReveal(false);
+      setNextPhaseReveal({ title: "CHAMPIONSHIP ROUND", subtitle: specialBlock.label, remaining, eliminated: eliminationCount });
       setMessage("The championship continues. Two more fighters will be eliminated after this block.");
     } else {
       const nextChallenge = rollLeaderboardChallenge();
@@ -613,7 +636,8 @@ export default function LeaderboardTournament() {
         matchDayStarted: false,
         status: "ready",
       });
-      setShowChallengeReveal(true);
+      setShowChallengeReveal(false);
+      setNextPhaseReveal({ title: "THE GRAND FINAL", subtitle: "FINAL ROUND · TWO CONTENDERS", remaining, eliminated: eliminationCount });
       setMessage("Only two contenders remain. The grand final begins!");
     }
   };
@@ -936,10 +960,27 @@ export default function LeaderboardTournament() {
           </div>
         </div>
       )}
+      {nextPhaseReveal && !eliminationReveal && !challengeResultReveal && !rankMovementReveal && !showTournamentIntro && (
+        <div key={"next-phase-" + nextPhaseReveal.title} className={"wcl-cinematic-overlay wcl-next-phase-overlay" + (cinematicExiting ? " is-exiting" : "")} role="dialog" aria-modal="true" aria-label="Next phase announcement">
+          <div className="wcl-next-phase-card">
+            <span className="wcl-next-phase-emblem" aria-hidden="true">✦</span>
+            <p>THE LEAGUE MOVES FORWARD</p>
+            <h2>{nextPhaseReveal.title}</h2>
+            <strong>{nextPhaseReveal.subtitle}</strong>
+            <div className="wcl-next-phase-stats">
+              <span><b>{nextPhaseReveal.remaining}</b> CONTENDERS REMAIN</span>
+              <span><b>{nextPhaseReveal.eliminated}</b> ELIMINATED</span>
+            </div>
+            <span className="wcl-next-phase-caption">A NEW CHAPTER. A NEW CHALLENGE.</span>
+            <button className="wcl-primary" type="button" onClick={() => fadeCinematic(setNextPhaseReveal, null, () => setShowChallengeReveal(true))}>REVEAL THE CHALLENGE ▶</button>
+          </div>
+        </div>
+      )}
       {showChallengeReveal && tournament?.phaseChallenge && !showTournamentIntro && !challengeResultReveal && !eliminationReveal && !specialPhaseReveal && !rankMovementReveal && (
         <div className={"wcl-cinematic-overlay" + (cinematicExiting ? " is-exiting" : "")}>
           <div className="wcl-challenge-reveal">
             <p>PHASE {tournament.phaseIndex + 1} · RANDOM CHALLENGE</p>
+            <span className="wcl-challenge-reveal-emoji" role="img" aria-label="Challenge theme">{getChallengeEmoji(tournament.phaseChallenge)}</span>
             <h2>{tournament.phaseChallenge.title}</h2>
             <strong>{tournament.phaseChallenge.description}</strong>
             <span>EVERY CONTENDER IS BEING TRACKED</span>
