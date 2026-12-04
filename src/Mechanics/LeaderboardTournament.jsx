@@ -152,7 +152,7 @@ export default function LeaderboardTournament() {
     const timer = window.setTimeout(() => {
       if (isFinalLeaderboard) setChallengeResultReveal(null);
       else setChallengeResultReveal((current) => current ? { ...current, stage: current.stage + 1 } : current);
-    }, isFinalLeaderboard ? 5200 : 2300);
+    }, isFinalLeaderboard ? 2600 : 1650);
     return () => window.clearTimeout(timer);
   }, [challengeResultReveal]);
 
@@ -270,7 +270,7 @@ export default function LeaderboardTournament() {
     // elimination reveal's display timer so the eliminators are not hidden
     // underneath the longer podium animation.
     if (!eliminationReveal || challengeResultReveal) return undefined;
-    const timer = window.setTimeout(() => setEliminationReveal(null), 3600);
+    const timer = window.setTimeout(() => setEliminationReveal(null), 5600);
     return () => window.clearTimeout(timer);
   }, [eliminationReveal, challengeResultReveal]);
 
@@ -527,7 +527,7 @@ export default function LeaderboardTournament() {
     const eliminationCount = getLeaderboardEliminationCount(tournament);
     const ordered = getLeaderboardStandings(participants.filter((fighter) => !fighter.eliminated));
     const eliminatedFighters = ordered.slice(-eliminationCount).reverse();
-    setEliminationReveal(eliminatedFighters);
+    setEliminationReveal(eliminatedFighters.length ? eliminatedFighters : null);
     const eliminatedIds = new Set(eliminatedFighters.map((fighter) => fighter.id));
     participants = participants.map((fighter) => ({
       ...fighter,
@@ -957,14 +957,15 @@ export default function LeaderboardTournament() {
           </div>
         </div>
       )}
-      {eliminationReveal && (
-        <div className="wcl-cinematic-overlay wcl-elimination-overlay">
+      {eliminationReveal?.length > 0 && (
+        <div key={`${tournament.phaseIndex}-${eliminationReveal.map((fighter) => fighter.id).join("-")}`} className="wcl-cinematic-overlay wcl-elimination-overlay" role="dialog" aria-modal="true" aria-label="Tournament eliminations">
           <div className="wcl-elimination-card">
             <p>THE LEAGUE HAS SPOKEN</p>
             <h2>ELIMINATED</h2>
+            <p className="wcl-elimination-subtitle">THE FOLLOWING CONTENDERS HAVE BEEN KNOCKED OUT</p>
             <div className="wcl-elimination-list">
               {eliminationReveal.map((fighter, index) => (
-                <div className="wcl-eliminated-fighter" style={{ "--reveal-index": index }} key={fighter.id}>
+                <div className="wcl-eliminated-fighter" style={{ "--reveal-index": index }} key={`${tournament.phaseIndex}-${fighter.id}`}>
                   <img src={imageFor(fighterFor(fighter.id))} alt="" />
                   <strong>{fighter.name}</strong>
                   <span>✕</span>
