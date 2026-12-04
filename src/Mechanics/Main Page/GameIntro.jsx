@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { getAudioSettings, getMusicBeatInfo } from "../../audio/audioManager.js";
+import { getAudioSettings, getMusicBeatInfo, initializeAudio, resumeMusic } from "../../audio/audioManager.js";
 import "./GameIntro.css";
 
 const INTRO_SLIDES = [
@@ -97,6 +97,14 @@ export default function GameIntro({ onComplete }) {
     return () => window.clearInterval(playbackCheck);
   }, [musicStarted]);
 
+  // A real button press gives the browser the user gesture it needs to
+  // authorize background music playback. Keep the intro gated until playback
+  // is confirmed by getMusicBeatInfo() above.
+  const startPlayback = useCallback(() => {
+    initializeAudio();
+    resumeMusic();
+  }, []);
+
   const finishIntro = useCallback(() => {
     if (finished) return;
     setFinished(true);
@@ -158,6 +166,21 @@ export default function GameIntro({ onComplete }) {
     <main className={`game-intro ${isFinal ? "is-final" : ""}`} aria-live="polite">
       <div className="game-intro-grid" />
       <div className="game-intro-scanlines" />
+
+      {!musicStarted && (
+        <div className="game-intro-play-gate">
+          <button
+            type="button"
+            className="game-intro-play-prompt"
+            onClick={startPlayback}
+            aria-label="Click here to start the game and enable music"
+          >
+            <span className="game-intro-play-icon" aria-hidden="true">▶</span>
+            <span>CLICK HERE TO PLAY</span>
+            <small>START THE INTRO &amp; MUSIC</small>
+          </button>
+        </div>
+      )}
 
       {!isFinal ? (
         <section key={slide.id} className={`game-intro-card ${slide.className}`}>
