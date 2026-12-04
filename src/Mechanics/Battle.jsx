@@ -1412,7 +1412,26 @@ const stunOptions = {
               },
             })
           : levelConfig.leaderboardTournament
-            ? navigate("/leaderboard-tournament")
+            ? (() => {
+                // A pause-menu forfeit is an explicit tournament loss, not a
+                // neutral exit. Send the same result payload as a completed
+                // battle so the leaderboard records the loss and awards 1 point.
+                clearCompletedLeaderboardBattle(leaderboardMatchId);
+                navigate("/leaderboard-tournament", {
+                  state: {
+                    leaderboardTournamentResult: {
+                      matchId: leaderboardMatchId,
+                      won: false,
+                      draw: false,
+                      forfeited: true,
+                      damageDealt: 0,
+                      opponentDamageDealt: 0,
+                      attacksUsed: 0,
+                      opponentAttacksUsed: 0,
+                    },
+                  },
+                });
+              })()
             : navigate("/")}
       />}
       {showRoundIntro && !knockout && (
