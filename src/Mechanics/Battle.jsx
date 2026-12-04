@@ -177,6 +177,88 @@ function getIncomingResourceSnapshot(fighter) {
   };
 }
 
+function getIncomingEffectWarnings(attack) {
+  if (!attack) return [];
+
+  const warnings = [];
+  const healthDrain = Number(attack.debuff?.health) < 0
+    ? Math.abs(Number(attack.debuff.health))
+    : Number(attack.healthDrain) > 0
+      ? Number(attack.healthDrain)
+      : 0;
+
+  if (healthDrain > 0) {
+    warnings.push({
+      type: "health-drain",
+      icon: "🩸",
+      title: "HEALTH DRAIN",
+      detail: `DRAINS ${healthDrain} HEALTH`,
+    });
+  }
+
+  const buffs = Object.entries(attack.buff ?? {}).filter(
+    ([stat, amount]) => stat !== "health" && typeof amount === "number" && amount !== 0,
+  );
+  if (buffs.length) {
+    warnings.push({
+      type: "buff",
+      icon: "⬆",
+      title: "BUFF WARNING",
+      detail: buffs.map(([stat, amount]) => `${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}`).join(" · "),
+    });
+  }
+
+  const debuffs = Object.entries(attack.debuff ?? {}).filter(
+    ([stat, amount]) => stat !== "health" && typeof amount === "number" && amount !== 0,
+  );
+  if (debuffs.length) {
+    warnings.push({
+      type: "debuff",
+      icon: "⬇",
+      title: "DEBUFF WARNING",
+      detail: debuffs.map(([stat, amount]) => `${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}`).join(" · "),
+    });
+  }
+
+  const selfHeal = attack.heal?.target !== "opponent" &&
+    (Number(attack.heal?.amount) > 0 || Object.values(attack.heal?.buff ?? {}).some(
+      (amount) => typeof amount === "number" && amount > 0,
+    ));
+  if (selfHeal) {
+    const healAmount = Number(attack.heal?.amount) > 0
+      ? `+${attack.heal.amount} HP`
+      : "RESTORES SELF STATS";
+    warnings.push({
+      type: "self-heal",
+      icon: "✚",
+      title: "SELF-HEAL",
+      detail: healAmount,
+    });
+  }
+
+  if (attack.stun) {
+    warnings.push({
+      type: "stun",
+      icon: "⚡",
+      title: "STUN WARNING",
+      detail: attack.stun.type === "selected"
+        ? `DISABLES ${attack.stun.amount ?? 1} SELECTED ATTACK(S)`
+        : `DISABLES ${attack.stun.amount ?? 1} OPPONENT ATTACK(S)`,
+    });
+  }
+
+  if (Number(attack.poison?.stacks) > 0 && Number(attack.poison?.damagePerStack) > 0) {
+    warnings.push({
+      type: "poison",
+      icon: "☠",
+      title: "POISON WARNING",
+      detail: `${attack.poison.stacks} STACK(S) · ${attack.poison.damagePerStack} DAMAGE PER STACK / TURN`,
+    });
+  }
+
+  return warnings;
+}
+
 function RoundIntroHealthBar({ fighter }) {
   const maximumHealth = Number(fighter.maximumHealth) || 1;
   const health = Math.max(0, Number(fighter.health) || 0);
@@ -1432,6 +1514,24 @@ const stunOptions = {
                     {aiAttack.image && (
                       <div className="incoming-attack-image">
                         <img src={aiAttack.image} alt={aiAttack.name} />
+                      </div>
+                    )}
+                    {getIncomingEffectWarnings(aiAttack).length > 0 && (
+                      <div className="incoming-effect-warnings" aria-label="Incoming attack effects">
+                        {getIncomingEffectWarnings(aiAttack).map((warning, index) => (
+                          <div
+                            className={`incoming-effect-warning incoming-effect-${warning.type}`}
+                            key={`${warning.type}-${index}`}
+                            role="alert"
+                          >
+                            <span className="incoming-effect-icon" aria-hidden="true">{warning.icon}</span>
+                            <span className="incoming-effect-copy">
+                              <strong>{warning.title}</strong>
+                              <small>{warning.detail}</small>
+                            </span>
+                            <span className="incoming-effect-alert-mark" aria-hidden="true">!</span>
+                          </div>
+                        ))}
                       </div>
                     )}
                     <div id="aiAttackStats">
