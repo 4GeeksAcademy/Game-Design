@@ -96,6 +96,12 @@ export default function LeaderboardTournament() {
   const finalRevealStartedRef = useRef(false);
   const processedResultIdsRef = useRef(new Set());
   const playNextMatchLockRef = useRef(false);
+  const [cinematicExiting, setCinematicExiting] = useState(false);
+  const fadeCinematic = (setter, nextValue = null, afterExit = null) => {
+    if (cinematicExiting) return;
+    setCinematicExiting(true);
+    window.setTimeout(() => { setter(nextValue); setCinematicExiting(false); if (afterExit) afterExit(); }, 420);
+  };
 
   const unlocked = useMemo(() => new Set(unlockedIds), [unlockedIds]);
   // The player must own their selected fighter, but CPU entrants are drawn
@@ -152,8 +158,8 @@ export default function LeaderboardTournament() {
     const isFinalLeaderboard = hasPlacementSequence && challengeResultReveal.stage >= 3;
     const revealDuration = !hasPlacementSequence ? 2800 : isFinalLeaderboard ? 3400 : 2050;
     const timer = window.setTimeout(() => {
-      if (!hasPlacementSequence || isFinalLeaderboard) setChallengeResultReveal(null);
-      else setChallengeResultReveal((current) => current ? { ...current, stage: current.stage + 1 } : current);
+      if (!hasPlacementSequence || isFinalLeaderboard) fadeCinematic(setChallengeResultReveal);
+      else fadeCinematic(setChallengeResultReveal, (current) => current ? { ...current, stage: current.stage + 1 } : current);
     }, revealDuration);
     return () => window.clearTimeout(timer);
   }, [challengeResultReveal]);
@@ -162,8 +168,8 @@ export default function LeaderboardTournament() {
     if (!finalResultsReveal) return undefined;
     const isLastReveal = finalResultsReveal.stage >= 3;
     const timer = window.setTimeout(() => {
-      if (isLastReveal) setFinalResultsReveal(null);
-      else setFinalResultsReveal((current) => current ? { ...current, stage: current.stage + 1 } : current);
+      if (isLastReveal) fadeCinematic(setFinalResultsReveal);
+      else fadeCinematic(setFinalResultsReveal, (current) => current ? { ...current, stage: current.stage + 1 } : current);
     }, finalResultsReveal.stage === 0 ? 1800 : 2100);
     return () => window.clearTimeout(timer);
   }, [finalResultsReveal]);
@@ -202,7 +208,7 @@ export default function LeaderboardTournament() {
     const playerWon = Boolean(result.won);
     const draw = Boolean(result.draw);
     const winnerId = draw ? null : playerWon ? player?.id : (oneId === player?.id ? twoId : oneId);
-    const previousPlayerRank = getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.isPlayer) + 1;
+    const previousPlayerRank = Number(tournament.matchDayStartPlayerRank) || getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.isPlayer) + 1;
     let updatedParticipants = applyLeaderboardMatch(
       tournament.participants.map((fighter) => ({ ...fighter })),
       oneId,
@@ -241,7 +247,9 @@ export default function LeaderboardTournament() {
       challengeHistory: completedChallengeHistory,
       matchDay: resolvedMatchDay,
       matchDayStarted: false,
+      matchDayStartPlayerRank: null,
       pendingHumanMatch: null,
+      pendingCpuPairings: [],
       completedMatchIds: [...new Set([...(tournament.completedMatchIds || []), resultId])],
       pairHistory: [...new Set([...(tournament.pairHistory || []), [oneId, twoId].sort().join("::")])],
       status: isFinalMatch ? "complete" : "ready",
@@ -263,8 +271,7 @@ export default function LeaderboardTournament() {
     if (!rankMovementReveal || challengeResultReveal || eliminationReveal || showTournamentIntro || specialPhaseReveal) return undefined;
     const timer = window.setTimeout(() => {
       const shouldResolvePhase = rankMovementReveal.resolvePhase;
-      setRankMovementReveal(null);
-      if (shouldResolvePhase) advancePhase();
+      fadeCinematic(setRankMovementReveal, null, () => { if (shouldResolvePhase) advancePhase(); });
     }, 2800);
     return () => window.clearTimeout(timer);
   }, [rankMovementReveal, challengeResultReveal, eliminationReveal, showTournamentIntro, specialPhaseReveal]);
@@ -274,13 +281,13 @@ export default function LeaderboardTournament() {
     // elimination reveal's display timer so the eliminators are not hidden
     // underneath the longer podium animation.
     if (!eliminationReveal || challengeResultReveal) return undefined;
-    const timer = window.setTimeout(() => setEliminationReveal(null), 5600);
+    const timer = window.setTimeout(() => fadeCinematic(setEliminationReveal), 5600);
     return () => window.clearTimeout(timer);
   }, [eliminationReveal, challengeResultReveal]);
 
   useEffect(() => {
     if (!showTournamentIntro) return undefined;
-    const timer = window.setTimeout(() => setShowTournamentIntro(false), 3200);
+    const timer = window.setTimeout(() => fadeCinematic(setShowTournamentIntro, false), 3200);
     return () => window.clearTimeout(timer);
   }, [showTournamentIntro]);
 
@@ -288,7 +295,7 @@ export default function LeaderboardTournament() {
     // Do not let a phase announcement expire behind another cinematic.
     // Its full display duration starts only when it is actually visible.
     if (!showChallengeReveal || showTournamentIntro || challengeResultReveal || eliminationReveal || specialPhaseReveal || rankMovementReveal) return undefined;
-    const timer = window.setTimeout(() => setShowChallengeReveal(false), 6500);
+    const timer = window.setTimeout(() => fadeCinematic(setShowChallengeReveal, false), 6500);
     return () => window.clearTimeout(timer);
   }, [showChallengeReveal, showTournamentIntro, challengeResultReveal, eliminationReveal, specialPhaseReveal, rankMovementReveal]);
 
@@ -383,7 +390,7 @@ export default function LeaderboardTournament() {
       if (one.isPlayer || two.isPlayer) {
         const opponentId = one.isPlayer ? twoId : oneId;
         const finalMatch = { ...finalPair, isFinal: true };
-        const pendingFinalTournament = { ...tournament, pendingHumanMatch: finalMatch, matchDayStarted: true };
+        const pendingFinalTournament = { ...tournament, pendingHumanMatch: finalMatch, pendingCpuPairings: [], matchDayStarted: false, matchDayStartPlayerRank: getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.isPlayer) + 1 };
         saveLeaderboardTournament(pendingFinalTournament);
         setTournament(pendingFinalTournament);
         setOpponentIntro({
@@ -431,31 +438,20 @@ export default function LeaderboardTournament() {
       playNextMatchLockRef.current = false;
       return;
     }
-    const simulated = simulateCpuPairings(tournament, pairings, currentPhase.roundLimit);
-    const updated = {
-      ...tournament,
-      participants: simulated.participants,
-      completedMatchIds: [...tournament.completedMatchIds, ...simulated.completedIds],
-      pairHistory: [...tournament.pairHistory, ...simulated.history],
-      matchDayStarted: true,
-    };
-    if (simulated.humanPair) {
-      const [oneId, twoId] = simulated.humanPair.fighterIds;
+    const humanPair = pairings.find((pair) => pair.fighterIds.some((id) => id === player?.id));
+    if (humanPair) {
+      const [oneId, twoId] = humanPair.fighterIds;
       const opponentId = oneId === player.id ? twoId : oneId;
-      updated.pendingHumanMatch = simulated.humanPair;
-      saveLeaderboardTournament(updated);
-      setTournament(updated);
-      const opponent = updated.participants.find((fighter) => fighter.id === opponentId);
-      setOpponentIntro({
-        match: simulated.humanPair,
-        opponentId,
-        opponent,
-        position: getLeaderboardStandings(updated.participants).findIndex((fighter) => fighter.id === opponentId) + 1,
-        roundLimit: currentPhase.roundLimit,
-        isFinal: false,
-      });
+      const opponent = tournament.participants.find((fighter) => fighter.id === opponentId);
+      const pending = { ...tournament, pendingHumanMatch: humanPair, pendingCpuPairings: pairings.filter((pair) => pair.id !== humanPair.id), matchDayStarted: false, matchDayStartPlayerRank: getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.isPlayer) + 1 };
+      saveLeaderboardTournament(pending);
+      setTournament(pending);
+      setOpponentIntro({ match: humanPair, opponentId, opponent, position: getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.id === opponentId) + 1, roundLimit: currentPhase.roundLimit, isFinal: false });
       return;
     }
+    // CPU-only matchdays may still resolve immediately if the player was eliminated.
+    const simulated = simulateCpuPairings(tournament, pairings, currentPhase.roundLimit);
+    const updated = { ...tournament, participants: simulated.participants, completedMatchIds: [...tournament.completedMatchIds, ...simulated.completedIds], pairHistory: [...tournament.pairHistory, ...simulated.history], matchDayStarted: true };
     updated.matchDay += 1;
     updated.matchDayStarted = false;
     // Persist CPU-only matchdays before returning control to the player so a
@@ -485,6 +481,18 @@ export default function LeaderboardTournament() {
   const enterIntroducedMatch = () => {
     if (!opponentIntro || !player || !tournament) return;
     const { match, opponentId, opponent, roundLimit, isFinal } = opponentIntro;
+    // CPU pairings are resolved only when the player commits to entering battle.
+    if (!isFinal && tournament.pendingCpuPairings?.length) {
+      const beforeRank = Number(tournament.matchDayStartPlayerRank) || getLeaderboardStandings(tournament.participants).findIndex((fighter) => fighter.isPlayer) + 1;
+      const simulated = simulateCpuPairings(tournament, tournament.pendingCpuPairings, roundLimit);
+      const resolved = { ...tournament, participants: simulated.participants, completedMatchIds: [...new Set([...(tournament.completedMatchIds || []), ...simulated.completedIds])], pairHistory: [...new Set([...(tournament.pairHistory || []), ...simulated.history])], pendingCpuPairings: [], matchDayStarted: true, matchDayStartPlayerRank: beforeRank };
+      saveLeaderboardTournament(resolved);
+      setTournament(resolved);
+    } else {
+      const ready = { ...tournament, matchDayStarted: true };
+      saveLeaderboardTournament(ready);
+      setTournament(ready);
+    }
     navigate("/battle", {
       state: {
         gameMode: "leaderboard-tournament",
@@ -825,7 +833,7 @@ export default function LeaderboardTournament() {
         </div>
       )}
       {selectedProfile && (
-        <div className="wcl-cinematic-overlay wcl-player-profile-overlay" role="dialog" aria-modal="true" aria-labelledby="wcl-profile-dialog-title" onClick={(event) => { if (event.target === event.currentTarget) setSelectedProfileId(null); }}>
+        <div className={"wcl-cinematic-overlay wcl-player-profile-overlay" + (cinematicExiting ? " is-exiting" : "")} role="dialog" aria-modal="true" aria-labelledby="wcl-profile-dialog-title" onClick={(event) => { if (event.target === event.currentTarget) setSelectedProfileId(null); }}>
           <section className="wcl-player-detail-card">
             <button type="button" className="wcl-profile-close" onClick={() => setSelectedProfileId(null)} aria-label="Close player profile">×</button>
             <div className="wcl-player-detail-hero">
@@ -868,7 +876,7 @@ export default function LeaderboardTournament() {
         </div>
       )}
       {rankMovementReveal && !challengeResultReveal && !eliminationReveal && !showTournamentIntro && !specialPhaseReveal && (
-        <div className="wcl-cinematic-overlay wcl-rank-reveal-overlay" role="dialog" aria-modal="true" aria-label="Leaderboard position update">
+        <div className={"wcl-cinematic-overlay wcl-rank-reveal-overlay" + (cinematicExiting ? " is-exiting" : "")} role="dialog" aria-modal="true" aria-label="Leaderboard position update">
           <div className={"wcl-rank-reveal-card " + (rankMovementReveal.delta > 0 ? "up" : rankMovementReveal.delta < 0 ? "down" : "same")}>
             <p>LEADERBOARD UPDATE</p>
             <span className="wcl-rank-reveal-symbol">{rankMovementReveal.delta > 0 ? "▲" : rankMovementReveal.delta < 0 ? "▼" : "="}</span>
@@ -879,7 +887,7 @@ export default function LeaderboardTournament() {
         </div>
       )}
       {opponentIntro && (
-        <div className="wcl-cinematic-overlay wcl-opponent-intro-overlay" role="dialog" aria-modal="true" aria-labelledby="wcl-opponent-intro-title">
+        <div className={"wcl-cinematic-overlay wcl-opponent-intro-overlay" + (cinematicExiting ? " is-exiting" : "")} role="dialog" aria-modal="true" aria-labelledby="wcl-opponent-intro-title">
           <div className="wcl-opponent-intro-card">
             <p className="wcl-kicker">{opponentIntro.isFinal ? "THE GRAND FINAL" : "YOUR NEXT LEAGUE MATCH"}</p>
             <span className="wcl-opponent-intro-label">YOUR NEXT OPPONENT</span>
@@ -892,12 +900,12 @@ export default function LeaderboardTournament() {
             </div>
             <p className="wcl-opponent-intro-copy">The next contender is waiting. Prepare yourself.</p>
             <button className="wcl-primary" type="button" onClick={enterIntroducedMatch}>ENTER THE ARENA ▶</button>
-            <button className="wcl-secondary" type="button" onClick={() => { setOpponentIntro(null); playNextMatchLockRef.current = false; }}>BACK TO LEADERBOARD</button>
+            <button className="wcl-secondary" type="button" onClick={() => { fadeCinematic(setOpponentIntro); playNextMatchLockRef.current = false; }}>BACK TO LEADERBOARD</button>
           </div>
         </div>
       )}
       {showTournamentIntro && (
-        <div className="wcl-cinematic-overlay">
+        <div className={"wcl-cinematic-overlay" + (cinematicExiting ? " is-exiting" : "")}>
           <div className="wcl-cinematic-card">
             <p>WILD CARDS PRESENTS</p>
             <h1>THE LEAGUE</h1>
@@ -907,7 +915,7 @@ export default function LeaderboardTournament() {
         </div>
       )}
       {showChallengeReveal && tournament?.phaseChallenge && !showTournamentIntro && !challengeResultReveal && !eliminationReveal && !specialPhaseReveal && !rankMovementReveal && (
-        <div className="wcl-cinematic-overlay">
+        <div className={"wcl-cinematic-overlay" + (cinematicExiting ? " is-exiting" : "")}>
           <div className="wcl-challenge-reveal">
             <p>PHASE {tournament.phaseIndex + 1} · RANDOM CHALLENGE</p>
             <h2>{tournament.phaseChallenge.title}</h2>
@@ -917,7 +925,7 @@ export default function LeaderboardTournament() {
         </div>
       )}
       {challengeResultReveal && (
-        <div key={challengeResultReveal.revealPlacements ? "challenge-placement-" + challengeResultReveal.stage : "challenge-result"} className="wcl-cinematic-overlay wcl-result-reveal-overlay">
+        <div key={challengeResultReveal.revealPlacements ? "challenge-placement-" + challengeResultReveal.stage : "challenge-result"} className={"wcl-cinematic-overlay wcl-result-reveal-overlay" + (cinematicExiting ? " is-exiting" : "")}>
           <div className="wcl-challenge-result">
             <p>PHASE {challengeResultReveal.revealPlacements ? (tournament?.phaseIndex ?? 0) + 1 : "CHALLENGE"} · RESULTS</p>
             <h2>{challengeResultReveal.challenge.title}</h2>
@@ -957,12 +965,12 @@ export default function LeaderboardTournament() {
                 <span>{challengeResultReveal.winner ? "TOP PERFORMER THIS PHASE" : "NO PERFORMANCE RECORDED"}</span>
               </>
             )}
-            <button className="wcl-primary" type="button" onClick={() => setChallengeResultReveal(null)}>SKIP / CONTINUE</button>
+            <button className="wcl-primary" type="button" onClick={() => fadeCinematic(setChallengeResultReveal)}>SKIP / CONTINUE</button>
           </div>
         </div>
       )}
       {eliminationReveal?.length > 0 && !challengeResultReveal && (
-        <div key={`${tournament.phaseIndex}-${eliminationReveal.map((fighter) => fighter.id).join("-")}`} className="wcl-cinematic-overlay wcl-elimination-overlay" role="dialog" aria-modal="true" aria-label="Tournament eliminations">
+        <div key={`${tournament.phaseIndex}-${eliminationReveal.map((fighter) => fighter.id).join("-")}`} className={"wcl-cinematic-overlay wcl-elimination-overlay" + (cinematicExiting ? " is-exiting" : "")} role="dialog" aria-modal="true" aria-label="Tournament eliminations">
           <div className="wcl-elimination-card">
             <p>THE LEAGUE HAS SPOKEN</p>
             <h2>ELIMINATED</h2>
@@ -976,22 +984,22 @@ export default function LeaderboardTournament() {
                 </div>
               ))}
             </div>
-            <button className="wcl-primary" type="button" onClick={() => setEliminationReveal(null)}>CONTINUE THE LEAGUE</button>
+            <button className="wcl-primary" type="button" onClick={() => fadeCinematic(setEliminationReveal)}>CONTINUE THE LEAGUE</button>
           </div>
         </div>
       )}
       {specialPhaseReveal && !challengeResultReveal && !eliminationReveal && !rankMovementReveal && !showTournamentIntro && (
-        <div key={"special-phase-" + specialPhaseReveal.kind} className="wcl-cinematic-overlay wcl-special-overlay">
+        <div key={"special-phase-" + specialPhaseReveal.kind} className={"wcl-cinematic-overlay wcl-special-overlay" + (cinematicExiting ? " is-exiting" : "")}>
           <div className={"wcl-special-card " + specialPhaseReveal.kind}>
             <p>THE SIX-FIGHTER SPECIAL PHASE</p>
             <h2>{specialPhaseReveal.title}</h2>
             <strong>{specialPhaseReveal.message}</strong>
-            <button className="wcl-primary" type="button" onClick={() => setSpecialPhaseReveal(null)}>UNDERSTOOD</button>
+            <button className="wcl-primary" type="button" onClick={() => fadeCinematic(setSpecialPhaseReveal)}>UNDERSTOOD</button>
           </div>
         </div>
       )}
       {finalResultsReveal && (
-        <div key={"final-results-stage-" + finalResultsReveal.stage} className="wcl-cinematic-overlay wcl-final-results-overlay">
+        <div key={"final-results-stage-" + finalResultsReveal.stage} className={"wcl-cinematic-overlay wcl-final-results-overlay" + (cinematicExiting ? " is-exiting" : "")}>
           <div className="wcl-final-results-card">
             <p>THE LEAGUE HAS ENDED</p>
             {finalResultsReveal.stage === 0 ? (
