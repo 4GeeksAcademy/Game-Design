@@ -138,3 +138,12 @@
 .wcl-no-challenges{padding:14px;border:1px dashed #ffffff30;border-radius:6px;color:#9bb1c4;font-size:.72rem;text-align:center}
 .wcl-profile-done{width:100%;margin-top:16px}
 @media(max-width:520px){.wcl-player-detail-card{padding:18px}.wcl-player-detail-hero{gap:12px}.wcl-player-detail-hero>img{width:92px;height:118px}.wcl-player-detail-hero h2{font-size:1.15rem}.wcl-detail-record{gap:5px}.wcl-detail-record strong{font-size:1.2rem}.wcl-detail-record span{font-size:.45rem}.wcl-detail-challenges li{grid-template-columns:24px minmax(0,1fr)}.wcl-detail-challenges li em{grid-column:2}}
+
+
+/* The leaderboard toggle opens the live phase challenge rankings, not league points. */
+.wcl-challenge-leaderboard .wcl-standings-heading p{margin:5px 0 0;color:#ffca62;font-size:.62rem;font-weight:900;letter-spacing:.1em}
+.wcl-challenge-board-metric{display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;padding:8px 10px;border:1px solid #13d5ff35;border-radius:5px;background:#13d5ff0b}
+.wcl-challenge-board-metric span{color:#9bb1c4;font-size:.55rem;font-weight:900;letter-spacing:.1em}
+.wcl-challenge-board-metric strong{color:#13d5ff;font-size:.72rem;letter-spacing:.1em}
+.wcl-detail-overall-rank{display:block;margin-top:5px;color:#9bb1c4;font-size:.55rem;font-weight:900;letter-spacing:.08em}
+.wcl-detail-current-score{display:block;margin-top:5px;color:#ffca62;font-size:.57rem;font-weight:900;letter-spacing:.07em}
