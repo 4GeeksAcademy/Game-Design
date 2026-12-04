@@ -3,8 +3,8 @@ import KenpachiImage from "../../assets/img/Kenpachi.png";
 import Attack1 from "../../assets/img/Attack_IMAGES/Overwhelming Slash.webp";
 import Attack2 from "../../assets/img/Attack_IMAGES/Head-on Assault.jpeg";
 import Attack3 from "../../assets/img/Attack_IMAGES/Battle Lust.jpeg";
-import Attack4 from "../../assets/img/Attack_IMAGES/GasStar.jpeg";
-import Attack5 from "../../assets/img/Attack_IMAGES/Kendo Strike.jpeg";
+import Attack4 from "../../assets/img/Attack_IMAGES/Kendo Strike.jpeg";
+import Attack5 from "../../assets/img/Attack_IMAGES/Nozarashi.jpeg";
 import Attack6 from "../../assets/img/Attack_IMAGES/Relentless Cleeve.jpeg";
 
 
@@ -90,7 +90,7 @@ const Kenpachi = {
       state: true,
       duration: 2,
       buff: {
-        health: 40,
+        health: 20,
         agility: 20,
         manaRegen: 15,
         cooldown: 1,

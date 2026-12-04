@@ -24,7 +24,7 @@ const Shizune = {
 
   mana: 95,
   maximumMana: 95,
-  manaRegen: 47,
+  manaRegen: 39,
 
   defense: {
     amount: 35,
@@ -78,7 +78,7 @@ const Shizune = {
       damage: 0,
       speed: 45,
       cost: 15,
-      turnCooldown: 2,
+      uses: 1,
       state: true,
       poison: { stacks: 3, damagePerStack: 4 },
     },
@@ -103,13 +103,13 @@ const Shizune = {
       name: "Poison Injection",
       image: PoisonInjectionImage,
       description: "Shizune closes the distance and injects a concentrated toxin with a senbon.",
-      damage: 20,
-      speed: 12,
+      damage: 10,
+      speed: 15,
       cost: 13,
       locked: true,
       unlockCost: 25000,
       state: true,
-      poison: { stacks: 1, damagePerStack: 10 },
+      poison: { stacks: 1, damagePerStack: 5 },
       poisonRequiresHit: true,
     },
     
@@ -169,7 +169,7 @@ const Shizune = {
       damage: 12,
       speed: 90,
       cost: 43,
-      turnCooldown: 4,
+      uses: 1,
       locked: true,
       unlockCost: 50000,
       state: true,

@@ -134,7 +134,7 @@ const Toga = {
       image: Attack6,
       damage: 45,
       speed: 70,
-      cost: 48,
+      cost: 38,
       state: true,
       buffRequiresHit: true,
       debuffRequiresHit: true,

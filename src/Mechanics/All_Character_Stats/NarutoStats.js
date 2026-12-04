@@ -16,7 +16,7 @@ const Naruto = {
   health: 140,
   mana: 175,
   maximumMana: 175,
-  manaRegen: 89,
+  manaRegen: 69,
   cooldown: 3,
   maximumCooldown: 3,
   recovery: 1,
