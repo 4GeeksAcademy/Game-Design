@@ -523,3 +523,24 @@
   .wcl-customize-attacks-button:before,
   .wcl-customize-attacks-arrow{transition:none}
 }
+
+/* NEXT PHASE cinematic — shown after eliminations, before the new challenge. */
+.wcl-next-phase-overlay{z-index:120}
+.wcl-next-phase-card{position:relative;width:min(680px,92vw);padding:clamp(30px,5vw,58px);overflow:hidden;text-align:center;color:#f5fbff;background:radial-gradient(ellipse at 50% 0%,#1a8dbb45,transparent 55%),linear-gradient(145deg,#101d31 0%,#101426 58%,#1d1230 100%);border:1px solid #62dcff9c;box-shadow:0 0 0 1px #0a1729,0 0 55px #16cfff35,inset 0 0 42px #1d9fc21a;animation:wcl-next-phase-enter .72s cubic-bezier(.16,1,.3,1) both}
+.wcl-next-phase-card:before,.wcl-next-phase-card:after{content:"";position:absolute;pointer-events:none;inset:12px;border:1px solid #7be5ff30;clip-path:polygon(0 0,24% 0,24% 2px,2px 2px,2px 24%,0 24%,0 0,100% 0,100% 24%,calc(100% - 2px) 24%,calc(100% - 2px) 2px,76% 2px,76% 0)}
+.wcl-next-phase-card:after{inset:-45%;border:0;background:conic-gradient(from 0deg,transparent 0 78%,#61dfff17 86%,transparent 94%);animation:wcl-next-phase-orbit 9s linear infinite}
+.wcl-next-phase-emblem{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 18px;color:#a5f2ff;font-size:35px;border:1px solid #65dcff8c;border-radius:50%;background:radial-gradient(circle,#24bce13b,#0d243c);box-shadow:0 0 26px #36cfff55;animation:wcl-next-phase-pulse 2s ease-in-out infinite}
+.wcl-next-phase-card>p{position:relative;z-index:1;margin:0 0 12px;color:#8eeaff;font-size:.76rem;font-weight:900;letter-spacing:.22em}
+.wcl-next-phase-card h2{position:relative;z-index:1;margin:0;color:#fff;font-size:clamp(2.4rem,7vw,5rem);font-weight:1000;line-height:.98;letter-spacing:-.045em;text-shadow:0 0 25px #34cfff66}
+.wcl-next-phase-card>strong{position:relative;z-index:1;display:block;margin:15px 0 25px;color:#f4d58d;font-size:clamp(1rem,2.5vw,1.35rem);letter-spacing:.14em}
+.wcl-next-phase-stats{position:relative;z-index:1;display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 auto 24px}
+.wcl-next-phase-stats span{min-width:150px;padding:12px 16px;color:#a9c9dc;background:#0a1425a8;border:1px solid #4bc5e84d;font-size:.67rem;font-weight:800;letter-spacing:.1em}
+.wcl-next-phase-stats b{display:block;margin-bottom:3px;color:#fff;font-size:1.65rem}
+.wcl-next-phase-caption{position:relative;z-index:1;display:block;margin-bottom:23px;color:#b3c5da;font-size:.7rem;font-weight:800;letter-spacing:.2em}
+.wcl-next-phase-card .wcl-primary{position:relative;z-index:1;min-width:min(280px,100%);box-shadow:0 0 25px #19bde63b}
+.wcl-challenge-reveal-emoji{display:grid;place-items:center;width:76px;height:76px;margin:12px auto 15px;font-size:43px;border-radius:22px;background:linear-gradient(145deg,#ffffff16,#ffffff05);border:1px solid #ffffff35;box-shadow:0 0 28px #29c8ff25;animation:wcl-challenge-icon-pop .65s cubic-bezier(.16,1,.3,1) both}
+@keyframes wcl-next-phase-enter{from{opacity:0;transform:translateY(38px) scale(.9);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes wcl-next-phase-pulse{0%,100%{transform:scale(1);box-shadow:0 0 18px #36cfff38}50%{transform:scale(1.07);box-shadow:0 0 34px #36cfff80}}
+@keyframes wcl-next-phase-orbit{to{transform:rotate(360deg)}}
+@keyframes wcl-challenge-icon-pop{from{opacity:0;transform:scale(.45) rotate(-18deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.wcl-next-phase-card,.wcl-next-phase-emblem,.wcl-next-phase-card:after,.wcl-challenge-reveal-emoji{animation:none}}
