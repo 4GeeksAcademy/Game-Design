@@ -350,7 +350,7 @@ function BattleMatch() {
   const poisonQueueIndexRef = useRef(0);
   const [leaderboardFinalRoundPending, setLeaderboardFinalRoundPending] = useState(false);
   const [combatDefense, setCombatDefense] = useState(() => savedCompletedBattle?.combatDefense ?? 0);
-  const lastRewardedDamage = useRef(0);
+  const lastRewardedDamage = useRef(savedCompletedBattle?.damageDealt ?? 0);
   const rewardPaidRef = useRef(false);
 
   const aiControllerRef = useRef(null);
@@ -373,7 +373,7 @@ function BattleMatch() {
   }, [damageDealt, isStoryMode]);
 
   const [attacksUsed, setAttacksUsed] = useState(() => savedCompletedBattle?.attacksUsed ?? 0);
-  const lastRecordedAttacks = useRef(0);
+  const lastRecordedAttacks = useRef(savedCompletedBattle?.attacksUsed ?? 0);
 
   useEffect(() => {
     const newAttacks = attacksUsed - lastRecordedAttacks.current;
@@ -414,7 +414,7 @@ function BattleMatch() {
   const [comboBreakState, setComboBreakState] = useState(null);
   const [highestCombo, setHighestCombo] = useState(() => savedCompletedBattle?.highestCombo ?? 0);
   const comboStreakRef = useRef(0);
-  const highestComboRef = useRef(0);
+  const highestComboRef = useRef(savedCompletedBattle?.highestCombo ?? 0);
 
   const endComboStreak = useCallback(() => {
     const count = comboStreakRef.current;
