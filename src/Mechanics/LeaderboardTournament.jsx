@@ -136,6 +136,16 @@ export default function LeaderboardTournament() {
   );
   const phase = tournament ? getLeaderboardPhase(tournament) : LEADERBOARD_PHASES[0];
   const activeCount = tournament?.participants.filter((fighter) => !fighter.eliminated).length || 0;
+  // The danger zone always tracks the lowest-ranked active contenders,
+  // using the exact number scheduled to be eliminated in the current phase.
+  const dangerZoneCount = tournament && !isFinished
+    ? Math.min(getLeaderboardEliminationCount(tournament), activeCount)
+    : 0;
+  const dangerZoneIds = new Set(
+    dangerZoneCount > 0
+      ? standings.filter((fighter) => !fighter.eliminated).slice(-dangerZoneCount).map((fighter) => fighter.id)
+      : [],
+  );
   const player = tournament?.participants.find((fighter) => fighter.isPlayer);
   const isFinished = tournament?.status === "complete";
   const challengeStandings = useMemo(() => {
@@ -837,11 +847,11 @@ export default function LeaderboardTournament() {
               </div>
               <ol className="wcl-standings-list">
               {standings.map((fighter, index) => (
-                <li key={fighter.id} style={{ "--rank-index": index }} className={[fighter.isPlayer ? "is-player" : "", fighter.eliminated ? "is-eliminated" : ""].filter(Boolean).join(" ")} data-eliminated={fighter.eliminated ? "true" : "false"}>
-                  <button type="button" className="wcl-standing-profile-trigger" onClick={() => setSelectedProfileId(fighter.id)} aria-label={`View ${fighter.name}'s tournament profile`}>
+                <li key={fighter.id} style={{ "--rank-index": index }} className={[fighter.isPlayer ? "is-player" : "", fighter.eliminated ? "is-eliminated" : "", dangerZoneIds.has(fighter.id) ? "is-danger-zone" : ""].filter(Boolean).join(" ")} data-eliminated={fighter.eliminated ? "true" : "false"} data-danger-zone={dangerZoneIds.has(fighter.id) ? "true" : "false"}>
+                  <button type="button" className="wcl-standing-profile-trigger" onClick={() => setSelectedProfileId(fighter.id)} aria-label={`View ${fighter.name}'s tournament profile${dangerZoneIds.has(fighter.id) ? ", currently in the elimination danger zone" : ""}`}>
                     <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
                     <img src={imageFor(fighterFor(fighter.id))} alt="" />
-                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : "TOURNAMENT CONTENDER"}</small>{fighter.eliminated && <em className="wcl-ko-tag">K.O. · ELIMINATED</em>}</span>
+                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : "TOURNAMENT CONTENDER"}</small>{dangerZoneIds.has(fighter.id) && <em className="wcl-danger-tag">⚠ DANGER ZONE · AT RISK</em>}{fighter.eliminated && <em className="wcl-ko-tag">K.O. · ELIMINATED</em>}</span>
                     <strong className="wcl-points">{Number(fighter.points || 0).toLocaleString()}<small>LEAGUE PTS</small></strong>
                     <span className="wcl-profile-open-hint">VIEW PROFILE ↗</span>
                   </button>
