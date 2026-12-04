@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { getMusicBeatInfo } from "../../audio/audioManager.js";
+import { getAudioSettings, getMusicBeatInfo } from "../../audio/audioManager.js";
 import "./GameIntro.css";
 
 const INTRO_SLIDES = [
@@ -70,6 +70,32 @@ export default function GameIntro({ onComplete }) {
   const [isFinal, setIsFinal] = useState(false);
   const [finalWordIndex, setFinalWordIndex] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [musicStarted, setMusicStarted] = useState(() => {
+    const audioSettings = getAudioSettings();
+    return audioSettings.muted || audioSettings.music <= 0 || getMusicBeatInfo().isPlaying;
+  });
+
+  // Do not begin the timed intro until the menu theme is actually audible.
+  // Muting all audio or setting background music to zero intentionally skips
+  // this gate so players who prefer silence can enter the game immediately.
+  useEffect(() => {
+    if (musicStarted) return undefined;
+
+    const checkMusicPlayback = () => {
+      const audioSettings = getAudioSettings();
+      if (
+        audioSettings.muted ||
+        audioSettings.music <= 0 ||
+        getMusicBeatInfo().isPlaying
+      ) {
+        setMusicStarted(true);
+      }
+    };
+
+    checkMusicPlayback();
+    const playbackCheck = window.setInterval(checkMusicPlayback, 100);
+    return () => window.clearInterval(playbackCheck);
+  }, [musicStarted]);
 
   const finishIntro = useCallback(() => {
     if (finished) return;
@@ -78,7 +104,7 @@ export default function GameIntro({ onComplete }) {
   }, [finished, onComplete]);
 
   useEffect(() => {
-    if (finished) return undefined;
+    if (finished || !musicStarted) return undefined;
 
     const currentSlide = INTRO_SLIDES[slideIndex];
     const visibleLineBeats = currentSlide
@@ -112,7 +138,7 @@ export default function GameIntro({ onComplete }) {
     }, isFinal && finalWordIndex === 2 ? stepDuration : delay);
 
     return () => window.clearTimeout(timer);
-  }, [slideIndex, lineIndex, isFinal, finalWordIndex, finished, finishIntro]);
+  }, [slideIndex, lineIndex, isFinal, finalWordIndex, finished, musicStarted, finishIntro]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
