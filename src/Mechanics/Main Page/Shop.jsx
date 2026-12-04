@@ -50,6 +50,7 @@ function Shop() {
   const [unlocked, setUnlocked] = useState(() => getUnlockedCharacters());
   const [message, setMessage] = useState("");
   const [purchaseReveal, setPurchaseReveal] = useState(null);
+  const [recentlyUnlockedId, setRecentlyUnlockedId] = useState(null);
 
   useEffect(() => {
     const updateCoins = () => setCoins(getCoins());
@@ -127,7 +128,11 @@ function Shop() {
             <p className="shop-unlock-success">ROSTER EXPANDED</p>
             <h2 id="shop-unlock-title">{purchaseReveal.name}</h2>
             <strong>IS READY FOR BATTLE!</strong>
-            <button type="button" onClick={() => setPurchaseReveal(null)}>AWESOME · CONTINUE</button>
+            <button type="button" onClick={() => {
+              setPurchaseReveal(null);
+              setRecentlyUnlockedId(purchaseReveal.id);
+              window.setTimeout(() => setRecentlyUnlockedId(null), 950);
+            }}>AWESOME · CONTINUE</button>
           </div>
         </div>
       )}
@@ -142,7 +147,7 @@ function Shop() {
 
             return (
               <article
-                className={"shop-card" + (isUnlocked ? " shop-card-unlocked" : "") + (purchaseReveal?.id === fighter.id ? " shop-card-just-unlocked" : "")}
+                className={"shop-card" + (isUnlocked ? " shop-card-unlocked" : "") + (recentlyUnlockedId === fighter.id ? " shop-card-just-unlocked" : "")}
                 key={fighter.id}
               >
                 <div className="shop-portrait">
