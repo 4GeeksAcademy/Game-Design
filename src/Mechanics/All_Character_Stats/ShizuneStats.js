@@ -121,10 +121,6 @@ const Shizune = {
       cost: 22,
       turnCooldown: 2,
       state: true,
-      heal: {
-        amount: 42,
-        target: "selected",
-      },
       buff: { health: 30, }
 
     },

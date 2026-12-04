@@ -18,7 +18,7 @@ const Toga = {
 
   mana: 150,
   maximumMana: 150,
-  manaRegen: 27,
+  manaRegen: 47,
 
   defense: {
     amount: 10,
@@ -42,7 +42,7 @@ const Toga = {
       buffRequiresHit: true,
       debuffRequiresHit: true,
       buff: {
-        health: 6,
+        health: 7,
         agility: 3,
       },
       debuff: {
@@ -61,7 +61,7 @@ const Toga = {
       buffRequiresHit: true,
       debuffRequiresHit: true,
       buff: {
-        health: 9,
+        health: 11,
         agility: 4,
       },
       debuff: {
@@ -73,17 +73,18 @@ const Toga = {
       // Official move name
       name: "Blood Sucker",
       locked: true,
-      unlockCost: 3000,
+      unlockCost: 30000,
       image: Attack3,
-      damage: 20,
+      damage: 30,
       speed: 35,
       cost: 18,
       state: true,
       buffRequiresHit: true,
+      turnCooldown: 6
       buff: {
-        health: 20,
+        health: 65,
         mana: 35,
-        manaRegen: 5,
+        manaRegen: 34,
       },
     },
 
@@ -91,8 +92,8 @@ const Toga = {
       // Descriptive gameplay name, not an official named technique
       name: "Close-Quarters Knife Combo",
       image: Attack4,
-      damage: 50,
-      speed: 45,
+      damage: 60,
+      speed: 65,
       cost: 25,
       state: true,
       buffRequiresHit: true,
@@ -111,8 +112,8 @@ const Toga = {
       // Official ultimate move
       name: "Vampiric Flurry: Crimson Scythe",
       image: Attack5,
-      damage: 42,
-      speed: 22,
+      damage: 73,
+      speed: 42,
       cost: 38,
       state: true,
       buffRequiresHit: true,
@@ -129,7 +130,7 @@ const Toga = {
 
       name: "Deadly Strike: Gory Stab",
       locked: true,
-      unlockCost: 7000,
+      unlockCost: 70000,
       image: Attack6,
       damage: 45,
       speed: 70,
