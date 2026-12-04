@@ -766,23 +766,25 @@ export default function LeaderboardTournament() {
           </section>
 
           <aside className="wcl-standings-panel wcl-leaderboard-drawer wcl-league-leaderboard">
-            <div className="wcl-standings-heading">
-              <div><span className="wcl-leaderboard-eyebrow">LIVE SEASON RANKINGS</span><h2>LEAGUE LEADERBOARD</h2><p>Overall points · wins · draws · losses</p></div>
-              <strong>{standings.length} <small>FIGHTERS</small></strong>
-            </div>
-            <ol className="wcl-standings-list">
+            {!showStandings && <>
+              <div className="wcl-standings-heading">
+                <div><span className="wcl-leaderboard-eyebrow">LIVE SEASON RANKINGS</span><h2>LEAGUE LEADERBOARD</h2><p>Overall league points</p></div>
+                <strong>{standings.length} <small>FIGHTERS</small></strong>
+              </div>
+              <ol className="wcl-standings-list">
               {standings.map((fighter, index) => (
                 <li key={fighter.id} style={{ "--rank-index": index }} className={fighter.isPlayer ? "is-player" : ""}>
                   <button type="button" className="wcl-standing-profile-trigger" onClick={() => setSelectedProfileId(fighter.id)} aria-label={`View ${fighter.name}'s tournament profile`}>
                     <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
                     <img src={imageFor(fighterFor(fighter.id))} alt="" />
-                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : `${fighter.difficulty} CPU`} · {fighter.wins ?? 0}W / {fighter.losses ?? 0}L / {fighter.draws ?? 0}D</small></span>
+                    <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : "TOURNAMENT CONTENDER"}</small></span>
                     <strong className="wcl-points">{Number(fighter.points || 0).toLocaleString()}<small>LEAGUE PTS</small></strong>
                     <span className="wcl-profile-open-hint">VIEW PROFILE ↗</span>
                   </button>
                 </li>
               ))}
-            </ol>
+              </ol>
+            </>}
             <button type="button" className="wcl-leaderboard-toggle wcl-challenge-toggle" onClick={() => setShowStandings((visible) => !visible)} aria-expanded={showStandings}>
               {showStandings ? "HIDE CHALLENGE LEADERBOARD" : "OPEN CHALLENGE LEADERBOARD"} <span>{showStandings ? "−" : "+"}</span>
             </button>
