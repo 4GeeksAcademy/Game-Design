@@ -288,7 +288,7 @@ function FighterPreview({
           {(fighter.activePoisonStacks ?? []).length > 0 && (
             <div className="fighter-info-effects solo-poison-status">
               <strong>☠ POISONED · {fighter.activePoisonStacks.length} STACKS</strong>
-              <span>Each stack deals damage every round until cleansed</span>
+              <span>All stacks deal damage each round; one stack expires after each round</span>
             </div>
           )}
           {activeModifiers.length > 0 && (
@@ -866,6 +866,8 @@ export default function TeamBattle() {
           const finishEffects = (fighters) => fighters.map((fighter) => {
             if (!poisonedFighterIds.has(fighter.id)) return fighter;
             const updated = { ...fighter };
+            // Expire exactly one stack after this fighter's poison damage resolves.
+            updated.activePoisonStacks = (updated.activePoisonStacks ?? []).slice(1);
             if (updated.health > 0) {
               tickRegenerationEffects(updated);
               tickSelfModifiers(updated);
