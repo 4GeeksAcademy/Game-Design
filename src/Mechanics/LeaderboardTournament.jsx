@@ -147,12 +147,14 @@ export default function LeaderboardTournament() {
   }, [isFinished, standings, challengeResultReveal, eliminationReveal, specialPhaseReveal]);
 
   useEffect(() => {
-    if (!challengeResultReveal?.revealPlacements) return undefined;
-    const isFinalLeaderboard = challengeResultReveal.stage >= 3;
+    if (!challengeResultReveal) return undefined;
+    const hasPlacementSequence = Boolean(challengeResultReveal.revealPlacements);
+    const isFinalLeaderboard = hasPlacementSequence && challengeResultReveal.stage >= 3;
+    const revealDuration = !hasPlacementSequence ? 2800 : isFinalLeaderboard ? 3400 : 2050;
     const timer = window.setTimeout(() => {
-      if (isFinalLeaderboard) setChallengeResultReveal(null);
+      if (!hasPlacementSequence || isFinalLeaderboard) setChallengeResultReveal(null);
       else setChallengeResultReveal((current) => current ? { ...current, stage: current.stage + 1 } : current);
-    }, isFinalLeaderboard ? 2600 : 1650);
+    }, revealDuration);
     return () => window.clearTimeout(timer);
   }, [challengeResultReveal]);
 
@@ -256,14 +258,16 @@ export default function LeaderboardTournament() {
   }, [location.state, tournament, navigate, player?.id]);
 
   useEffect(() => {
-    if (!rankMovementReveal) return undefined;
+    // Rank movement is the bridge between the immediate match result and the
+    // phase wrap-up. Never let it cover the challenge-results presentation.
+    if (!rankMovementReveal || challengeResultReveal || eliminationReveal || showTournamentIntro || specialPhaseReveal) return undefined;
     const timer = window.setTimeout(() => {
       const shouldResolvePhase = rankMovementReveal.resolvePhase;
       setRankMovementReveal(null);
       if (shouldResolvePhase) advancePhase();
     }, 2800);
     return () => window.clearTimeout(timer);
-  }, [rankMovementReveal]);
+  }, [rankMovementReveal, challengeResultReveal, eliminationReveal, showTournamentIntro, specialPhaseReveal]);
 
   useEffect(() => {
     // Let the challenge-result sequence finish first; only then start the
@@ -283,10 +287,10 @@ export default function LeaderboardTournament() {
   useEffect(() => {
     // Do not let a phase announcement expire behind another cinematic.
     // Its full display duration starts only when it is actually visible.
-    if (!showChallengeReveal || showTournamentIntro || challengeResultReveal || eliminationReveal || specialPhaseReveal) return undefined;
+    if (!showChallengeReveal || showTournamentIntro || challengeResultReveal || eliminationReveal || specialPhaseReveal || rankMovementReveal) return undefined;
     const timer = window.setTimeout(() => setShowChallengeReveal(false), 6500);
     return () => window.clearTimeout(timer);
-  }, [showChallengeReveal, showTournamentIntro, challengeResultReveal, eliminationReveal, specialPhaseReveal]);
+  }, [showChallengeReveal, showTournamentIntro, challengeResultReveal, eliminationReveal, specialPhaseReveal, rankMovementReveal]);
 
   const beginTournament = () => {
     const selected = selectableFighters.find((fighter) => fighter.id === selectedPlayerId);
@@ -863,7 +867,7 @@ export default function LeaderboardTournament() {
           </section>
         </div>
       )}
-      {rankMovementReveal && (
+      {rankMovementReveal && !challengeResultReveal && !eliminationReveal && !showTournamentIntro && !specialPhaseReveal && (
         <div className="wcl-cinematic-overlay wcl-rank-reveal-overlay" role="dialog" aria-modal="true" aria-label="Leaderboard position update">
           <div className={"wcl-rank-reveal-card " + (rankMovementReveal.delta > 0 ? "up" : rankMovementReveal.delta < 0 ? "down" : "same")}>
             <p>LEADERBOARD UPDATE</p>
@@ -902,7 +906,7 @@ export default function LeaderboardTournament() {
           </div>
         </div>
       )}
-      {showChallengeReveal && tournament?.phaseChallenge && !showTournamentIntro && (
+      {showChallengeReveal && tournament?.phaseChallenge && !showTournamentIntro && !challengeResultReveal && !eliminationReveal && !specialPhaseReveal && !rankMovementReveal && (
         <div className="wcl-cinematic-overlay">
           <div className="wcl-challenge-reveal">
             <p>PHASE {tournament.phaseIndex + 1} · RANDOM CHALLENGE</p>
@@ -913,7 +917,7 @@ export default function LeaderboardTournament() {
         </div>
       )}
       {challengeResultReveal && (
-        <div className="wcl-cinematic-overlay wcl-result-reveal-overlay">
+        <div key={challengeResultReveal.revealPlacements ? "challenge-placement-" + challengeResultReveal.stage : "challenge-result"} className="wcl-cinematic-overlay wcl-result-reveal-overlay">
           <div className="wcl-challenge-result">
             <p>PHASE {challengeResultReveal.revealPlacements ? (tournament?.phaseIndex ?? 0) + 1 : "CHALLENGE"} · RESULTS</p>
             <h2>{challengeResultReveal.challenge.title}</h2>
@@ -957,7 +961,7 @@ export default function LeaderboardTournament() {
           </div>
         </div>
       )}
-      {eliminationReveal?.length > 0 && (
+      {eliminationReveal?.length > 0 && !challengeResultReveal && (
         <div key={`${tournament.phaseIndex}-${eliminationReveal.map((fighter) => fighter.id).join("-")}`} className="wcl-cinematic-overlay wcl-elimination-overlay" role="dialog" aria-modal="true" aria-label="Tournament eliminations">
           <div className="wcl-elimination-card">
             <p>THE LEAGUE HAS SPOKEN</p>
@@ -976,7 +980,7 @@ export default function LeaderboardTournament() {
           </div>
         </div>
       )}
-      {specialPhaseReveal && !challengeResultReveal && !eliminationReveal && (
+      {specialPhaseReveal && !challengeResultReveal && !eliminationReveal && !rankMovementReveal && !showTournamentIntro && (
         <div className="wcl-cinematic-overlay wcl-special-overlay">
           <div className={"wcl-special-card " + specialPhaseReveal.kind}>
             <p>THE SIX-FIGHTER SPECIAL PHASE</p>
