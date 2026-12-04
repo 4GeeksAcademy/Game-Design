@@ -450,3 +450,13 @@
  .wcl-cinematic-overlay,.wcl-cinematic-overlay *,.wcl-main-panel,.wcl-player-profile,.wcl-standings-panel,.wcl-message{animation:none!important;transition:none!important;filter:none!important;transform:none!important}
  .wcl-challenge-reveal:after,.wcl-challenge-result:after,.wcl-special-card:after,.wcl-final-results-card:after{display:none}
 }
+
+
+/* Every cinematic now has a matching exit instead of vanishing on state change. */
+.wcl-cinematic-overlay.is-exiting{pointer-events:none!important;animation:wclCinematicFadeOut .42s cubic-bezier(.4,0,.7,.2) both!important}
+.wcl-cinematic-overlay.is-exiting>*{animation:wclCinematicCardFadeOut .42s cubic-bezier(.4,0,.7,.2) both!important}
+.wcl-cinematic-overlay.is-exiting .wcl-eliminated-fighter,.wcl-cinematic-overlay.is-exiting .wcl-lower-placement,.wcl-cinematic-overlay.is-exiting .wcl-podium-winner,.wcl-cinematic-overlay.is-exiting .wcl-standings-list li{animation:wclCinematicContentFadeOut .3s ease-in both!important}
+@keyframes wclCinematicFadeOut{from{opacity:1;backdrop-filter:blur(8px)}to{opacity:0;backdrop-filter:blur(0)}}
+@keyframes wclCinematicCardFadeOut{from{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}to{opacity:0;transform:translateY(-18px) scale(.97);filter:blur(8px)}}
+@keyframes wclCinematicContentFadeOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(-12px)}}
+@media(prefers-reduced-motion:reduce){.wcl-cinematic-overlay.is-exiting,.wcl-cinematic-overlay.is-exiting>*,.wcl-cinematic-overlay.is-exiting .wcl-eliminated-fighter,.wcl-cinematic-overlay.is-exiting .wcl-lower-placement,.wcl-cinematic-overlay.is-exiting .wcl-podium-winner,.wcl-cinematic-overlay.is-exiting .wcl-standings-list li{animation:none!important}}
