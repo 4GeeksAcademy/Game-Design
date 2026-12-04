@@ -43,6 +43,21 @@ const Shizune = {
 
   attacks: [
 
+    {
+      id: "shizune-toxic-kunai",
+      name: "Toxic Kunai",
+      image: ToxicKunaiImage,
+      description: "A poisoned kunai strikes with enough force to leave a lasting toxin.",
+      damage: 30,
+      speed: 40,
+      cost: 4,
+      locked: true,
+      unlockCost: 20000,
+      state: true,
+      poison: { stacks: 1, damagePerStack: 5 },
+      poisonRequiresHit: true,
+    },
+
      {
       id: "shizune-prepared-needle-shot",
       name: "Prepared Needle Shot",
@@ -50,7 +65,7 @@ const Shizune = {
       description: "Shizune fires a precisely aimed senbon needle coated with a mild toxin.",
       damage: 8,
       speed: 52,
-      cost: 7,
+      cost: 5,
       state: true,
       poison: { stacks: 1, damagePerStack: 7 },
       poisonRequiresHit: true,
@@ -62,7 +77,7 @@ const Shizune = {
       description: "Shizune releases a poisonous cloud that gradually weakens the opponent.",
       damage: 0,
       speed: 45,
-      cost: 11,
+      cost: 15,
       turnCooldown: 2,
       state: true,
       poison: { stacks: 3, damagePerStack: 4 },
@@ -74,7 +89,7 @@ const Shizune = {
       description: "Shizune launches concealed senbon with exceptional speed and accuracy.",
       damage: 24,
       speed: 52,
-      cost: 12,
+      cost: 7,
       
       state: true,
       poison: { stacks: 3, damagePerStack: 7 },
@@ -97,20 +112,7 @@ const Shizune = {
       poison: { stacks: 1, damagePerStack: 10 },
       poisonRequiresHit: true,
     },
-    {
-      id: "shizune-toxic-kunai",
-      name: "Toxic Kunai",
-      image: ToxicKunaiImage,
-      description: "A poisoned kunai strikes with enough force to leave a lasting toxin.",
-      damage: 30,
-      speed: 40,
-      cost: 22,
-      locked: true,
-      unlockCost: 20000,
-      state: true,
-      poison: { stacks: 1, damagePerStack: 5 },
-      poisonRequiresHit: true,
-    },
+    
     {
       id: "shizune-mystical-palm-technique",
       name: "Mystical Palm Technique",
@@ -151,7 +153,7 @@ const Shizune = {
       description: "A rapid barrage of poisoned senbon needles overwhelms the opponent.",
       damage: 40,
       speed: 69,
-      cost: 30,
+      cost: 20,
       
       locked: true,
       unlockCost: 15000,
@@ -166,7 +168,7 @@ const Shizune = {
       description: "Shizune releases a dense, highly concentrated cloud carrying a potent toxin.",
       damage: 12,
       speed: 90,
-      cost: 33,
+      cost: 43,
       turnCooldown: 4,
       locked: true,
       unlockCost: 50000,
