@@ -7,6 +7,10 @@ import Attack4 from "../../assets/img/Attack_IMAGES/Segmented Iron Dome.png";
 import Attack5 from "../../assets/img/Attack_IMAGES/Twin Rising Dragons.png";
 import Attack6 from "../../assets/img/Attack_IMAGES/Bashosen: Scroll Of Fire.png";
 import Attack7 from "../../assets/img/Attack_IMAGES/Bashōsen: Coil of Wind.png";
+import Attack8 from "../../assets/img/Attack_IMAGES/Shuriken Barrage.jpeg";
+import Attack9 from "../../assets/img/Attack_IMAGES/Giant Fūma Shuriken.jpeg";
+import Attack10 from "../../assets/img/Attack_IMAGES/Wire-Assisted Kunai Trap.jpeg";
+import Attack11 from "../../assets/img/Attack_IMAGES/Weapon Scroll- Thousand Blades.jpeg";
 
 const TenTen = {
   name: "Tenten",
@@ -141,6 +145,60 @@ const TenTen = {
 
       // Only apply stun if the attack successfully hits.
       stunRequiresHit: false,
+    },
+
+    {
+      id: "tenten-shuriken-barrage",
+      name: "Shuriken Barrage",
+      image: Attack8,
+      description: "Unleashes a rapid volley of shuriken with precise aim.",
+      damage: 38,
+      speed: 55,
+      cost: 16,
+      state: true,
+    },
+
+    {
+      id: "tenten-giant-fuma-shuriken",
+      name: "Giant Fūma Shuriken",
+      image: Attack9,
+      description: "Hurls a massive Fūma shuriken for a powerful long-range strike.",
+      damage: 58,
+      speed: 30,
+      cost: 28,
+      state: true,
+      debuff: {
+        agility: 5,
+      },
+    },
+
+    {
+      id: "tenten-wire-assisted-kunai-trap",
+      name: "Wire-Assisted Kunai Trap",
+      image: Attack10,
+      description: "Connects kunai with ninja wire to restrict the opponent's movement.",
+      damage: 22,
+      speed: 42,
+      cost: 20,
+      state: true,
+      debuff: {
+        agility: 12,
+        cooldown: 1,
+      },
+    },
+
+    {
+      id: "tenten-weapon-scroll-thousand-blades",
+      name: "Weapon Scroll: Thousand Blades",
+      image: Attack11,
+      description: "Unseals a storm of weapons from her scroll to overwhelm the opponent.",
+      damage: 68,
+      speed: 32,
+      cost: 42,
+      state: true,
+      debuff: {
+        defense: 5,
+      },
     },
   ],
 };
