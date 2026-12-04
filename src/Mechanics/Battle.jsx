@@ -962,6 +962,8 @@ function BattleMatch() {
           }
           if (target === "opponent" && event.source === character.name) {
             setDamageDealt((total) => total + actualDamage);
+          } else if (target === "player" && event.source === opponent.name) {
+            setOpponentDamageDealt((total) => total + actualDamage);
           }
         }
 
