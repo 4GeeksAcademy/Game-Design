@@ -287,12 +287,40 @@ function RoundIntroHealthBar({ fighter }) {
   );
 }
 
+function getLeaderboardBattleResultStorageKey(matchId) {
+  return matchId ? `wildCardsLeaderboardBattleResult:${matchId}` : null;
+}
+
+function loadCompletedLeaderboardBattle(matchId) {
+  const key = getLeaderboardBattleResultStorageKey(matchId);
+  if (!key || typeof window === "undefined") return null;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(key) || "null");
+    return saved?.matchId === matchId && saved?.knockout && saved?.character && saved?.opponent
+      ? saved
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearCompletedLeaderboardBattle(matchId) {
+  const key = getLeaderboardBattleResultStorageKey(matchId);
+  if (!key || typeof window === "undefined") return;
+  try { window.localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
+}
+
 function BattleMatch() {
   const location = useLocation();
   const navigate = useNavigate();
   const levelConfig = location.state ?? {};
   const isStoryMode = levelConfig.gameMode === "story";
   const cpuDifficulty = levelConfig.opponentDifficulty ?? levelConfig.difficulty ?? "Easy";
+  const leaderboardMatchId = levelConfig.leaderboardTournament
+    ? levelConfig.leaderboardTournamentMatchId
+    : null;
+  const savedCompletedBattle = loadCompletedLeaderboardBattle(leaderboardMatchId);
+  const restoredCompletedBattleRef = useRef(Boolean(savedCompletedBattle));
 
   // Resolve both fighters directly from CharacterSelection's shared roster.
   const requestedPlayerId = location.state?.playerId;
@@ -308,20 +336,20 @@ function BattleMatch() {
       : "mina";
 
   const [character, setCharacter] = useState(() =>
-    createBattleFighter(playerId, "player", cpuDifficulty),
+    savedCompletedBattle?.character ?? createBattleFighter(playerId, "player", cpuDifficulty),
   );
 
   const [opponent, setOpponent] = useState(() =>
-    createBattleFighter(opponentId, "opponent", cpuDifficulty),
+    savedCompletedBattle?.opponent ?? createBattleFighter(opponentId, "opponent", cpuDifficulty),
   );
 
-  const [damageDealt, setDamageDealt] = useState(0);
-  const [opponentDamageDealt, setOpponentDamageDealt] = useState(0);
-  const [opponentAttacksUsed, setOpponentAttacksUsed] = useState(0);
+  const [damageDealt, setDamageDealt] = useState(() => savedCompletedBattle?.damageDealt ?? 0);
+  const [opponentDamageDealt, setOpponentDamageDealt] = useState(() => savedCompletedBattle?.opponentDamageDealt ?? 0);
+  const [opponentAttacksUsed, setOpponentAttacksUsed] = useState(() => savedCompletedBattle?.opponentAttacksUsed ?? 0);
   const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
   const poisonQueueIndexRef = useRef(0);
   const [leaderboardFinalRoundPending, setLeaderboardFinalRoundPending] = useState(false);
-  const [combatDefense, setCombatDefense] = useState(0);
+  const [combatDefense, setCombatDefense] = useState(() => savedCompletedBattle?.combatDefense ?? 0);
   const lastRewardedDamage = useRef(0);
   const rewardPaidRef = useRef(false);
 
@@ -344,7 +372,7 @@ function BattleMatch() {
     }
   }, [damageDealt, isStoryMode]);
 
-  const [attacksUsed, setAttacksUsed] = useState(0);
+  const [attacksUsed, setAttacksUsed] = useState(() => savedCompletedBattle?.attacksUsed ?? 0);
   const lastRecordedAttacks = useRef(0);
 
   useEffect(() => {
@@ -357,18 +385,18 @@ function BattleMatch() {
     }
   }, [attacksUsed]);
   const [defenseTimeLeft, setDefenseTimeLeft] = useState(10);
-  const [currentTurn, setCurrentTurn] = useState("intro");
+  const [currentTurn, setCurrentTurn] = useState(() => savedCompletedBattle ? "finished" : "intro");
   const [showIncomingAttack, setShowIncomingAttack] = useState(false);
-  const [roundNumber, setRoundNumber] = useState(1);
-  const [showRoundIntro, setShowRoundIntro] = useState(true);
+  const [roundNumber, setRoundNumber] = useState(() => savedCompletedBattle?.roundNumber ?? 1);
+  const [showRoundIntro, setShowRoundIntro] = useState(() => !savedCompletedBattle);
   const [isPaused, setIsPaused] = useState(false);
   const [displaySettings, setDisplaySettings] = useState(() => getAudioSettings());
   const hideCombatLog = displaySettings.hideCombatLog === true;
   const disableCombatPopupAnimations =
     displaySettings.disableCombatPopupAnimations === true;
 
-  const [knockout, setKnockout] = useState(null);
-  const [showResults, setShowResults] = useState(false);
+  const [knockout, setKnockout] = useState(() => savedCompletedBattle?.knockout ?? null);
+  const [showResults, setShowResults] = useState(() => Boolean(savedCompletedBattle));
   const [isKnockoutFadingOut, setIsKnockoutFadingOut] = useState(false);
 
   const [isRoundIntroFadingOut, setIsRoundIntroFadingOut] = useState(false);
@@ -384,7 +412,7 @@ function BattleMatch() {
   const [combatEffects, setCombatEffects] = useState({});
   const [comboState, setComboState] = useState(null);
   const [comboBreakState, setComboBreakState] = useState(null);
-  const [highestCombo, setHighestCombo] = useState(0);
+  const [highestCombo, setHighestCombo] = useState(() => savedCompletedBattle?.highestCombo ?? 0);
   const comboStreakRef = useRef(0);
   const highestComboRef = useRef(0);
 
@@ -422,6 +450,8 @@ function BattleMatch() {
   }, [currentTurn, endComboStreak]);
 
   const resetBattle = useCallback(() => {
+    clearCompletedLeaderboardBattle(leaderboardMatchId);
+    restoredCompletedBattleRef.current = false;
     aiControllerRef.current?.stop();
     aiControllerRef.current = null;
     aiAttackHealthBeforeRef.current = null;
@@ -438,7 +468,7 @@ function BattleMatch() {
     setRoundNumber(1); setShowRoundIntro(true); setKnockout(null); setShowResults(false); setIsKnockoutFadingOut(false);
     setIsRoundIntroFadingOut(false); setShowFinishOverlay(false); setIsFinishFadingOut(false);
     setCombatMessages([]); setCombatLog([]); setAiAttack(null); setCombatEffects({}); setIsPaused(false);
-  }, [playerId, opponentId]);
+  }, [playerId, opponentId, leaderboardMatchId]);
 
   useEffect(() => {
     if (isPaused || knockout) return undefined;
@@ -595,6 +625,10 @@ function BattleMatch() {
   // Show the individual K.O. cutscene, then the final results cards.
   useEffect(() => {
     if (!knockout) return;
+    if (restoredCompletedBattleRef.current) {
+      restoredCompletedBattleRef.current = false;
+      return;
+    }
 
     setShowFinishOverlay(false);
     setIsFinishFadingOut(false);
@@ -623,6 +657,30 @@ function BattleMatch() {
       clearTimeout(resultsTimer);
     };
   }, [knockout, comboBreakState, endComboStreak]);
+
+  // A resolved leaderboard match is durable across a browser refresh. Store
+  // the exact final combat snapshot under its match ID so a different match
+  // can never inherit this result.
+  useEffect(() => {
+    if (!leaderboardMatchId || !knockout || typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(getLeaderboardBattleResultStorageKey(leaderboardMatchId), JSON.stringify({
+        matchId: leaderboardMatchId,
+        knockout,
+        character,
+        opponent,
+        damageDealt,
+        opponentDamageDealt,
+        opponentAttacksUsed,
+        combatDefense,
+        attacksUsed,
+        highestCombo,
+        roundNumber,
+      }));
+    } catch (error) {
+      console.warn("Unable to save completed leaderboard battle result.", error);
+    }
+  }, [leaderboardMatchId, knockout, character, opponent, damageDealt, opponentDamageDealt, opponentAttacksUsed, combatDefense, attacksUsed, highestCombo, roundNumber]);
 
   // Detect a knockout only once and save the fighters for the animations.
   useEffect(() => {
@@ -1461,7 +1519,9 @@ const stunOptions = {
                 state: { leaderboardYoruichiResult: { won: knockout.defeatedTeam === "opponent" } },
               })
             : levelConfig.leaderboardTournament
-              ? () => navigate("/leaderboard-tournament", {
+              ? () => {
+                  clearCompletedLeaderboardBattle(leaderboardMatchId);
+                  navigate("/leaderboard-tournament", {
                   state: {
                     leaderboardTournamentResult: {
                       matchId: levelConfig.leaderboardTournamentMatchId,
@@ -1473,7 +1533,8 @@ const stunOptions = {
                       opponentAttacksUsed,
                     },
                   },
-                })
+                });
+                }
               : levelConfig.tournament
                 ? () => navigate("/tournament", {
             state: {
