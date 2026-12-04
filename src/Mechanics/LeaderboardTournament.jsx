@@ -136,6 +136,8 @@ export default function LeaderboardTournament() {
   );
   const phase = tournament ? getLeaderboardPhase(tournament) : LEADERBOARD_PHASES[0];
   const activeCount = tournament?.participants.filter((fighter) => !fighter.eliminated).length || 0;
+  const player = tournament?.participants.find((fighter) => fighter.isPlayer);
+  const isFinished = tournament?.status === "complete";
   // The danger zone always tracks the lowest-ranked active contenders,
   // using the exact number scheduled to be eliminated in the current phase.
   const dangerZoneCount = tournament && !isFinished
@@ -146,8 +148,6 @@ export default function LeaderboardTournament() {
       ? standings.filter((fighter) => !fighter.eliminated).slice(-dangerZoneCount).map((fighter) => fighter.id)
       : [],
   );
-  const player = tournament?.participants.find((fighter) => fighter.isPlayer);
-  const isFinished = tournament?.status === "complete";
   const challengeStandings = useMemo(() => {
     if (!tournament) return [];
     const metric = tournament.phaseChallenge?.metric || "damage";
