@@ -284,3 +284,78 @@
 .wcl-next-challenger-button:hover span{transform:translateX(4px)}
 .wcl-next-challenger-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.wcl-next-challenger-button,.wcl-next-challenger-button span{transition:none}}
+
+
+/* Phase eliminations: restart the cinematic on every phase and give each
+   contender a distinct, readable entrance instead of reusing stale timing. */
+.wcl-elimination-overlay{z-index:12070}
+.wcl-elimination-overlay .wcl-elimination-card{
+  animation:wclEliminationCardImpact .82s cubic-bezier(.16,.84,.25,1) both;
+  border-width:2px;
+  background:radial-gradient(ellipse at 50% 0%,#ff315925,transparent 48%),linear-gradient(145deg,#25101b 0%,#090b12 72%);
+}
+.wcl-elimination-overlay .wcl-elimination-card>p:first-child{
+  animation:wclEliminationEyebrow .55s ease-out .18s both;
+}
+.wcl-elimination-overlay .wcl-elimination-card h2{
+  animation:wclEliminationTitle .7s cubic-bezier(.16,.84,.25,1) .28s both;
+}
+.wcl-elimination-subtitle{
+  margin:-7px 0 0;
+  color:#f2b7c2;
+  font-size:.62rem;
+  font-weight:900;
+  letter-spacing:.12em;
+  animation:wclEliminationEyebrow .55s ease-out .48s both;
+}
+.wcl-elimination-overlay .wcl-eliminated-fighter{
+  opacity:0;
+  animation:wclEliminationEntry .72s cubic-bezier(.16,.84,.25,1) both;
+  animation-delay:calc(.72s + var(--reveal-index)*.88s);
+  will-change:transform,opacity,filter;
+}
+.wcl-elimination-overlay .wcl-eliminated-fighter span{
+  animation:wclEliminationStamp .42s cubic-bezier(.2,.9,.25,1.35) both;
+  animation-delay:calc(1.02s + var(--reveal-index)*.88s);
+}
+.wcl-elimination-overlay .wcl-elimination-card>.wcl-primary{
+  animation:wclEliminationButton .5s ease-out 3.8s both;
+}
+@keyframes wclEliminationCardImpact{
+  0%{opacity:0;transform:translateY(34px) scale(.88);filter:blur(10px)}
+  65%{opacity:1;transform:translateY(-5px) scale(1.015);filter:blur(0)}
+  100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+@keyframes wclEliminationEyebrow{
+  from{opacity:0;letter-spacing:.42em;transform:translateY(8px)}
+  to{opacity:1;letter-spacing:.28em;transform:translateY(0)}
+}
+@keyframes wclEliminationTitle{
+  0%{opacity:0;transform:scale(1.35);filter:blur(8px);text-shadow:0 0 0 #ff3159}
+  65%{opacity:1;transform:scale(.96);filter:blur(0);text-shadow:0 0 34px #ff3159}
+  100%{opacity:1;transform:scale(1);filter:blur(0);text-shadow:0 0 22px #ff3159}
+}
+@keyframes wclEliminationEntry{
+  0%{opacity:0;transform:translateX(110px) scale(.94);filter:brightness(2.8) blur(5px)}
+  65%{opacity:1;transform:translateX(-8px) scale(1.015);filter:brightness(1.5) blur(0)}
+  100%{opacity:1;transform:translateX(0) scale(1);filter:brightness(1) blur(0)}
+}
+@keyframes wclEliminationStamp{
+  0%{opacity:0;transform:rotate(-30deg) scale(2.2)}
+  70%{opacity:1;transform:rotate(-12deg) scale(.86)}
+  100%{opacity:1;transform:rotate(-12deg) scale(1)}
+}
+@keyframes wclEliminationButton{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .wcl-elimination-overlay .wcl-elimination-card,
+  .wcl-elimination-overlay .wcl-elimination-card>p:first-child,
+  .wcl-elimination-overlay .wcl-elimination-card h2,
+  .wcl-elimination-overlay .wcl-eliminated-fighter,
+  .wcl-elimination-overlay .wcl-eliminated-fighter span,
+  .wcl-elimination-overlay .wcl-elimination-card>.wcl-primary{
+    animation:none!important;opacity:1!important;filter:none!important;transform:none!important
+  }
+}
