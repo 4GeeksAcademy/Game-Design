@@ -1166,7 +1166,7 @@ const renderSinglePlayer = () => (
                     {[
                       { label: "DEFENSE", value: defense ?? 0, maximum: 100, tone: "defense" },
                       { label: "AGILITY", value: data.agility ?? 0, maximum: 100, tone: "agility" },
-                      { label: "MANA REGEN", value: data.manaRegen ?? 0, maximum: 20, tone: "regen" },
+                      { label: "MANA REGEN", value: data.manaRegen ?? 0, maximum: 100, tone: "regen" },
                       { label: "ATTACK SLOTS", value: data.slot ?? data.attacks?.length ?? 0, maximum: 8, tone: "slots" },
                     ].map((stat) => {
                       const value = Math.max(0, Number(stat.value) || 0);
