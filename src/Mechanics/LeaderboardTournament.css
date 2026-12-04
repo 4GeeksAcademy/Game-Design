@@ -181,3 +181,42 @@
   .wcl-leaderboard-drawer .wcl-standing-profile-trigger .wcl-points{min-width:72px;font-size:.9rem}
   .wcl-leaderboard-drawer .wcl-standings-list img{width:36px;height:36px}
 }
+
+
+/* Keep the overall league table visible; the challenge board expands beneath it. */
+.wcl-league-leaderboard{grid-column:auto;align-self:start;min-width:0}
+.wcl-league-leaderboard>.wcl-standings-list{display:grid;grid-template-columns:1fr;gap:7px;max-height:min(68vh,760px);overflow-y:auto;padding-right:4px}
+.wcl-league-leaderboard>.wcl-standings-list li{min-height:64px}
+.wcl-league-leaderboard .wcl-standing-profile-trigger{grid-template-columns:30px 48px minmax(0,1fr) minmax(82px,104px);gap:8px;padding:7px 9px}
+.wcl-league-leaderboard .wcl-standing-profile-trigger img{width:48px;height:48px}
+.wcl-league-leaderboard .wcl-standing-name small{display:block;line-height:1.35;white-space:normal}
+.wcl-league-leaderboard .wcl-points{min-width:82px;font-size:1rem}
+.wcl-challenge-toggle{width:100%;margin-top:12px}
+.wcl-challenge-leaderboard{--challenge-accent:#ff7048;--challenge-glow:#ff70482b;--challenge-soft:#ff704814;margin-top:15px;padding:14px;border:1px solid var(--challenge-accent);border-radius:9px;background:linear-gradient(145deg,var(--challenge-soft),#0a1320 62%);box-shadow:0 0 25px var(--challenge-glow),inset 0 1px #ffffff12;animation:wclLeaderboardIn .3s ease-out both}
+.wcl-challenge-theme-damage{--challenge-accent:#ff654f;--challenge-glow:#ff654f35;--challenge-soft:#ff654f18}
+.wcl-challenge-theme-hits{--challenge-accent:#35d9ff;--challenge-glow:#35d9ff35;--challenge-soft:#35d9ff18}
+.wcl-challenge-theme-wins{--challenge-accent:#c28aff;--challenge-glow:#c28aff35;--challenge-soft:#c28aff18}
+.wcl-challenge-section-heading{padding:4px 3px 12px;border-bottom:1px solid color-mix(in srgb,var(--challenge-accent) 45%,transparent)}
+.wcl-challenge-section-heading>span{color:var(--challenge-accent);font-size:.52rem;font-weight:1000;letter-spacing:.16em}
+.wcl-challenge-section-heading h2{margin:5px 0;color:#fff;font-size:1.1rem;font-style:italic;letter-spacing:.04em}
+.wcl-challenge-section-heading>strong{display:inline-block;margin-top:4px;padding:5px 8px;border:1px solid var(--challenge-accent);border-radius:3px;background:var(--challenge-soft);color:var(--challenge-accent);font-size:.7rem;letter-spacing:.08em}
+.wcl-challenge-section-heading p{margin:7px 0 0;color:#b9c9d8;font-size:.64rem;line-height:1.45}
+.wcl-challenge-leaderboard .wcl-challenge-board-metric{border-color:var(--challenge-accent);background:var(--challenge-soft)}
+.wcl-challenge-leaderboard .wcl-challenge-board-metric strong{color:var(--challenge-accent)}
+.wcl-challenge-leaderboard .wcl-standings-list li.is-player{border-color:var(--challenge-accent);box-shadow:inset 3px 0 var(--challenge-accent),0 0 14px var(--challenge-glow)}
+.wcl-challenge-leaderboard .wcl-standing-profile-trigger:hover{background:var(--challenge-soft)}
+.wcl-challenge-leaderboard .wcl-challenge-score{color:var(--challenge-accent)}
+.wcl-challenge-leaderboard .wcl-rank{color:var(--challenge-accent)}
+@media(max-width:1180px){
+ .wcl-league-leaderboard{grid-column:1/-1}
+ .wcl-league-leaderboard>.wcl-standings-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:560px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger{grid-template-columns:28px 42px minmax(0,1fr) minmax(76px,96px)}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger img{width:42px;height:42px}
+}
+@media(max-width:760px){
+ .wcl-league-leaderboard>.wcl-standings-list{grid-template-columns:1fr;max-height:520px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger{grid-template-columns:24px 38px minmax(0,1fr) 76px;gap:7px;padding:6px}
+ .wcl-league-leaderboard .wcl-standing-profile-trigger img{width:38px;height:38px}
+ .wcl-league-leaderboard .wcl-points{min-width:76px;font-size:.9rem}
+ .wcl-challenge-leaderboard{padding:10px}
+}
