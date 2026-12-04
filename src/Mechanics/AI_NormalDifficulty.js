@@ -194,6 +194,12 @@ function scoreAttack(attack) {
     score += 14;
   }
 
+  if (attack.poison) {
+    const poisonValue = Math.max(0, Number(attack.poison.stacks) || 0) *
+      Math.max(0, Number(attack.poison.damagePerStack) || 0);
+    score += 16 + poisonValue * 1.4;
+  }
+
   score -= Math.max(0, attack.cost || 0) * 0.6;
 
   return score;
