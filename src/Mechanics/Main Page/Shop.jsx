@@ -49,6 +49,7 @@ function Shop() {
   const [coins, setCoins] = useState(() => getCoins());
   const [unlocked, setUnlocked] = useState(() => getUnlockedCharacters());
   const [message, setMessage] = useState("");
+  const [purchaseReveal, setPurchaseReveal] = useState(null);
 
   useEffect(() => {
     const updateCoins = () => setCoins(getCoins());
@@ -84,7 +85,8 @@ function Shop() {
     if (unlockCharacter(fighter.id)) {
       setUnlocked(getUnlockedCharacters());
       playGameSound("purchase");
-      setMessage(`${fighter.data.name} unlocked successfully!`);
+      setMessage("");
+      setPurchaseReveal({ id: fighter.id, name: fighter.data.name, image: fighter.data.image });
     }
   };
 
@@ -112,6 +114,24 @@ function Shop() {
           {message}
         </p>
       )}
+      {purchaseReveal && (
+        <div className="shop-unlock-celebration" role="dialog" aria-modal="true" aria-labelledby="shop-unlock-title">
+          <div className="shop-unlock-celebration-card">
+            <div className="shop-unlock-rays" aria-hidden="true" />
+            <span className="shop-unlock-kicker">NEW FIGHTER ACQUIRED</span>
+            <div className="shop-unlock-portrait-wrap">
+              <span className="shop-unlock-spark shop-spark-one" aria-hidden="true">✦</span>
+              <span className="shop-unlock-spark shop-spark-two" aria-hidden="true">✧</span>
+              <img src={purchaseReveal.image} alt={purchaseReveal.name} />
+            </div>
+            <p className="shop-unlock-success">ROSTER EXPANDED</p>
+            <h2 id="shop-unlock-title">{purchaseReveal.name}</h2>
+            <strong>IS READY FOR BATTLE!</strong>
+            <button type="button" onClick={() => setPurchaseReveal(null)}>AWESOME · CONTINUE</button>
+          </div>
+        </div>
+      )}
+
 
       <section className="shop-grid">
         {fighters
@@ -122,7 +142,7 @@ function Shop() {
 
             return (
               <article
-                className={`shop-card ${isUnlocked ? "shop-card-unlocked" : ""}`}
+                className={"shop-card" + (isUnlocked ? " shop-card-unlocked" : "") + (purchaseReveal?.id === fighter.id ? " shop-card-just-unlocked" : "")}
                 key={fighter.id}
               >
                 <div className="shop-portrait">
