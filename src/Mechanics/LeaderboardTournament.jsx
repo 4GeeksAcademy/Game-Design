@@ -83,7 +83,7 @@ export default function LeaderboardTournament() {
   const [unlockedIds, setUnlockedIds] = useState(() => getUnlockedCharacters());
   const [selectedPlayerId, setSelectedPlayerId] = useState(() => getUnlockedCharacters().find((id) => id !== "yoruichi") || "");
   const [message, setMessage] = useState("");
-  const [showStandings, setShowStandings] = useState(true);
+  const [showStandings, setShowStandings] = useState(false);
   const [showTournamentIntro, setShowTournamentIntro] = useState(false);
   const [showChallengeReveal, setShowChallengeReveal] = useState(false);
   const [opponentIntro, setOpponentIntro] = useState(null);
@@ -113,6 +113,15 @@ export default function LeaderboardTournament() {
   const activeCount = tournament?.participants.filter((fighter) => !fighter.eliminated).length || 0;
   const player = tournament?.participants.find((fighter) => fighter.isPlayer);
   const isFinished = tournament?.status === "complete";
+  const challengeStandings = useMemo(() => {
+    if (!tournament) return [];
+    const metric = tournament.phaseChallenge?.metric || "damage";
+    return [...tournament.participants].filter((fighter) => !fighter.eliminated).sort((a, b) =>
+      (Number(b.phaseStats?.[metric]) || 0) - (Number(a.phaseStats?.[metric]) || 0) ||
+      (Number(b.points) || 0) - (Number(a.points) || 0) || a.seed - b.seed
+    );
+  }, [tournament]);
+  const playerChallengeRank = player ? challengeStandings.findIndex((fighter) => fighter.id === player.id) + 1 : 0;
 
   useEffect(() => {
     // Never erase a saved league just because the resume screen is being shown.
@@ -611,7 +620,7 @@ export default function LeaderboardTournament() {
     <main className="wcl-screen">
       <header className="wcl-header">
         <button type="button" onClick={() => { if (tournament) saveLeaderboardTournament(tournament); navigate("/"); }}>{tournament ? "SAVE & EXIT" : "← HOME"}</button>
-        {tournament && <><button type="button" onClick={() => { saveLeaderboardTournament(tournament); setMessage("Tournament progress saved. You can continue whenever you return."); }}>SAVE PROGRESS</button><button type="button" className="wcl-reset-header" onClick={resetTournament}>RESET TOURNAMENT</button></>}
+        {tournament && <button type="button" className="wcl-reset-header" onClick={resetTournament}>RESET TOURNAMENT</button>}
         <div><span>WILD CARDS</span><strong>LEADERBOARD TOURNAMENT</strong></div>
         <span className="wcl-header-count">16 CONTENDERS</span>
       </header>
@@ -661,6 +670,23 @@ export default function LeaderboardTournament() {
         </section>
       ) : (
         <div className="wcl-layout">
+          <aside className="wcl-player-profile">
+            <div className="wcl-profile-topline"><span>YOUR CONTENDER</span><strong>#{standings.findIndex((fighter) => fighter.isPlayer) + 1 || "—"}</strong></div>
+            <div className="wcl-profile-art"><img src={imageFor(fighterFor(player?.id))} alt={player?.name || "Your fighter"} /></div>
+            <h2>{player?.name || "YOUR FIGHTER"}</h2>
+            <span className="wcl-profile-tag">WILD CARDS · LEAGUE ENTRY</span>
+            <div className="wcl-record-grid">
+              <div><strong>{player?.wins ?? 0}</strong><span>WINS</span></div>
+              <div><strong>{player?.losses ?? 0}</strong><span>LOSSES</span></div>
+              <div><strong>{player?.draws ?? 0}</strong><span>DRAWS</span></div>
+            </div>
+            <div className="wcl-challenge-rank-card">
+              <span>CHALLENGE LEADERBOARD</span>
+              <strong>{playerChallengeRank ? `#${playerChallengeRank}` : "—"} <small>/ {challengeStandings.length}</small></strong>
+              <p>{tournament.phaseChallenge?.title || "CURRENT PHASE"}</p>
+              <em>{Number(player?.phaseStats?.[tournament.phaseChallenge?.metric || "damage"]) || 0} {tournament.phaseChallenge?.metric === "damage" ? "DAMAGE" : tournament.phaseChallenge?.metric === "hits" ? "HITS" : "WINS"}</em>
+            </div>
+          </aside>
           <section className="wcl-main-panel">
             <div className="wcl-phase-heading">
               <div><span>PHASE {Math.min(tournament.phaseIndex + 1, 5)} · {phase.label}</span><h1>{isFinished ? "TOURNAMENT COMPLETE" : "THE LEAGUE CONTINUES"}</h1></div>
@@ -711,33 +737,37 @@ export default function LeaderboardTournament() {
                 <button type="button" className="wcl-secondary" onClick={resetTournament}>START A NEW TOURNAMENT</button>
               </section>
             ) : (
-              <div className="wcl-actions">
+              <div className="wcl-actions wcl-actions-toolbar">
                 {tournament.pendingHumanMatch ? (
-                  <p className="wcl-message" role="status">MATCH READY · RETURN TO THE TOURNAMENT ENTRY SCREEN TO CONTINUE</p>
+                  <p className="wcl-message" role="status">MATCH READY · ENTER THE ARENA TO CONTINUE</p>
                 ) : canAdvancePhase ? (
                   <button type="button" className="wcl-primary" onClick={advancePhase}>REVEAL ELIMINATIONS & CONTINUE</button>
                 ) : (
                   <button type="button" className="wcl-primary" onClick={playNextMatch} disabled={tournament.matchDayStarted}>
-                    {player?.eliminated ? "SIMULATE NEXT MATCHDAY" : "PLAY NEXT MATCH"}
+                    {player?.eliminated ? "SIMULATE NEXT MATCHDAY" : "PLAY NEXT MATCHUP"}
                   </button>
                 )}
+                <button type="button" className="wcl-secondary wcl-save-game" onClick={() => { saveLeaderboardTournament(tournament); setMessage("GAME SAVED · Your league is ready whenever you return."); }}>SAVE GAME</button>
+                <button type="button" className="wcl-leaderboard-toggle" onClick={() => setShowStandings((visible) => !visible)} aria-expanded={showStandings}>
+                  {showStandings ? "HIDE LEADERBOARD" : "SHOW LEADERBOARD"} <span>{showStandings ? "−" : "+"}</span>
+                </button>
               </div>
             )}
           </section>
 
-          <aside className="wcl-standings-panel">
-            <div className="wcl-standings-heading"><h2>LIVE STANDINGS</h2><button type="button" onClick={() => setShowStandings((value) => !value)}>{showStandings ? "HIDE" : "SHOW"}</button></div>
-            {showStandings && <ol className="wcl-standings-list">
+          {showStandings && <aside className="wcl-standings-panel wcl-leaderboard-drawer">
+            <div className="wcl-standings-heading"><div><span className="wcl-leaderboard-eyebrow">LIVE COMPETITION</span><h2>LEAGUE LEADERBOARD</h2></div><strong>{standings.length} <small>FIGHTERS</small></strong></div>
+            <ol className="wcl-standings-list">
               {standings.map((fighter, index) => (
                 <li key={fighter.id} style={{ "--rank-index": index }} className={`${fighter.isPlayer ? "is-player" : ""} ${fighter.eliminated ? "is-eliminated" : ""}`}>
-                  <span className="wcl-rank">{index + 1}</span>
+                  <span className="wcl-rank">{String(index + 1).padStart(2, "0")}</span>
                   <img src={imageFor(fighterFor(fighter.id))} alt="" />
-                  <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU" : fighter.difficulty}</small></span>
-                  <strong className="wcl-points">{fighter.points}</strong>
+                  <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU · PLAYER" : fighter.eliminated ? "ELIMINATED" : fighter.difficulty}</small></span>
+                  <strong className="wcl-points">{fighter.points}<small>PTS</small></strong>
                 </li>
               ))}
-            </ol>}
-          </aside>
+            </ol>
+          </aside>}
         </div>
       )}
       {rankMovementReveal && (
