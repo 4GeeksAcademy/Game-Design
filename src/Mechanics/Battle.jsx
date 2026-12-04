@@ -609,7 +609,7 @@ function BattleMatch() {
           winner: opponent.name,
           defeatedImage: character.image,
           winnerImage: opponent.image,
-          winnerHealth: opponentHealth,
+          winnerHealth: opponent.health,
           winnerMaximumHealth: opponent.maximumHealth,
           defeatedTeam: "draw",
         });
