@@ -200,6 +200,8 @@ function tickPoison(character, onStackDamage) {
     event.damage = damage;
     onStackDamage?.(event);
   });
+  // A full poison tick consumes one stack, not the entire poison effect.
+  if (outcomes.length > 0) character.activePoisonStacks = stacks.slice(1);
   return outcomes;
 }
 
