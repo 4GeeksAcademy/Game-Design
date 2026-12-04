@@ -52,3 +52,47 @@
 
 /* The challenge leaderboard is the closing beat of the challenge reveal. */
 .wcl-challenge-final-leaderboard{width:100%;max-width:620px;margin:14px auto 0;text-align:left}.wcl-challenge-final-leaderboard>p{margin:0 0 10px;color:#ffcf58;font-size:.62rem;font-weight:1000;letter-spacing:.2em;text-align:center}.wcl-challenge-final-leaderboard .wcl-standings-list{max-height:48vh;overflow-y:auto;padding-right:4px}.wcl-challenge-final-leaderboard .wcl-standings-list li{min-height:42px}.wcl-challenge-final-leaderboard .wcl-standings-list img{width:34px;height:34px}
+
+
+/* Ranking Tournament refresh: profile panel, action toolbar, and arcade leaderboard */
+.wcl-layout{grid-template-columns:minmax(220px,270px) minmax(360px,1fr) minmax(280px,360px);align-items:start;gap:16px}
+.wcl-player-profile{position:relative;overflow:hidden;padding:18px;border:1px solid #31516b;border-radius:9px;background:linear-gradient(155deg,#172d42 0%,#101a29 48%,#0a101a 100%);box-shadow:0 18px 48px #0008}
+.wcl-player-profile:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#13d5ff 0 48%,#ff3159 52% 100%)}
+.wcl-profile-topline{display:flex;align-items:center;justify-content:space-between;color:#9cb4c8;font-size:.58rem;font-weight:1000;letter-spacing:.16em}
+.wcl-profile-topline strong{color:#13d5ff;font-size:1.35rem;font-style:italic;text-shadow:0 0 16px #13d5ff66}
+.wcl-profile-art{height:205px;margin:14px -3px 10px;display:grid;place-items:center;overflow:hidden;border:1px solid #ffffff1a;border-radius:6px;background:radial-gradient(ellipse at 50% 70%,#13d5ff25,transparent 65%),linear-gradient(145deg,#0a121e,#172b3c)}
+.wcl-profile-art img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 16px #0009)}
+.wcl-player-profile h2{margin:8px 0 3px;color:#fff;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase}
+.wcl-profile-tag{color:#13d5ff;font-size:.52rem;font-weight:900;letter-spacing:.13em}
+.wcl-record-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:18px 0}
+.wcl-record-grid>div{display:grid;gap:4px;justify-items:center;padding:10px 3px;border:1px solid #ffffff18;border-radius:5px;background:#ffffff08}
+.wcl-record-grid strong{color:#fff;font-size:1.45rem;font-weight:1000;font-variant-numeric:tabular-nums}
+.wcl-record-grid span{color:#91a8bc;font-size:.5rem;font-weight:1000;letter-spacing:.12em}
+.wcl-challenge-rank-card{padding:13px;border:1px solid #ffbd4a66;border-left:3px solid #ffbd4a;border-radius:5px;background:linear-gradient(110deg,#ffbd4a17,#ffffff04)}
+.wcl-challenge-rank-card>span{display:block;color:#ffcf75;font-size:.55rem;font-weight:1000;letter-spacing:.12em}
+.wcl-challenge-rank-card>strong{display:block;margin:6px 0 0;color:#fff;font-size:2rem;font-style:italic}
+.wcl-challenge-rank-card>strong small{color:#a9b8c8;font-size:.8rem}
+.wcl-challenge-rank-card p{margin:3px 0;color:#e5edf5;font-size:.65rem;font-weight:900;letter-spacing:.04em}
+.wcl-challenge-rank-card em{color:#ffcf75;font-size:.56rem;font-style:normal;font-weight:900;letter-spacing:.1em}
+.wcl-actions-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+.wcl-actions-toolbar .wcl-primary,.wcl-actions-toolbar .wcl-secondary{margin:0;min-height:44px}
+.wcl-actions-toolbar .wcl-primary{flex:1 1 190px}
+.wcl-save-game{flex:0 1 auto}
+.wcl-leaderboard-toggle{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;padding:11px 15px;border:1px solid #ffbd4a99;border-radius:4px;background:linear-gradient(110deg,#ffbd4a,#d77d22);color:#1a1206;font-size:.72rem;font-weight:1000;letter-spacing:.08em;cursor:pointer;transition:transform .2s,filter .2s}
+.wcl-leaderboard-toggle:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.wcl-leaderboard-toggle span{font-size:1.1rem}
+.wcl-leaderboard-drawer{animation:wclLeaderboardIn .38s cubic-bezier(.2,.8,.2,1) both}
+.wcl-leaderboard-eyebrow{display:block;margin-bottom:5px;color:#13d5ff;font-size:.52rem;font-weight:1000;letter-spacing:.18em}
+.wcl-standings-heading>strong{color:#ffbd4a;font-size:1.25rem;font-style:italic}
+.wcl-standings-heading>strong small{display:block;color:#8fa8bf;font-size:.45rem;font-style:normal;letter-spacing:.12em}
+.wcl-standings-list li{grid-template-columns:30px 46px minmax(0,1fr) 42px;min-height:58px;border-radius:5px;background:linear-gradient(100deg,#ffffff0a,#ffffff03);transition:transform .2s,border-color .2s,background .2s}
+.wcl-standings-list li:hover{transform:translateX(3px);border-color:#13d5ff66}
+.wcl-standings-list li.is-player{border-color:#13d5ff;background:linear-gradient(100deg,#13d5ff25,#13d5ff08);box-shadow:inset 3px 0 #13d5ff,0 0 18px #13d5ff12}
+.wcl-standings-list li:nth-child(1) .wcl-rank{color:#ffcf58}.wcl-standings-list li:nth-child(2) .wcl-rank{color:#dce7f2}.wcl-standings-list li:nth-child(3) .wcl-rank{color:#d99a68}
+.wcl-standings-list img{width:46px;height:46px;object-fit:cover}
+.wcl-points{display:grid;justify-items:end;gap:1px;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.wcl-points small{color:#8fa8bf;font-size:.45rem;letter-spacing:.1em}
+@keyframes wclLeaderboardIn{from{opacity:0;transform:translateX(18px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+@media(max-width:1180px){.wcl-layout{grid-template-columns:minmax(205px,245px) minmax(0,1fr)}.wcl-leaderboard-drawer{grid-column:1/-1}.wcl-leaderboard-drawer .wcl-standings-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.wcl-layout{grid-template-columns:1fr}.wcl-player-profile{display:grid;grid-template-columns:110px minmax(0,1fr);column-gap:14px;align-items:center}.wcl-profile-topline{grid-column:1/-1}.wcl-profile-art{grid-column:1;grid-row:2/span 4;height:150px;margin:10px 0}.wcl-player-profile h2,.wcl-profile-tag{grid-column:2}.wcl-record-grid{grid-column:2;margin:8px 0}.wcl-challenge-rank-card{grid-column:1/-1}.wcl-leaderboard-drawer .wcl-standings-list{grid-template-columns:1fr}.wcl-actions-toolbar{display:grid;grid-template-columns:1fr 1fr}.wcl-actions-toolbar .wcl-primary{grid-column:1/-1}.wcl-leaderboard-toggle,.wcl-save-game{width:100%}}
+@media(max-width:430px){.wcl-player-profile{grid-template-columns:88px minmax(0,1fr);padding:13px}.wcl-profile-art{height:128px}.wcl-record-grid strong{font-size:1.2rem}.wcl-actions-toolbar{grid-template-columns:1fr}.wcl-actions-toolbar .wcl-primary{grid-column:auto}}
