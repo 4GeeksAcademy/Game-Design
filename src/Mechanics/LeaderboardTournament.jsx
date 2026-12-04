@@ -939,7 +939,7 @@ export default function LeaderboardTournament() {
                 <p>FINAL CHALLENGE LEADERBOARD</p>
                 <ol className="wcl-standings-list">
                   {challengeResultReveal.leaderboard.map((fighter, index) => (
-                    <li key={fighter.id} className={fighter.isPlayer ? "is-player" : ""}>
+                    <li key={fighter.id} style={{ "--rank-index": index }} className={fighter.isPlayer ? "is-player" : ""}>
                       <span className="wcl-rank">#{index + 1}</span>
                       <img src={imageFor(fighterFor(fighter.id))} alt="" />
                       <span className="wcl-standing-name"><strong>{fighter.name}</strong><small>{fighter.isPlayer ? "YOU" : fighter.difficulty}</small></span>
@@ -981,7 +981,7 @@ export default function LeaderboardTournament() {
         </div>
       )}
       {specialPhaseReveal && !challengeResultReveal && !eliminationReveal && !rankMovementReveal && !showTournamentIntro && (
-        <div className="wcl-cinematic-overlay wcl-special-overlay">
+        <div key={"special-phase-" + specialPhaseReveal.kind} className="wcl-cinematic-overlay wcl-special-overlay">
           <div className={"wcl-special-card " + specialPhaseReveal.kind}>
             <p>THE SIX-FIGHTER SPECIAL PHASE</p>
             <h2>{specialPhaseReveal.title}</h2>
@@ -991,7 +991,7 @@ export default function LeaderboardTournament() {
         </div>
       )}
       {finalResultsReveal && (
-        <div className="wcl-cinematic-overlay wcl-final-results-overlay">
+        <div key={"final-results-stage-" + finalResultsReveal.stage} className="wcl-cinematic-overlay wcl-final-results-overlay">
           <div className="wcl-final-results-card">
             <p>THE LEAGUE HAS ENDED</p>
             {finalResultsReveal.stage === 0 ? (
