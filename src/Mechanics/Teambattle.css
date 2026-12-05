@@ -5242,3 +5242,34 @@ battlefield > .local-coop-incoming {
 .team-battle .team-effect-heading.modifier-heading { color:#75baff; }
 .team-battle .team-effect.heal,
 .team-battle .team-effect-heading.heal-heading { color:#8dffc4; }
+
+
+/* Player-side fighter panels: keep the green card treatment, but let the
+   stage artwork remain visible around and through the cards. */
+.player-team .fighter-unit {
+  max-width: 250px;
+}
+
+.player-team .fighter-art-button {
+  min-height: 0;
+  background: linear-gradient(
+    145deg,
+    rgba(28, 48, 41, 0.52),
+    rgba(16, 24, 18, 0.42)
+  );
+  border-color: rgba(19, 213, 255, 0.28);
+}
+
+.player-team .fighter-portrait-stage {
+  height: clamp(130px, 20vh, 220px);
+}
+
+@media (max-width: 620px) {
+  .player-team .fighter-unit {
+    max-width: 100%;
+  }
+
+  .player-team .fighter-portrait-stage {
+    height: clamp(110px, 18vh, 185px);
+  }
+}
