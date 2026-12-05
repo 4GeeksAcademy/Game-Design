@@ -505,6 +505,16 @@ function applyStun(stun, attacker, defender, options = {}) {
   return stunnedNames;
 }
 
+function getOverdriveStage(fighter) {
+  const config = fighter?.overdrive;
+  if (!config?.enabled) return null;
+  const maximum = Math.max(1, Number(fighter.maximumHealth ?? fighter.health) || 1);
+  const healthPercent = (Math.max(0, Number(fighter.health) || 0) / maximum) * 100;
+  return [...(config.stages ?? [])]
+    .sort((a, b) => Number(a.healthPercent) - Number(b.healthPercent))
+    .find((stage) => healthPercent <= Number(stage.healthPercent)) ?? null;
+}
+
 function canUseAttack(attack) {
   if (!attack || attack.state !== true) return false;
 
@@ -616,8 +626,13 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
     };
   }
 
-  // Calculate the health cost of a sacrifice attack.
-  const sacrificeHealth = Math.max(0, Number(ATK.sacrifice?.health) || 0);
+  // Overdrive is opt-in and only available after reaching a configured health threshold.
+  const overdriveStage = options.overdriveActivated && ATK.overdrive
+    ? getOverdriveStage(attacker)
+    : null;
+  const sacrificeHealth = overdriveStage
+    ? Math.max(0, Number(overdriveStage.healthCost) || 0)
+    : Math.max(0, Number(ATK.sacrifice?.health) || 0);
 
   // Prevent the attack from knocking out its own user.
   if (attacker.health <= sacrificeHealth) {
@@ -645,7 +660,8 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
   // Resolve the physical strike first so its damage is independent from
   // any health-draining debuff attached to the same attack.
   let damageReceived = 0;
-  const attackDamage = getModifiedAttackStat(ATK, attacker, "damage");
+  const attackDamage = getModifiedAttackStat(ATK, attacker, "damage") +
+    (overdriveStage ? Math.max(0, Number(overdriveStage.damageBonus) || 0) : 0);
 
   if (attackDamage > 0 && defender.health > 0) {
     damageReceived = Math.max(0, attackDamage - defense);
@@ -714,6 +730,11 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
     cleanseResult,
     stunNotAppliedReason,
     sacrificePaid: sacrificeHealth,
+    overdriveStage: overdriveStage ?? null,
+    overdriveBonus: overdriveStage ? {
+      damage: Math.max(0, Number(overdriveStage.damageBonus) || 0),
+      speed: Math.max(0, Number(overdriveStage.speedBonus) || 0),
+    } : null,
     action: ATK.buff || ATK.debuff || ATK.stun ? "effect" : "attack",
   };
 }
@@ -742,8 +763,13 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
   }
 
   const attackCost = getModifiedAttackStat(ATK, attacker, "cost");
-  const attackSpeed = getModifiedAttackStat(ATK, attacker, "speed");
-  const attackDamage = getModifiedAttackStat(ATK, attacker, "damage");
+  const overdriveStage = options.overdriveActivated && ATK.overdrive
+    ? getOverdriveStage(attacker)
+    : null;
+  const attackSpeed = getModifiedAttackStat(ATK, attacker, "speed") +
+    (overdriveStage ? Math.max(0, Number(overdriveStage.speedBonus) || 0) : 0);
+  const attackDamage = getModifiedAttackStat(ATK, attacker, "damage") +
+    (overdriveStage ? Math.max(0, Number(overdriveStage.damageBonus) || 0) : 0);
 
   const attackerMana = Number(attacker.mana) || 0;
   const defenderMana = Number(defender.mana) || 0;
@@ -756,8 +782,10 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
     return null;
   }
 
-  // Calculate sacrifice health.
-  const sacrificeHealth = Math.max(0, Number(ATK.sacrifice?.health) || 0);
+  // The same optional Overdrive stage is resolved for direct hits and evasion outcomes.
+  const sacrificeHealth = overdriveStage
+    ? Math.max(0, Number(overdriveStage.healthCost) || 0)
+    : Math.max(0, Number(ATK.sacrifice?.health) || 0);
 
   // Prevent the attacker from knocking themselves out.
   if (attacker.health <= sacrificeHealth) {
@@ -850,6 +878,11 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
     buffNotAppliedReason,
     debuffNotAppliedReason,
     sacrificePaid: sacrificeHealth,
+    overdriveStage: overdriveStage ?? null,
+    overdriveBonus: overdriveStage ? {
+      damage: Math.max(0, Number(overdriveStage.damageBonus) || 0),
+      speed: Math.max(0, Number(overdriveStage.speedBonus) || 0),
+    } : null,
     action: evaded ? "evade" : "attack",
   };
 }
