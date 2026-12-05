@@ -2,7 +2,7 @@ import React, { useEffect, useCallback, useState } from "react";
 import { aiDefendOrEvade } from "./AI.js";
 import { normalDefendOrEvade } from "./AI_NormalDifficulty.js";
 import { hardDefendOrEvade } from "./AI_HardDifficulty.js";
-import { getModifiedAttackStat } from "./Modifiers.js";
+import { getModifiedAttackStat, getBakugoPassiveStage } from "./Modifiers.js";
 import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
 import { attackCharacter, canUseAttack, getOverdriveStage } from "./Health.js";
 import StunTargetSelector from "./StunTargetSelector.jsx";
@@ -214,7 +214,9 @@ function AttackOptions({
             : aiDefendOrEvade(attack, character, opponent, stunOptions);
 
       if (!result) {
-        showCombatMessage("Not enough mana!", "hit");
+        showCombatMessage(overdriveActivated && Number(character.health) <= Number(getOverdriveStage(character)?.healthCost ?? 0)
+          ? "NOT ENOUGH HEALTH TO PAY THE OVERDRIVE COST!"
+          : "NOT ENOUGH MANA!", "hit");
         return;
       }
 
@@ -494,6 +496,17 @@ function AttackOptions({
           </div>
 
           <div id="attackBody" className="card-body">
+            {character.passives?.explosiveAdrenaline?.enabled && (() => {
+              const passiveStage = getBakugoPassiveStage(character);
+              return (
+                <div className="bakugo-passive-status" role="status">
+                  <strong>💥 EXPLOSIVE ADRENALINE</strong>
+                  <span>{passiveStage
+                    ? `ACTIVE · +${Math.round((passiveStage.attackSpeedMultiplier - 1) * 100)}% ATTACK SPEED · +${passiveStage.agility} AGILITY`
+                    : "DORMANT · BONUSES ACTIVATE BELOW 70% HP"}</span>
+                </div>
+              );
+            })()}
             <div
               id="attackList"
               className="d-flex flex-row flex-nowrap gap-3 overflow-x-auto pb-2"
@@ -606,7 +619,7 @@ ${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
                           type="checkbox"
                           checked={overdriveSelected}
                           onChange={(event) => setOverdriveSelections((previous) => ({ ...previous, [index]: event.target.checked }))}
-                          disabled={(!localPvP && currentTurn !== "player") || (localPvP && !canAttack) || !isAttackAvailable(attack)}
+                          disabled={(!localPvP && currentTurn !== "player") || (localPvP && !canAttack) || !isAttackAvailable(attack) || Number(character.health) <= Number(overdriveStage.healthCost)}
                         />
                         <span>OVERDRIVE · PAY {overdriveStage.healthCost} HP</span>
                         <small>+{overdriveStage.damageBonus} DAMAGE · +{overdriveStage.speedBonus} SPEED</small>
