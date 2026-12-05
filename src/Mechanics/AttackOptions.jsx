@@ -4,7 +4,7 @@ import { normalDefendOrEvade } from "./AI_NormalDifficulty.js";
 import { hardDefendOrEvade } from "./AI_HardDifficulty.js";
 import { getModifiedAttackStat } from "./Modifiers.js";
 import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
-import { attackCharacter, canUseAttack } from "./Health.js";
+import { attackCharacter, canUseAttack, getOverdriveStage } from "./Health.js";
 import StunTargetSelector from "./StunTargetSelector.jsx";
 import "./BattleUI.css";
 import { playGameSound } from "../audio/audioManager.js";
@@ -175,11 +175,12 @@ function AttackOptions({
   onPoisonApplied,
 }) {
   const [pendingStunAttack, setPendingStunAttack] = useState(null);
+  const [overdriveSelections, setOverdriveSelections] = useState({});
   const openingTurnAttackLimitReached =
     openingTurnActive &&
     character.attacks.filter((attack) => attack.state === false).length >= 4;
   const handleAttack = useCallback(
-    (index, selectedAttackIds = []) => {
+    (index, selectedAttackIds = [], overdriveActivated = false) => {
       const attack = character.attacks[index];
 
       if (
@@ -193,13 +194,14 @@ function AttackOptions({
       }
 
       if (localPvP) {
-        onPvPAttack?.(index, selectedAttackIds);
+        onPvPAttack?.(index, selectedAttackIds, overdriveActivated);
         return;
       }
 
       const stunOptions = {
         fighters: [character, opponent],
         selectedAttackIds,
+        overdriveActivated,
       };
 
       const opponentHealthBefore = Math.max(0, Number(opponent.health) || 0);
@@ -396,6 +398,7 @@ function AttackOptions({
   const startAttack = useCallback(
     (index) => {
       const attack = character.attacks[index];
+      const overdriveActivated = Boolean(overdriveSelections[index]);
 
       if (
         !attack ||
@@ -425,11 +428,12 @@ function AttackOptions({
       }
 
       // Ordinary attacks and other stun types resolve normally.
-      handleAttack(index);
+      handleAttack(index, [], overdriveActivated);
     },
     [
       character.attacks,
       opponent.attacks,
+      overdriveSelections,
       currentTurn,
       openingTurnAttackLimitReached,
       handleAttack,
@@ -475,6 +479,7 @@ function AttackOptions({
     localPvP,
     playerKey,
     canAttack,
+    overdriveSelections,
   ]);
 
   return (
@@ -511,6 +516,9 @@ function AttackOptions({
                   character,
                   "cost",
                 );
+
+                const overdriveStage = attack.overdrive ? getOverdriveStage(character) : null;
+                const overdriveSelected = Boolean(overdriveSelections[index]);
 
                 return (
                   <div className="attack-card-wrapper" key={attack.name}>
@@ -592,6 +600,18 @@ ${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
                       </div>
                     </button>
 
+                    {attack.overdrive && overdriveStage && (
+                      <label className="bakugo-overdrive-toggle" onClick={(event) => event.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={overdriveSelected}
+                          onChange={(event) => setOverdriveSelections((previous) => ({ ...previous, [index]: event.target.checked }))}
+                          disabled={(!localPvP && currentTurn !== "player") || (localPvP && !canAttack) || !isAttackAvailable(attack)}
+                        />
+                        <span>OVERDRIVE · PAY {overdriveStage.healthCost} HP</span>
+                        <small>+{overdriveStage.damageBonus} DAMAGE · +{overdriveStage.speedBonus} SPEED</small>
+                      </label>
+                    )}
                     <AttackEffects attack={attack} />
                   </div>
                 );
@@ -608,7 +628,7 @@ ${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
             const attackIndex = pendingStunAttack;
 
             setPendingStunAttack(null);
-            handleAttack(attackIndex, selectedIds);
+            handleAttack(attackIndex, selectedIds, Boolean(overdriveSelections[attackIndex]));
           }}
           onCancel={() => setPendingStunAttack(null)}
         />
