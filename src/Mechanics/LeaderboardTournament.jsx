@@ -634,6 +634,34 @@ export default function LeaderboardTournament() {
       setNextPhaseReveal({ title: "CHAMPIONSHIP ROUND", subtitle: specialBlock.label, remaining, eliminated: eliminationCount });
       setMessage("The championship continues. Two more fighters will be eliminated after this block.");
     } else {
+      const finalStandings = getLeaderboardStandings(participants.filter((fighter) => !fighter.eliminated));
+      const pointsNeededToCatch = 5 + LEADERBOARD_CHALLENGE_BONUS;
+      const finalLead = (Number(finalStandings[0]?.points) || 0) - (Number(finalStandings[1]?.points) || 0);
+      // The runner-up can earn at most 5 match points plus 3 challenge points.
+      // A lead greater than 8 cannot be tied, so skip the unnecessary grand final.
+      if (finalLead > pointsNeededToCatch) {
+        const champion = finalStandings[0];
+        setTournament({
+          ...tournament,
+          participants,
+          challengeHistory,
+          status: "complete",
+          winnerId: champion.id,
+          matchDay: tournament.matchDay,
+          matchDayStarted: false,
+          pendingHumanMatch: null,
+          pendingCpuPairings: [],
+          rewardClaimed: false,
+          finalDecidedEarly: true,
+        });
+        setSpecialPhaseReveal({
+          kind: "dominant",
+          title: "THE CROWN IS SECURED",
+          message: champion.name + " leads by " + finalLead + " points. Second place can earn only 8 more points, so the title is mathematically decided. No extra match is needed.",
+        });
+        setMessage("The champion is mathematically confirmed. The podium is ready!");
+        return;
+      }
       const nextChallenge = rollLeaderboardChallenge();
       participants = participants.map((fighter) => ({ ...fighter, phaseStats: { damage: 0, hits: 0, wins: 0 } }));
       setTournament({
@@ -832,24 +860,7 @@ export default function LeaderboardTournament() {
                     </div>;
                   })}
                 </div>
-                {standings[0]?.isPlayer && !unlocked.has("yoruichi") && (
-                  <button
-                    type="button"
-                    className="wcl-primary wcl-secret-challenge"
-                    onClick={() => navigate("/battle", {
-                      state: {
-                        gameMode: "quick",
-                        playerId: player.id,
-                        opponentId: "yoruichi",
-                        difficulty: "Hard",
-                        opponentDifficulty: "Hard",
-                        leaderboardYoruichiChallenge: true,
-                      },
-                    })}
-                  >
-                    FACE THE SECRET CHAMPION · YORUICHI
-                  </button>
-                )}
+                {standings[0]?.isPlayer && !unlocked.has("yoruichi") && <p className="wcl-reward-claimed">SPECIAL CHALLENGE INVITATION UNLOCKED</p>}
                 {unlocked.has("yoruichi") && <p className="wcl-reward-claimed">SECRET CHAMPION DEFEATED · YORUICHI UNLOCKED</p>}
                 <button type="button" className="wcl-secondary" onClick={resetTournament}>START A NEW TOURNAMENT</button>
               </section>
