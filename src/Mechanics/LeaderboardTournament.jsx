@@ -806,7 +806,32 @@ export default function LeaderboardTournament() {
                 <p className="wcl-kicker">FINAL STANDINGS</p>
                 <h2>{player?.id === tournament.winnerId ? "CHAMPION!" : "TOURNAMENT COMPLETE"}</h2>
                 <p>{tournament.playerPlacement ? `You finished ${tournament.playerPlacement}${tournament.playerPlacement === 1 ? "st" : tournament.playerPlacement === 2 ? "nd" : tournament.playerPlacement === 3 ? "rd" : "th"}.` : "Your final placement is shown in the leaderboard."}</p>
-                {!tournament.rewardClaimed ? <button type="button" className="wcl-primary" onClick={finishRewards}>CLAIM TOURNAMENT REWARD</button> : <strong className="wcl-reward-claimed">+{(tournament.playerReward || 0).toLocaleString()} COINS</strong>}
+                <strong className="wcl-reward-claimed">+{(tournament.playerReward || 0).toLocaleString()} COINS · AUTOMATICALLY RECEIVED</strong>
+                <div className="wcl-final-podium" aria-label="Final tournament podium">
+                  {[standings[1], standings[0], standings[2]].map((fighter, index) => {
+                    const place = [2, 1, 3][index];
+                    return fighter ? (
+                      <article className={"wcl-final-podium-place place-" + place} key={fighter.id}>
+                        <span>{place === 1 ? "♛" : place === 2 ? "Ⅱ" : "Ⅲ"}</span>
+                        <img src={imageFor(fighterFor(fighter.id))} alt="" />
+                        <strong>{fighter.name}</strong>
+                        <small>{place}{place === 1 ? "ST" : place === 2 ? "ND" : "RD"} PLACE</small>
+                        <b>{(LEADERBOARD_TOURNAMENT_REWARDS[place] || 0).toLocaleString()} COINS</b>
+                      </article>
+                    ) : null;
+                  })}
+                </div>
+                <div className="wcl-final-payout-list">
+                  <h3>FINAL RANKINGS · COIN PAYOUTS</h3>
+                  {standings.map((fighter, index) => {
+                    const place = index + 1;
+                    const payout = LEADERBOARD_TOURNAMENT_REWARDS[place] || 0;
+                    return <div className="wcl-final-payout-row" key={fighter.id}>
+                      <span>#{place}</span><img src={imageFor(fighterFor(fighter.id))} alt="" />
+                      <strong>{fighter.name}</strong><b>{payout.toLocaleString()} COINS</b>
+                    </div>;
+                  })}
+                </div>
                 {standings[0]?.isPlayer && !unlocked.has("yoruichi") && (
                   <button
                     type="button"
@@ -1095,6 +1120,40 @@ export default function LeaderboardTournament() {
             <strong>{specialPhaseReveal.message}</strong>
             <button className="wcl-primary" type="button" onClick={() => fadeCinematic(setSpecialPhaseReveal)}>UNDERSTOOD</button>
           </div>
+        </div>
+      )}
+      {showYoruichiInvite && !showYoruichiDialogue && (
+        <div className="wcl-cinematic-overlay wcl-yoruichi-invite-overlay" role="dialog" aria-modal="true" aria-labelledby="wcl-yoruichi-invite-title">
+          <section className="wcl-yoruichi-invite-card">
+            <span className="wcl-yoruichi-lightning">✦</span>
+            <p>YOUR CHAMPIONSHIP HAS ATTRACTED ATTENTION</p>
+            <img src={imageFor(fighterFor("yoruichi"))} alt="Yoruichi" />
+            <h2 id="wcl-yoruichi-invite-title">A SECRET CHALLENGER APPEARS</h2>
+            <strong>Yoruichi has noticed your victory.</strong>
+            <p>You've earned the right to challenge her in a special battle. Are you quick enough to keep that crown?</p>
+            <button type="button" className="wcl-primary" onClick={() => setShowYoruichiDialogue(true)}>VIEW HER CHALLENGE ▶</button>
+            <button type="button" className="wcl-secondary" onClick={() => setShowYoruichiInvite(false)}>MAYBE LATER</button>
+          </section>
+        </div>
+      )}
+      {showYoruichiDialogue && (
+        <div className="wcl-cinematic-overlay wcl-yoruichi-dialogue-overlay" role="dialog" aria-modal="true" aria-labelledby="wcl-yoruichi-dialogue-title">
+          <section className="wcl-yoruichi-dialogue-card">
+            <div className="wcl-yoruichi-dialogue-art"><img src={imageFor(fighterFor("yoruichi"))} alt="Yoruichi" /></div>
+            <p>YORUICHI · THE FLASH</p>
+            <h2 id="wcl-yoruichi-dialogue-title">"Heh. So you're the one who took the top spot?"</h2>
+            <blockquote>"Not bad. But don't let that little trophy go to your head. Let's see if you can keep up with me."</blockquote>
+            <span className="wcl-yoruichi-dramatic-line">THE AIR CRACKLES · A FLASH OF LIGHTNING</span>
+            <button type="button" className="wcl-primary" onClick={() => {
+              setShowYoruichiDialogue(false);
+              setShowYoruichiInvite(false);
+              navigate("/battle", { state: {
+                gameMode: "quick", playerId: player.id, opponentId: "yoruichi",
+                difficulty: "Hard", opponentDifficulty: "Hard", leaderboardYoruichiChallenge: true,
+              }});
+            }}>ACCEPT THE CHALLENGE ▶</button>
+            <button type="button" className="wcl-secondary" onClick={() => setShowYoruichiDialogue(false)}>NOT YET</button>
+          </section>
         </div>
       )}
       {finalResultsReveal && (
