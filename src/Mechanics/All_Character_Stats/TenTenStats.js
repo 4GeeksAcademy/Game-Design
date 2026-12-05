@@ -164,8 +164,8 @@ const TenTen = {
       image: Attack9,
       description: "Hurls a massive Fūma shuriken for a powerful long-range strike.",
       damage: 58,
-      speed: 30,
-      cost: 28,
+      speed: 50,
+      cost: 21,
       state: true,
       debuff: {
         agility: 5,
@@ -181,10 +181,20 @@ const TenTen = {
       speed: 42,
       cost: 20,
       state: true,
+      turnCooldown: 2,
       debuff: {
         agility: 12,
         cooldown: 1,
       },
+       // STUN CONFIGURATION
+      stun: {
+        type: "selected", // "selected" | "random" | "all"
+        amount: 2, // attacks affected
+        duration: 2, // how long it will last
+      },
+
+      // Only apply stun if the attack successfully hits.
+      stunRequiresHit: true,
     },
 
     {
@@ -192,13 +202,19 @@ const TenTen = {
       name: "Weapon Scroll: Thousand Blades",
       image: Attack11,
       description: "Unseals a storm of weapons from her scroll to overwhelm the opponent.",
-      damage: 68,
-      speed: 32,
-      cost: 42,
+      damage: 58,
+      speed: 62,
+      cost: 32,
       state: true,
-      debuff: {
-        defense: 5,
+       // STUN CONFIGURATION
+      stun: {
+        type: "random", // "selected" | "random" | "all"
+        amount: 1, // attacks affected
+        duration: 1, // how long it will last
       },
+
+      // Only apply stun if the attack successfully hits.
+      stunRequiresHit: true,
     },
   ],
 };

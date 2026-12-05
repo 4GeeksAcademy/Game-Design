@@ -25,7 +25,7 @@ const Yoruichi = {
 
   agility: 91,
   defense: {
-    amount: 15,
+    amount: 21,
   },
 
   attacks: [
@@ -34,7 +34,7 @@ const Yoruichi = {
       image: Attack1,
       damage: 18,
       cost: 5,
-      speed: 80,
+      speed: 137,
       state: true,
       buffRequiresHit: true,
       buff: {
@@ -58,7 +58,7 @@ const Yoruichi = {
       image: Attack2,
       damage: 28,
       cost: 9,
-      speed: 70,
+      speed: 121,
       state: true,
       buffRequiresHit: true,
       buff: {
@@ -74,7 +74,7 @@ const Yoruichi = {
       image: Attack4,
       damage: 42,
       cost: 20,
-      speed: 50,
+      speed: 70,
       state: true,
       buff: {
         agility: 3,
@@ -94,12 +94,12 @@ const Yoruichi = {
       image: Attack5,
       damage: 24,
       cost: 24,
-      speed: 67,
+      speed: 87,
       state: true,
       buffRequiresHit: true,
 
       buff: {
-        agility: 1,
+        agility: 2,
         cooldown: 1,
       },
     },
@@ -110,7 +110,7 @@ const Yoruichi = {
       image: Attack6,
       damage: 35,
       cost: 30,
-      speed: 88,
+      speed: 108,
       state: true,
       turnCooldown: 3,
       uses: 3,
@@ -128,7 +128,7 @@ const Yoruichi = {
       image: Attack3,
       damage: 12,
       cost: 37,
-      speed: 80,
+      speed: 99,
       state: true,
       buffRequiresHit: true,
       buff: {
