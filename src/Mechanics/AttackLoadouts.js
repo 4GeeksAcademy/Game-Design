@@ -1,4 +1,5 @@
 import { spendCoins } from "./Currency.js";
+import { recordAchievementStat } from "./Main Page/Achievements.js";
 
 const LOADOUT_KEY = "wildCardsAttackLoadouts";
 const UNLOCKED_ATTACKS_KEY = "wildCardsUnlockedAttacks";
@@ -180,6 +181,7 @@ export function unlockAttack(characterId, attack) {
   unlocked[characterId] = [...current, key];
   localStorage.setItem(UNLOCKED_ATTACKS_KEY, JSON.stringify(unlocked));
   window.dispatchEvent(new CustomEvent("attackUnlocked", { detail: { characterId, key } }));
+  recordAchievementStat("attacksPurchased", 1);
   return true;
 }
 
