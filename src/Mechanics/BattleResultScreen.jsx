@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { recordAchievementStat } from "./Main Page/Achievements.js";
 import { useNavigate } from "react-router-dom";
 import "./BattleUI.css";
 
@@ -17,6 +18,13 @@ export default function BattleResultScreen({
   onTournamentComplete,
 }) {
   const navigate = useNavigate();
+  const achievementsRecorded = useRef(false);
+  useEffect(() => {
+    if (achievementsRecorded.current || draw) return;
+    achievementsRecorded.current = true;
+    if (won) recordAchievementStat("wins", 1);
+    if (Number(combatDefense) > 0) recordAchievementStat("defenses", 1);
+  }, [won, draw, combatDefense]);
   const multiplier = ({ Easy: 1, Normal: 2, Hard: 3 })[difficulty] ?? 1;
   const combo = Math.max(1, Number(comboMultiplier) || 1);
   const score = Math.max(0, Math.floor((Number(damageDealt) + Number(combatDefense)) * multiplier * combo));
