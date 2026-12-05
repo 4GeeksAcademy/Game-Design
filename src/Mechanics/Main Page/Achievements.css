@@ -467,3 +467,7 @@
     transition: none;
   }
 }
+
+.achievement-reward{display:flex;justify-content:space-between;gap:8px;margin:12px 0;padding:9px 11px;border-radius:9px;background:rgba(255,194,72,.1);border:1px solid rgba(255,194,72,.28);font-size:11px}.achievement-reward strong{color:#f6d27b;letter-spacing:.08em}.achievement-reward span{color:#fff;font-weight:800}
+.achievement-claim-button{width:100%;margin-top:10px;padding:10px 14px;border:1px solid rgba(255,211,100,.6);border-radius:9px;background:linear-gradient(100deg,#ffd56b,#f3a93c);color:#18243a;font-weight:900;letter-spacing:.08em;cursor:pointer;transition:transform .2s,filter .2s}
+.achievement-claim-button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}.achievement-claim-button:disabled{opacity:.55;cursor:default}

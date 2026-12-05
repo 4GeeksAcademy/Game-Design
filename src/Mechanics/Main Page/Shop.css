@@ -538,3 +538,63 @@
     animation: none;
   }
 }
+
+/* Refreshed Wild Cards shop visual system; custom SVG lock remains unchanged. */
+.shop-screen{--shop-gold:#ffd66b;--shop-lime:#8fffd1;--shop-ivory:#f4f7ff;--shop-sage:#a9b8cc;background:radial-gradient(ellipse at 50% -10%,#1b8ebc30,transparent 48%),radial-gradient(ellipse at 100% 50%,#8d4cff17,transparent 38%),linear-gradient(145deg,#0c1524,#101b2c 52%,#090f1b);color:var(--shop-ivory)}
+.shop-screen:before{opacity:.22;background-image:linear-gradient(#73d9ff0b 1px,transparent 1px),linear-gradient(90deg,#73d9ff0b 1px,transparent 1px);background-size:34px 34px}
+.shop-header{max-width:1500px;margin-bottom:clamp(30px,5vw,58px)}
+.shop-back-button{color:#dcecff;background:linear-gradient(135deg,#14263b,#0d1829);border-color:#65cfff55;border-left-color:#53d8ff;box-shadow:0 5px 18px #0004}
+.shop-back-button:hover{color:#fff;border-color:#8eeaff;background:#17314a;box-shadow:0 0 22px #37caff30}
+.shop-balance{color:#ffe7a0;background:linear-gradient(135deg,#f8c75d20,#f8c75d06);border-color:#ffd66b75;box-shadow:0 0 24px #ffd66b12,inset 0 0 18px #ffd66b0b}
+.shop-heading>p{color:#8eeaff;background:#2bbde51a;border-color:#58d8ff65;letter-spacing:.24em}
+.shop-heading h1{color:#f4f7ff;background:linear-gradient(100deg,#fff 8%,#9eeaff 48%,#d6b2ff 92%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 8px 20px #41cfff24)}
+.shop-heading>span{color:#b8c8dc}
+.shop-grid{max-width:1500px;gap:clamp(14px,1.7vw,25px)}
+.shop-card{background:linear-gradient(155deg,#1b2c40,#111e30 60%,#0d1727);border:1px solid #75cfff2b;border-bottom:3px solid #5bbfe75c;border-radius:12px;box-shadow:0 15px 35px #0005,inset 0 1px #ffffff0b;transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,box-shadow .28s}
+.shop-card:before{height:3px;background:linear-gradient(90deg,#56dfff,#b99aff,#ffd66b)}
+.shop-card:hover{transform:translateY(-8px);border-color:#79dcff9c;box-shadow:0 22px 42px #0007,0 0 24px #35caff20}
+.shop-card-unlocked{border-color:#75f5c65c;border-bottom-color:#70edc3}
+.shop-card-unlocked:before{background:linear-gradient(90deg,#5de6bd,#b9ffdf);opacity:1}
+.shop-card-unlocked:hover{border-color:#9bffda;box-shadow:0 22px 42px #0007,0 0 24px #5de6bd20}
+.shop-portrait{height:clamp(230px,26vw,330px);background:radial-gradient(ellipse at 50% 38%,#55d5ff24,transparent 65%),linear-gradient(145deg,#14253a,#0c1727);border-bottom-color:#75cfff25}
+.shop-portrait:after{background:linear-gradient(to bottom,transparent 48%,#0a1424a6)}
+.shop-portrait img{padding:10px 8px 0;filter:drop-shadow(0 10px 16px #0005)}
+.shop-card-info{padding:19px 18px 18px}
+.shop-card-info h2{color:#f2f7ff;font-size:clamp(16px,1.45vw,21px);letter-spacing:.025em}
+.shop-card-info p{color:#ffd978}
+.shop-card-unlocked .shop-card-info p{color:#8fffd1}
+.shop-purchase-button{color:#091522;background:linear-gradient(110deg,#65dfff,#a9eaff 48%,#c9aaff);border:1px solid #d9f7ff;border-radius:5px;box-shadow:0 6px 16px #43cfff20;font-size:10px;letter-spacing:.12em}
+.shop-purchase-button:hover:not(:disabled){color:#071321;background:linear-gradient(110deg,#aaf2ff,#fff 55%,#e6d3ff);box-shadow:0 0 25px #75dcff60;transform:translateY(-2px)}
+.shop-purchase-button:disabled{color:#9dffda;background:linear-gradient(120deg,#43c99a20,#43c99a08);border-color:#70eac078;box-shadow:inset 0 0 16px #4be0ac0c}
+.shop-card-just-unlocked{animation:shop-card-unlock-pulse .9s ease both}
+@keyframes shop-card-unlock-pulse{0%{transform:scale(1);box-shadow:0 0 0 #6bffca00}35%{transform:scale(1.035);box-shadow:0 0 38px #69ffd780}100%{transform:scale(1);box-shadow:0 0 18px #69ffd72b}}
+.shop-message{color:#a4ffdc;background:#4be0ac12;border-color:#70eac078;border-left-color:#70eac0;border-radius:8px}
+.shop-footer{border-top-color:#75cfff25}
+.shop-footer .shop-back-button{min-width:260px}
+.shop-lock{color:var(--shop-gold)}
+.shop-lock-icon{filter:drop-shadow(0 0 4px #ffe45cd9) drop-shadow(0 0 13px #ffe45c59)}
+.shop-lock-ribbon{color:#24200c;background:linear-gradient(110deg,#d6a900,#ffe45c 55%,#e9bd27);border-color:#fff0a0}
+.shop-unlock-celebration{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:#030914d9;backdrop-filter:blur(9px);animation:shop-celebration-fade .3s ease both}
+.shop-unlock-celebration-card{position:relative;width:min(520px,94vw);padding:34px 28px 30px;overflow:hidden;text-align:center;color:#f5fbff;background:radial-gradient(ellipse at 50% 32%,#43d9ff32,transparent 52%),linear-gradient(145deg,#172b43,#10182b 62%,#211638);border:1px solid #7ce9ffb3;border-radius:16px;box-shadow:0 0 0 1px #b6f3ff20,0 0 70px #30cfff45,inset 0 0 35px #9ceaff10;animation:shop-celebration-pop .65s cubic-bezier(.16,1,.3,1) both}
+.shop-unlock-rays{position:absolute;inset:-60%;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 45%,#b8f4ff12 0deg 8deg,transparent 8deg 18deg);animation:shop-celebration-spin 24s linear infinite}
+.shop-unlock-kicker,.shop-unlock-success,.shop-unlock-celebration-card h2,.shop-unlock-celebration-card>strong,.shop-unlock-celebration-card>button{position:relative;z-index:1}
+.shop-unlock-kicker{display:block;color:#8deaff;font:800 11px Oxanium,sans-serif;letter-spacing:.24em}
+.shop-unlock-portrait-wrap{position:relative;display:grid;place-items:center;width:230px;height:230px;margin:12px auto 8px;border:1px solid #80eaff66;border-radius:50%;background:radial-gradient(circle,#64ddff27,#0b1a2c 68%);box-shadow:0 0 0 10px #67dfff0a,0 0 45px #4dd7ff35;animation:shop-unlock-portrait .9s cubic-bezier(.16,1,.3,1) both}
+.shop-unlock-portrait-wrap:before{content:"";position:absolute;inset:-12px;border:1px dashed #8cecff75;border-radius:50%;animation:shop-celebration-spin 18s linear infinite}
+.shop-unlock-portrait-wrap img{width:90%;height:90%;object-fit:contain;filter:drop-shadow(0 12px 18px #0008)}
+.shop-unlock-spark{position:absolute;z-index:2;color:#ffe7a0;font-size:34px;text-shadow:0 0 18px #ffe7a0;animation:shop-spark-float 2s ease-in-out infinite}
+.shop-spark-one{top:10px;right:4px}.shop-spark-two{bottom:14px;left:2px;animation-delay:.5s}
+.shop-unlock-success{display:block;margin:14px 0 6px;color:#8fffd1;font:900 11px Oxanium,sans-serif;letter-spacing:.22em}
+.shop-unlock-celebration-card h2{margin:0;color:#fff;font:900 clamp(30px,7vw,44px) Oxanium,sans-serif;text-shadow:0 0 22px #5bdcff48}
+.shop-unlock-celebration-card>strong{display:block;margin:9px 0 23px;color:#d6e7fb;font:800 12px Oxanium,sans-serif;letter-spacing:.16em}
+.shop-unlock-celebration-card>button{min-width:min(270px,100%);padding:14px 20px;color:#081521;background:linear-gradient(110deg,#68e4ff,#c6b1ff);border:1px solid #e3faff;border-radius:5px;font:900 11px Oxanium,sans-serif;letter-spacing:.12em;cursor:pointer;box-shadow:0 0 24px #4fd8ff35;transition:transform .2s,box-shadow .2s}
+.shop-unlock-celebration-card>button:hover{transform:translateY(-2px);box-shadow:0 0 32px #4fd8ff70}
+@keyframes shop-celebration-fade{from{opacity:0}to{opacity:1}}
+@keyframes shop-celebration-pop{from{opacity:0;transform:translateY(28px) scale(.88);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes shop-celebration-spin{to{transform:rotate(360deg)}}
+@keyframes shop-unlock-portrait{from{opacity:0;transform:scale(.35) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes shop-spark-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-9px) rotate(12deg)}}
+@media(max-width:1050px){.shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.shop-screen{padding:20px 14px 28px}.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.shop-portrait{height:clamp(190px,48vw,270px)}.shop-unlock-celebration-card{padding:28px 20px}.shop-unlock-portrait-wrap{width:190px;height:190px}}
+@media(max-width:380px){.shop-grid{gap:9px}.shop-card-info{padding:13px 10px}.shop-portrait{height:180px}}
+@media(prefers-reduced-motion:reduce){.shop-card-just-unlocked,.shop-unlock-celebration,.shop-unlock-celebration-card,.shop-unlock-rays,.shop-unlock-portrait-wrap,.shop-unlock-portrait-wrap:before,.shop-unlock-spark{animation:none}.shop-unlock-celebration-card>button{transition:none}}

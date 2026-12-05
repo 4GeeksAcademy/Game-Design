@@ -1,9 +1,11 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { recordAchievementStat } from "./Main Page/Achievements.js";
 import { useNavigate } from "react-router-dom";
 import "./BattleUI.css";
 
 export default function BattleResultScreen({
   won,
+  draw = false,
   defeated,
   winner,
   damageDealt = 0,
@@ -16,6 +18,13 @@ export default function BattleResultScreen({
   onTournamentComplete,
 }) {
   const navigate = useNavigate();
+  const achievementsRecorded = useRef(false);
+  useEffect(() => {
+    if (achievementsRecorded.current || draw) return;
+    achievementsRecorded.current = true;
+    if (won) recordAchievementStat("wins", 1);
+    if (Number(combatDefense) > 0) recordAchievementStat("defenses", Number(combatDefense));
+  }, [won, draw, combatDefense]);
   const multiplier = ({ Easy: 1, Normal: 2, Hard: 3 })[difficulty] ?? 1;
   const combo = Math.max(1, Number(comboMultiplier) || 1);
   const score = Math.max(0, Math.floor((Number(damageDealt) + Number(combatDefense)) * multiplier * combo));
@@ -23,30 +32,30 @@ export default function BattleResultScreen({
   const winningFighters = Array.isArray(winner) ? winner : winner ? [winner] : [];
 
   return (
-    <main className={`wild-result-screen ${won ? "result-victory" : "result-defeat"}`} role="alert" aria-live="assertive">
+    <main className={`wild-result-screen ${draw ? "result-draw" : won ? "result-victory" : "result-defeat"}`} role="alert" aria-live="assertive">
       <div className="wild-result-flash" />
       {won && <div className="wild-result-particles" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>}
-      {!won && <div className="wild-result-defeat-atmosphere" aria-hidden="true" />}
+      {!won && !draw && <div className="wild-result-defeat-atmosphere" aria-hidden="true" />}
       <p className="wild-result-eyebrow">WILD CARDS · MATCH COMPLETE</p>
-      <h1 className="wild-result-title">{won ? "VICTORY!" : "GAME OVER"}</h1>
-      <p className="wild-result-subtitle">{won ? `${winningFighters.map((fighter) => fighter.name).join(" & ")} CLAIM THE WIN!` : "YOUR FIGHT ENDS HERE — RISE AGAIN."}</p>
+      <h1 className="wild-result-title">{draw ? "DRAW!" : won ? "VICTORY!" : "GAME OVER"}</h1>
+      <p className="wild-result-subtitle">{draw ? "BOTH FIGHTERS FINISH EVEN." : won ? `${winningFighters.map((fighter) => fighter.name).join(" & ")} CLAIM THE WIN!` : "YOUR FIGHT ENDS HERE — RISE AGAIN."}</p>
 
       <section className="wild-result-matchup" aria-label="Match results">
         <div className="wild-result-side wild-result-defeated">
-          <span className="wild-result-side-label">DEFEATED</span>
+          <span className="wild-result-side-label">{draw ? "FIGHTER 1" : "DEFEATED"}</span>
           <div className="wild-result-character-group">
             {defeatedFighters.map((fighter, index) => (
               <div className="wild-result-character" key={fighter.id ?? `${fighter.name}-${index}`}>
                 {fighter.image && <img src={fighter.image} alt={fighter.name} />}
                 <strong>{fighter.name ?? "Fighter"}</strong>
-                <span>K.O.</span>
+                <span>{draw ? `${Math.max(0, Number(fighter.health) || 0)} HP REMAINING` : "K.O."}</span>
               </div>
             ))}
           </div>
         </div>
         <div className="wild-result-divider" aria-hidden="true"><span>VS</span></div>
         <div className="wild-result-side wild-result-winner">
-          <span className="wild-result-side-label">{won ? "CHAMPION" : "WINNER"}</span>
+          <span className="wild-result-side-label">{draw ? "FIGHTER 2" : won ? "CHAMPION" : "WINNER"}</span>
           <div className="wild-result-character-group">
             {winningFighters.map((fighter, index) => (
               <div className="wild-result-character" key={fighter.id ?? `${fighter.name}-${index}`}>
@@ -71,7 +80,7 @@ export default function BattleResultScreen({
 
       <div className="wild-result-actions">
         {onTournamentComplete ? (
-          <button type="button" className="wild-result-rematch" onClick={onTournamentComplete}>RETURN TO BRACKET ▶</button>
+          <button type="button" className="wild-result-rematch" onClick={onTournamentComplete}>RETURN TO TOURNAMENT ▶</button>
         ) : (
           <>
             <button type="button" className="wild-result-rematch" onClick={onRematch}>↻ REMATCH</button>
@@ -79,7 +88,7 @@ export default function BattleResultScreen({
           </>
         )}
       </div>
-      <p className="wild-result-footer">{won ? "A NEW LEGEND RISES." : "EVERY DEFEAT IS ANOTHER CHANCE TO GROW."}</p>
+      <p className="wild-result-footer">{draw ? "NO WINNER THIS TIME. BOTH FIGHTERS LIVE TO FIGHT AGAIN." : won ? "A NEW LEGEND RISES." : "EVERY DEFEAT IS ANOTHER CHANCE TO GROW."}</p>
     </main>
   );
 }

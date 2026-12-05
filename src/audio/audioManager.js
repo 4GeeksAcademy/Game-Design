@@ -1,9 +1,23 @@
+import "./motionEffects.css";
+import "./visualQuality.css";
+
 // Central audio engine for Wild Cards.
 // All sound profiles are kept here so recorded files can replace the
 // synthesized prototypes later without changing game components.
 
 const STORAGE_KEY = "wild-cards-audio-settings";
-const DEFAULTS = { master: 0.75, music: 0.3, effects: 0.65, voices: 0.8, muted: false };
+const DEFAULTS = {
+  master: 0.75,
+  music: 0.3,
+  effects: 0.65,
+  voices: 0.8,
+  muted: false,
+  motionBlur: false,
+  motionBlurPreferenceSet: false,
+  quality: "normal",
+  hideCombatLog: false,
+  disableCombatPopupAnimations: false,
+};
 
 let audioContext = null;
 let masterGain = null;
@@ -81,9 +95,141 @@ let activeMusicTrack = null;
 let audioElement = null;
 let musicSuppressed = false;
 let settings = loadSettings();
+
+function clearMotionBlur(element) {
+  element.classList.remove("wc-motion-blur-active");
+  delete element.dataset.wcMotionBlurCount;
+  element.style.removeProperty("--wc-motion-base-filter");
+}
+
+function activateMotionBlur(element, count = 1) {
+  if (!(element instanceof Element)) return;
+  if (!element.classList.contains("wc-motion-blur-active")) {
+    const computed = window.getComputedStyle(element);
+    const baseFilter = computed.filter;
+    element.style.setProperty(
+      "--wc-motion-base-filter",
+      baseFilter && baseFilter !== "none" ? baseFilter : "none",
+    );
+    element.classList.add("wc-motion-blur-active");
+  }
+  element.dataset.wcMotionBlurCount = String(
+    Math.max(Number(element.dataset.wcMotionBlurCount) || 0, count),
+  );
+}
+
+function applyMotionBlurPreference(reconcileActiveAnimations = false) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  const enabled = settings.motionBlur === true;
+  root.classList.toggle("wc-motion-blur-enabled", enabled);
+
+  if (!enabled) {
+    if (reconcileActiveAnimations) {
+      root.querySelectorAll(".wc-motion-blur-active").forEach(clearMotionBlur);
+    }
+    // Do not keep document-wide animation listeners running while blur is off.
+    removeMotionBlurListeners();
+    return;
+  }
+
+  installMotionBlurListeners();
+  if (!reconcileActiveAnimations || typeof root.getAnimations !== "function") return;
+
+  // If enabled mid-animation, pick up movement already in progress.
+  root.querySelectorAll("*").forEach((element) => {
+    if (typeof element.getAnimations !== "function") return;
+    const activeCount = element.getAnimations().filter(
+      (animation) => animation.playState === "running" || animation.playState === "pending",
+    ).length;
+    if (activeCount > 0) activateMotionBlur(element, activeCount);
+  });
+}
+
+function applyVisualQualityPreference() {
+  if (typeof document === "undefined") return;
+  const quality = ["low", "normal", "high"].includes(settings.quality)
+    ? settings.quality
+    : "normal";
+  document.documentElement.dataset.wcQuality = quality;
+}
+
+let motionBlurListenerHandlers = null;
+
+function installMotionBlurListeners() {
+  if (typeof document === "undefined" || settings.motionBlur !== true || motionBlurListenerHandlers) return;
+
+  const begin = (event) => {
+    if (settings.motionBlur === false) return;
+    const element = event.target;
+    if (!(element instanceof Element)) return;
+
+    // Only add blur to animated elements and transitions. The effect is
+    // intentionally global so battle, menus, story, and tournament UI share it.
+    const isAnimation = event.type === "animationstart";
+    const isTransformTransition =
+      event.type === "transitionrun" && event.propertyName === "transform";
+    if (!isAnimation && !isTransformTransition) return;
+
+    const currentCount = Number(element.dataset.wcMotionBlurCount) || 0;
+    activateMotionBlur(element, currentCount + 1);
+  };
+
+  const finish = (event) => {
+    const element = event.target;
+    if (!(element instanceof Element) || !element.classList.contains("wc-motion-blur-active")) return;
+    const count = Math.max(0, (Number(element.dataset.wcMotionBlurCount) || 1) - 1);
+    if (count > 0) {
+      element.dataset.wcMotionBlurCount = String(count);
+      return;
+    }
+    clearMotionBlur(element);
+  };
+
+  motionBlurListenerHandlers = { begin, finish };
+  document.addEventListener("animationstart", begin, true);
+  document.addEventListener("animationend", finish, true);
+  document.addEventListener("animationcancel", finish, true);
+  document.addEventListener("transitionrun", begin, true);
+  document.addEventListener("transitionend", finish, true);
+  document.addEventListener("transitioncancel", finish, true);
+}
+
+function removeMotionBlurListeners() {
+  if (typeof document === "undefined" || !motionBlurListenerHandlers) return;
+  const { begin, finish } = motionBlurListenerHandlers;
+  document.removeEventListener("animationstart", begin, true);
+  document.removeEventListener("animationend", finish, true);
+  document.removeEventListener("animationcancel", finish, true);
+  document.removeEventListener("transitionrun", begin, true);
+  document.removeEventListener("transitionend", finish, true);
+  document.removeEventListener("transitioncancel", finish, true);
+  motionBlurListenerHandlers = null;
+}
+
+applyMotionBlurPreference();
+applyVisualQualityPreference();
 function loadSettings() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const loaded = { ...DEFAULTS, ...saved };
+    // Earlier versions enabled blur by default and saved that inherited value
+    // whenever audio changed. Treat it as opt-in unless the player explicitly
+    // changes the new preference in this version.
+    if (saved.motionBlurPreferenceSet !== true) {
+      loaded.motionBlur = false;
+    }
+    // Existing players already using Low quality receive the new performance
+    // defaults, while previously saved manual overrides remain respected.
+    if (saved.quality === "low") {
+      if (!Object.prototype.hasOwnProperty.call(saved, "hideCombatLog")) {
+        loaded.hideCombatLog = true;
+      }
+      if (!Object.prototype.hasOwnProperty.call(saved, "disableCombatPopupAnimations")) {
+        loaded.disableCombatPopupAnimations = true;
+      }
+    }
+    return loaded;
   } catch {
     return { ...DEFAULTS };
   }
@@ -456,12 +602,32 @@ export function getAudioSettings() {
 }
 
 export function updateAudioSettings(next) {
-  settings = { ...settings, ...next };
+  const hasMotionBlurUpdate = Object.prototype.hasOwnProperty.call(next, "motionBlur");
+  const motionBlurChanged =
+    hasMotionBlurUpdate &&
+    (next.motionBlur !== false) !== (settings.motionBlur !== false);
+  const qualityChanged =
+    Object.prototype.hasOwnProperty.call(next, "quality") &&
+    next.quality !== settings.quality;
+  const audioSettingsChanged = ["master", "music", "effects", "voices", "muted"]
+    .some((key) => Object.prototype.hasOwnProperty.call(next, key));
+  settings = {
+    ...settings,
+    ...next,
+    ...(hasMotionBlurUpdate ? { motionBlurPreferenceSet: true } : {}),
+    ...(Object.prototype.hasOwnProperty.call(next, "quality") && next.quality === "low"
+      ? { hideCombatLog: true, disableCombatPopupAnimations: true }
+      : {}),
+  };
   saveSettings();
-  applyVolumes();
-  if (settings.muted || settings.music <= 0) stopMusic();
-  else if (activeMusicTrack) playMusicTrack(activeMusicTrack, currentTrack);
-  else if (!musicSuppressed) startMusic(currentTrack);
+  if (audioSettingsChanged) {
+    applyVolumes();
+    if (settings.muted || settings.music <= 0) stopMusic();
+    else if (activeMusicTrack) playMusicTrack(activeMusicTrack, currentTrack);
+    else if (!musicSuppressed) startMusic(currentTrack);
+  }
+  if (motionBlurChanged) applyMotionBlurPreference(true);
+  if (qualityChanged) applyVisualQualityPreference();
   return getAudioSettings();
 }
 

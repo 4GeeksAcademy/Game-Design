@@ -15,13 +15,13 @@ const Ochaco = {
   health: 90,
   mana: 120,
   maximumMana: 120,
-  manaRegen: 25,
+  manaRegen: 68,
   cooldown: 3,
   maximumCooldown: 3,
   recovery: 2,
-  agility: 20,
+  agility: 37,
   defense: {
-    amount: 17,
+    amount: 32,
     active: true,
   },
 

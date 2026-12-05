@@ -90,6 +90,21 @@ const attacklist = {
          }
       },
 
+      // POISON CONFIGURATION
+      // Each stack deals damage independently at the start of the affected fighter's turn.
+      poison: {
+        stacks: 2,
+        damagePerStack: 3,
+      },
+      poisonRequiresHit: true,
+
+      // CLEANSE CONFIGURATION
+      // poison removes all poison stacks; debuffs also reverses tracked temporary effects.
+      cleanse: {
+        poison: true,
+        debuffs: true,
+      },
+
       // STUN CONFIGURATION
       stun: {
         type: "selected", // "selected" | "random" | "all"

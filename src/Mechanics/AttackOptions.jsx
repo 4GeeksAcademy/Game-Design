@@ -1,9 +1,10 @@
 import React, { useEffect, useCallback, useState } from "react";
 import { aiDefendOrEvade } from "./AI.js";
 import { normalDefendOrEvade } from "./AI_NormalDifficulty.js";
+import { hardDefendOrEvade } from "./AI_HardDifficulty.js";
 import { getModifiedAttackStat } from "./Modifiers.js";
 import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
-import { canUseAttack } from "./Health.js";
+import { attackCharacter, canUseAttack } from "./Health.js";
 import StunTargetSelector from "./StunTargetSelector.jsx";
 import "./BattleUI.css";
 import { playGameSound } from "../audio/audioManager.js";
@@ -27,46 +28,127 @@ function AttackEffects({ attack }) {
   const buffs = Object.entries(attack.buff ?? {}).filter(
     ([, amount]) => typeof amount === "number" && amount !== 0,
   );
-
   const debuffs = Object.entries(attack.debuff ?? {}).filter(
     ([, amount]) => typeof amount === "number" && amount !== 0,
   );
+  const healEffects = Object.entries(attack.heal?.buff ?? {}).filter(
+    ([, amount]) => typeof amount === "number" && amount !== 0,
+  );
+  const poison = attack.poison;
+  const hasPoison = Number(poison?.stacks) > 0 && Number(poison?.damagePerStack) > 0;
+  const hasStun = Boolean(attack.stun);
+  const hasSacrifice = Number(attack.sacrifice?.health) > 0;
+  const hasRegeneration = Number(attack.regeneration?.amount) > 0;
+  const hasHeal = Number(attack.heal?.amount) > 0;
+  const hasCleanse = Boolean(attack.cleanse);
+  const hasModifiers = Boolean(attack.attackModifiers || attack.characterModifiers);
+  const hasEffects =
+    buffs.length || debuffs.length || healEffects.length || hasPoison ||
+    hasStun || hasSacrifice || hasRegeneration || hasHeal || hasCleanse ||
+    hasModifiers || Boolean(attack.description);
 
-  if (buffs.length === 0 && debuffs.length === 0) {
-    return null;
-  }
+  if (!hasEffects) return null;
 
   return (
-    <div className="attack-effects-popup">
-      <h6>Attack Effects</h6>
-
+    <div className="attack-effects-popup" role="tooltip">
+      <h6>ATTACK EFFECTS</h6>
+      {attack.description && (
+        <p className="attack-effect-description">{attack.description}</p>
+      )}
       {buffs.length > 0 && (
         <div className="attack-effect-group">
           <span className="attack-effect-heading buff-heading">BUFFS</span>
-
           <div className="attack-effect-list">
             {buffs.map(([stat, amount]) => (
               <span key={stat} className="attack-effect buff">
-                {stat.toUpperCase()} {amount > 0 ? "+" : ""}
-                {amount}
+                {stat.toUpperCase()} {amount > 0 ? "+" : ""}{amount}
               </span>
             ))}
           </div>
         </div>
       )}
-
       {debuffs.length > 0 && (
         <div className="attack-effect-group">
           <span className="attack-effect-heading debuff-heading">DEBUFFS</span>
-
           <div className="attack-effect-list">
             {debuffs.map(([stat, amount]) => (
               <span key={stat} className="attack-effect debuff">
-                {stat.toUpperCase()} {amount > 0 ? "+" : ""}
-                {amount}
+                {stat.toUpperCase()} {amount > 0 ? "+" : ""}{amount}
               </span>
             ))}
           </div>
+        </div>
+      )}
+      {healEffects.length > 0 && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading heal-heading">HEAL / SUPPORT BUFFS</span>
+          <div className="attack-effect-list">
+            {healEffects.map(([stat, amount]) => (
+              <span key={stat} className="attack-effect heal">
+                {stat.toUpperCase()} {amount > 0 ? "+" : ""}{amount}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {hasHeal && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading heal-heading">HEALING</span>
+          <span className="attack-effect heal">
+            {attack.heal.amount} HP · TARGET: {(attack.heal.target ?? "self").toUpperCase()}
+          </span>
+        </div>
+      )}
+      {hasRegeneration && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading regeneration-heading">REGENERATION</span>
+          <span className="attack-effect regeneration-effect">
+            +{attack.regeneration.amount} HP PER TURN · {attack.regeneration.duration ?? 1} TURN{Number(attack.regeneration.duration ?? 1) === 1 ? "" : "S"}
+          </span>
+          {Object.keys(attack.regeneration.onExpireDebuff ?? {}).length > 0 && (
+            <span className="attack-effect debuff">EXPIRY PENALTY: {Object.entries(attack.regeneration.onExpireDebuff).map(([stat, amount]) => `${stat.toUpperCase()} -${amount}`).join(" · ")}</span>
+          )}
+        </div>
+      )}
+      {hasPoison && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading poison-heading">POISON</span>
+          <span className="attack-effect poison-effect">
+            {poison.stacks} STACK{Number(poison.stacks) === 1 ? "" : "S"} · {poison.damagePerStack} DAMAGE EACH TURN PER STACK
+          </span>
+        </div>
+      )}
+      {hasStun && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading stun-heading">STUN</span>
+          <span className="attack-effect stun-effect">
+            {attack.stun.type === "selected" ? `${attack.stun.amount ?? 1} SELECTED ATTACK(S)` : `${attack.stun.amount ?? 1} OPPONENT ATTACK(S)`}
+            {attack.stun.duration ? ` · ${attack.stun.duration} ROUND${Number(attack.stun.duration) === 1 ? "" : "S"}` : ""}
+          </span>
+        </div>
+      )}
+      {hasSacrifice && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading sacrifice-heading">HEALTH SACRIFICE</span>
+          <span className="attack-effect sacrifice-effect">PAY {attack.sacrifice.health} HP TO ACTIVATE</span>
+        </div>
+      )}
+      {hasCleanse && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading cleanse-heading">CLEANSE</span>
+          <span className="attack-effect cleanse-effect">
+            {[
+              attack.cleanse.poison && "REMOVE POISON",
+              attack.cleanse.debuffs && "REMOVE DEBUFFS",
+              attack.cleanse.all && "REMOVE ALL STATUS EFFECTS",
+            ].filter(Boolean).join(" · ") || "STATUS EFFECT REMOVAL"}
+          </span>
+        </div>
+      )}
+      {hasModifiers && (
+        <div className="attack-effect-group">
+          <span className="attack-effect-heading modifier-heading">SPECIAL MODIFIERS</span>
+          <span className="attack-effect modifier-effect">TEMPORARY ATTACK / CHARACTER STAT MODIFIERS</span>
         </div>
       )}
     </div>
@@ -90,6 +172,7 @@ function AttackOptions({
   onPvPAttack,
   onCombatEffect,
   onComboEvent,
+  onPoisonApplied,
 }) {
   const [pendingStunAttack, setPendingStunAttack] = useState(null);
   const openingTurnAttackLimitReached =
@@ -120,10 +203,13 @@ function AttackOptions({
       };
 
       const opponentHealthBefore = Math.max(0, Number(opponent.health) || 0);
-      const result =
-        difficulty === "Normal"
-          ? normalDefendOrEvade(attack, character, opponent, stunOptions)
-          : aiDefendOrEvade(attack, character, opponent, stunOptions);
+      const result = attack.heal?.target === "self"
+        ? attackCharacter(attack, character, opponent, 0, stunOptions)
+        : difficulty === "Hard"
+          ? hardDefendOrEvade(attack, character, opponent, stunOptions)
+          : difficulty === "Normal"
+            ? normalDefendOrEvade(attack, character, opponent, stunOptions)
+            : aiDefendOrEvade(attack, character, opponent, stunOptions);
 
       if (!result) {
         showCombatMessage("Not enough mana!", "hit");
@@ -155,6 +241,13 @@ function AttackOptions({
       // a distinct follow-up impact, presented just after the physical hit.
       const debuffDamage = Math.max(0, -Number(result.debuffsApplied?.health ?? 0));
       const hasOtherDebuff = damageAndDebuffs.some((effect) => effect.stat !== "health");
+      // Every poison stack is an independent combo hit, just like a separate damage instance.
+      (result.poisonApplied ?? []).forEach(() => onComboEvent?.(true));
+      if ((result.poisonApplied ?? []).length > 0) {
+        const stackCount = result.poisonApplied.length;
+        onPoisonApplied?.(stackCount);
+        onCombatEffect?.({ target: "opponent", type: "poison-stack", damage: 0, tier: "light", message: `+${stackCount} POISON ${stackCount === 1 ? "STACK" : "STACKS"}`, effects: [] });
+      }
       if (physicalDamage > 0) onComboEvent?.(true);
       if (debuffDamage > 0) {
         window.setTimeout(() => {
@@ -167,7 +260,7 @@ function AttackOptions({
             message: "DEBUFF HIT!",
             effects: damageAndDebuffs.filter((effect) => effect.stat === "health"),
           });
-        }, 500);
+        }, 1450);
       } else if (physicalDamage === 0 && debuffDamage === 0 && hasOtherDebuff) {
         onComboEvent?.(true);
       } else if (physicalDamage === 0 && debuffDamage === 0 && damageAndDebuffs.length === 0) {
@@ -177,69 +270,109 @@ function AttackOptions({
         .filter((effect) => effect.kind === "buff")
         .map(({ stat, amount, kind }) => ({ stat, kind, label: `${kind === "buff" ? "↑" : "↓"} ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` }));
 
+      // Stage the full exchange: attacker lunge, defender reaction, then result.
       onCombatEffect?.({
-        target: "opponent",
-        type: result.action === "defend" ? "blocked" : result.action === "evade" ? "evaded" : physicalDamage > 0 ? "damage" : damageAndDebuffs.length ? "status" : "attack",
-        damage: physicalDamage,
-        tier,
-        message: result.action === "defend" ? "BLOCKED!" : result.action === "evade" ? (result.evaded ? "EVADED!" : "FAILED TO EVADE!") : "",
-        effects: damageAndDebuffs.filter((effect) => effect.stat !== "health"),
+        target: "player",
+        type: "attack",
+        damage: 0,
+        tier: "light",
+        message: "",
+        effects: [],
       });
-      const healingReceived = Math.max(0, Number(result.buffsApplied?.health) || 0);
-      if (healingReceived > 0 || selfBuffs.length || damage > 0) {
+
+      const defenderReactionType = result.action === "defend"
+        ? "blocked"
+        : result.action === "evade" && result.evaded
+          ? "evaded"
+          : "reaction";
+      window.setTimeout(() => {
         onCombatEffect?.({
-          target: "player",
-          type: healingReceived > 0 ? "heal" : damage > 0 ? "attack" : "status",
-          damage: healingReceived,
+          target: "opponent",
+          type: defenderReactionType,
+          damage: 0,
           tier: "light",
-          message: healingReceived > 0 ? "HEALED!" : "",
-          effects: selfBuffs.filter((effect) => effect.stat !== "health"),
+          message: result.action === "defend"
+            ? "BLOCKED!"
+            : result.action === "evade"
+              ? result.evaded ? "EVADED!" : "FAILED TO EVADE!"
+              : "",
+          effects: [],
         });
+      }, 120);
+
+      window.setTimeout(() => {
+        if (physicalDamage > 0 || damageAndDebuffs.length > 0) {
+          onCombatEffect?.({
+            target: "opponent",
+            type: physicalDamage > 0 ? "damage" : "status",
+            damage: physicalDamage,
+            tier,
+            message: "",
+            effects: damageAndDebuffs.filter((effect) => effect.stat !== "health"),
+          });
+        }
+      }, 640);
+
+      const healingReceived = Math.max(0, Number(result.healingReceived ?? result.buffsApplied?.health) || 0);
+      if (healingReceived > 0 || selfBuffs.length) {
+        window.setTimeout(() => {
+          onCombatEffect?.({
+            target: "player",
+            type: healingReceived > 0 ? "heal" : "status",
+            damage: healingReceived,
+            tier: "light",
+            message: healingReceived > 0 ? "HEALED!" : "",
+            effects: selfBuffs.filter((effect) => effect.stat !== "health"),
+          });
+        }, 800);
       }
 
       setAttacksUsed((previous) => previous + 1);
-      showCombatMessage(`${character.name} uses ${attack.name}!`, "attack");
+      const resultMessageDelay = physicalDamage > 0 || damageAndDebuffs.length > 0 || debuffDamage > 0 ? 3000 : 700;
+      window.setTimeout(() => {
+        showCombatMessage(`${character.name} uses ${attack.name}!`, "attack");
 
-      if (result.action === "defend") {
-        showCombatMessage(
-          `${opponent.name} blocked ${attack.name}!`,
-          "blocked",
-        );
-      } else if (result.action === "evade") {
-        showCombatMessage(`${opponent.name} evaded ${attack.name}!`, "evaded");
-      } else if (result.action === "attack" && result.evaded === false) {
-        showCombatMessage("💥 FAILED TO EVADE!", "hit");
-      } else if (damage > 0) {
-        showCombatMessage(`${damage} DAMAGE DEALT!`, "hit");
-      }
-
-      if (result.buffNotAppliedReason) {
-        const reason =
-          result.buffNotAppliedReason === "evaded" ? "evaded" : "blocked";
-
-        showCombatMessage(
-          `BUFF NOT APPLIED — ATTACK WAS ${reason.toUpperCase()}!`,
-          "blocked",
-        );
-      }
-
-      Object.entries(result.buffsApplied ?? {}).forEach(([stat, amount]) => {
-        if (typeof amount === "number" && amount !== 0) {
+        if (result.action === "defend") {
           showCombatMessage(
-            `✨ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}`,
-            "buff",
+            `${opponent.name} blocked ${attack.name}!`,
+            "blocked",
+          );
+        } else if (result.action === "evade") {
+          showCombatMessage(`${opponent.name} evaded ${attack.name}!`, "evaded");
+        } else if (result.action === "attack" && result.evaded === false) {
+          showCombatMessage("💥 FAILED TO EVADE!", "hit");
+        } else if (damage > 0) {
+          showCombatMessage(`${damage} DAMAGE DEALT!`, "hit");
+        }
+
+        if (result.buffNotAppliedReason) {
+          const reason =
+            result.buffNotAppliedReason === "evaded" ? "evaded" : "blocked";
+
+          showCombatMessage(
+            `BUFF NOT APPLIED — ATTACK WAS ${reason.toUpperCase()}!`,
+            "blocked",
           );
         }
-      });
 
-      Object.entries(result.debuffsApplied ?? {}).forEach(([stat, amount]) => {
-        if (typeof amount === "number" && amount !== 0) {
-          showCombatMessage(
-            `💀 ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}`,
-            "debuff",
-          );
-        }
-      });
+        Object.entries(result.buffsApplied ?? {}).forEach(([stat, amount]) => {
+          if (typeof amount === "number" && amount !== 0) {
+            showCombatMessage(
+              `✨ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}`,
+              "buff",
+            );
+          }
+        });
+
+        Object.entries(result.debuffsApplied ?? {}).forEach(([stat, amount]) => {
+          if (typeof amount === "number" && amount !== 0) {
+            showCombatMessage(
+              `💀 ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}`,
+              "debuff",
+            );
+          }
+        });
+      }, resultMessageDelay);
     },
     [
       character,
@@ -431,7 +564,7 @@ ${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
                         </span>
                       </div>
 
-                      <div className="attack-cost">
+                      <div className="attack-cost attack-resource-details">
                         <span className="attack-mana-cost">
                           COST: {modifiedCost} MANA
                         </span>
@@ -442,16 +575,16 @@ ${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
                           </span>
                         )}
 
-                        {Number.isInteger(attack.uses) && (
-                          <span className="attack-availability-info">
+                        {(Number.isInteger(attack.uses) || Number.isInteger(attack.remainingUses)) && (
+                          <span className="attack-availability-info attack-uses-info">
                             USES: {attack.remainingUses ?? attack.uses}/
-                            {attack.uses}
+                            {attack.uses ?? attack.remainingUses}
                           </span>
                         )}
 
-                        {Number(attack.turnCooldown) > 0 && (
-                          <span className="attack-availability-info">
-                            {(attack.cooldownRemaining ?? 0) > 0
+                        {(Number(attack.turnCooldown) > 0 || Number(attack.cooldownRemaining) > 0) && (
+                          <span className="attack-availability-info attack-cooldown-info">
+                            {(Number(attack.cooldownRemaining) || 0) > 0
                               ? `COOLDOWN: ${attack.cooldownRemaining} ROUNDS`
                               : "COOLDOWN: READY"}
                           </span>

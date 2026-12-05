@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { getMusicBeatInfo } from "../../audio/audioManager.js";
+import { getAudioSettings, getMusicBeatInfo, initializeAudio, resumeMusic } from "../../audio/audioManager.js";
 import "./GameIntro.css";
 
 const INTRO_SLIDES = [
@@ -70,6 +70,40 @@ export default function GameIntro({ onComplete }) {
   const [isFinal, setIsFinal] = useState(false);
   const [finalWordIndex, setFinalWordIndex] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [musicStarted, setMusicStarted] = useState(() => {
+    const audioSettings = getAudioSettings();
+    return audioSettings.muted || audioSettings.music <= 0 || getMusicBeatInfo().isPlaying;
+  });
+
+  // Do not begin the timed intro until the menu theme is actually audible.
+  // Muting all audio or setting background music to zero intentionally skips
+  // this gate so players who prefer silence can enter the game immediately.
+  useEffect(() => {
+    if (musicStarted) return undefined;
+
+    const checkMusicPlayback = () => {
+      const audioSettings = getAudioSettings();
+      if (
+        audioSettings.muted ||
+        audioSettings.music <= 0 ||
+        getMusicBeatInfo().isPlaying
+      ) {
+        setMusicStarted(true);
+      }
+    };
+
+    checkMusicPlayback();
+    const playbackCheck = window.setInterval(checkMusicPlayback, 100);
+    return () => window.clearInterval(playbackCheck);
+  }, [musicStarted]);
+
+  // A real button press gives the browser the user gesture it needs to
+  // authorize background music playback. Keep the intro gated until playback
+  // is confirmed by getMusicBeatInfo() above.
+  const startPlayback = useCallback(() => {
+    initializeAudio();
+    resumeMusic();
+  }, []);
 
   const finishIntro = useCallback(() => {
     if (finished) return;
@@ -78,7 +112,7 @@ export default function GameIntro({ onComplete }) {
   }, [finished, onComplete]);
 
   useEffect(() => {
-    if (finished) return undefined;
+    if (finished || !musicStarted) return undefined;
 
     const currentSlide = INTRO_SLIDES[slideIndex];
     const visibleLineBeats = currentSlide
@@ -112,18 +146,18 @@ export default function GameIntro({ onComplete }) {
     }, isFinal && finalWordIndex === 2 ? stepDuration : delay);
 
     return () => window.clearTimeout(timer);
-  }, [slideIndex, lineIndex, isFinal, finalWordIndex, finished, finishIntro]);
+  }, [slideIndex, lineIndex, isFinal, finalWordIndex, finished, musicStarted, finishIntro]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === "Tab") return;
+      if (!musicStarted || event.key === "Tab") return;
       event.preventDefault();
       finishIntro();
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [finishIntro]);
+  }, [finishIntro, musicStarted]);
 
   const slide = INTRO_SLIDES[slideIndex];
   const finalWords = ["LET'S", "WILD", "CARD!"];
@@ -132,6 +166,21 @@ export default function GameIntro({ onComplete }) {
     <main className={`game-intro ${isFinal ? "is-final" : ""}`} aria-live="polite">
       <div className="game-intro-grid" />
       <div className="game-intro-scanlines" />
+
+      {!musicStarted && (
+        <div className="game-intro-play-gate">
+          <button
+            type="button"
+            className="game-intro-play-prompt"
+            onClick={startPlayback}
+            aria-label="Click here to start the game and enable music"
+          >
+            <span className="game-intro-play-icon" aria-hidden="true">▶</span>
+            <span>CLICK HERE TO PLAY</span>
+            <small>START THE INTRO &amp; MUSIC</small>
+          </button>
+        </div>
+      )}
 
       {!isFinal ? (
         <section key={slide.id} className={`game-intro-card ${slide.className}`}>

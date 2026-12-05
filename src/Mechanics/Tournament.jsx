@@ -4,6 +4,7 @@ import { roster } from "./Main Page/CharacterSelection.jsx";
 import { getUnlockedCharacters, addCoins } from "./Currency.js";
 import { createWatchBattle, nextWatchAction } from "./WatchBattle.js";
 import { getCharacterImage } from "./SkinManager.js";
+import { unlockAchievement } from "./Main Page/Achievements.js";
 import { playGameSound, playUISound } from "../audio/audioManager.js";
 import TournamentCpuMatch from "./TournamentCpuMatch.jsx";
 import "./Tournament.css";
@@ -14,7 +15,7 @@ const REWARDS = {
 };
 const getRewardAmount = (size, place) => REWARDS[size]?.[place] || 0;
 const fighterName = (fighter) => fighter?.data?.name || fighter?.name || "Unknown Fighter";
-const fighterImage = (fighter) => fighter ? getCharacterImage(fighter.id, fighter.image) : "";
+const fighterImage = (fighter) => fighter ? getCharacterImage(fighter.id, fighter.image ?? fighter.data?.image) : "";
 function getTournamentUsername(tournament) {
   let savedUsername = "";
   try {
@@ -46,7 +47,12 @@ function simulateCpuMatch(one, two) {
     image: fighter.image,
     rosterId: fighter.id,
   });
-  const battle = createWatchBattle(toBot(one), toBot(two), "Normal", "Normal");
+  const battle = createWatchBattle(
+    toBot(one),
+    toBot(two),
+    one.tournamentDifficulty || "Normal",
+    two.tournamentDifficulty || "Normal",
+  );
   let steps = 0;
 
   while (!battle.finished && steps < 3000) {
@@ -687,6 +693,11 @@ function TournamentFinalStandings({ tournament }) {
             <span className="wc-tourney-finals-standing-copy">
               <strong>{fighterName(entry.fighter)}</strong>
               <small>{entry.status}</small>
+              {entry.fighter.id !== tournament.player.id && (
+                <small className={"wc-tourney-ai-difficulty is-" + (entry.fighter.tournamentDifficulty || "Normal").toLowerCase()}>
+                  AI · {entry.fighter.tournamentDifficulty || "Normal"}
+                </small>
+              )}
             </span>
           </li>
         ))}
@@ -698,6 +709,7 @@ function TournamentFinalStandings({ tournament }) {
 function TournamentStartPrompt({
   tournament,
   drawParticipants,
+  revealPreview,
   drawComplete,
   revealing,
   onDraw,
@@ -707,6 +719,9 @@ function TournamentStartPrompt({
   const firstOpponent = drawParticipants?.find(
     (fighter) => fighter && fighter.id !== tournament.player.id,
   );
+  const shownParticipants = revealing
+    ? (revealPreview || [tournament.player])
+    : (drawParticipants || [tournament.player]);
 
   return (
     <div className="wc-tourney-start-backdrop">
@@ -729,7 +744,7 @@ function TournamentStartPrompt({
         </div>
 
         <ol className="wc-tourney-contender-list">
-          {(drawParticipants || [tournament.player]).map((fighter, index) => {
+          {shownParticipants.map((fighter, index) => {
             const isPlayer = fighter.id === tournament.player.id;
             const isFirstOpponent = drawComplete && fighter.id === firstOpponent?.id;
             return (
@@ -813,6 +828,11 @@ function TournamentPlacementList({ placements }) {
               <div className="wc-tourney-placement-name">
                 <strong>{fighter ? fighterName(fighter) : "UNKNOWN FIGHTER"}</strong>
                 <small>{rank === 4 ? "FOURTH PLACE" : "TOURNAMENT FINISH"}</small>
+                {fighter && fighter.id !== "player" && fighter.tournamentDifficulty && (
+                  <small className={"wc-tourney-ai-difficulty is-" + fighter.tournamentDifficulty.toLowerCase()}>
+                    AI · {fighter.tournamentDifficulty}
+                  </small>
+                )}
               </div>
             </article>
           );
@@ -1406,13 +1426,19 @@ export default function Tournament() {
       return;
     }
 
+    const difficulties = ["Easy", "Normal", "Hard"];
+    const randomizedCpu = selectedCpu.map((fighter) => ({
+      ...fighter,
+      tournamentDifficulty: difficulties[Math.floor(Math.random() * difficulties.length)],
+    }));
     const finalParticipants = [
       tournament.player,
-      selectedCpu[0],
-      ...selectedCpu.slice(1).sort(() => Math.random() - 0.5),
+      randomizedCpu[0],
+      ...randomizedCpu.slice(1).sort(() => Math.random() - 0.5),
     ];
 
     setDrawParticipants(finalParticipants);
+    setRevealPreview([...finalParticipants].sort(() => Math.random() - 0.5));
     setRevealing(true);
     playUISound("confirm");
     let step = 0;
@@ -1423,11 +1449,14 @@ export default function Tournament() {
       step += 1;
 
       if (step >= 6) {
+        setRevealPreview(finalParticipants);
         window.clearInterval(revealIntervalRef.current);
         revealIntervalRef.current = null;
         setDrawComplete(true);
         setRevealing(false);
         playUISound("victory");
+      } else {
+        setRevealPreview([...finalParticipants].sort(() => Math.random() - 0.5));
       }
     }, 350);
   }
@@ -1474,7 +1503,8 @@ export default function Tournament() {
         playerId: tournament.player.id,
         opponentId: opponent.id,
         teamSize: "1v1",
-        difficulty: "Normal",
+        difficulty: opponent.tournamentDifficulty || "Normal",
+        opponentDifficulty: opponent.tournamentDifficulty || "Normal",
         teamControl: "single-player",
         localPvP: false,
         playerCount: 1,
@@ -1497,7 +1527,8 @@ export default function Tournament() {
         playerId: tournament.player.id,
         opponentId: opponent.id,
         teamSize: "1v1",
-        difficulty: "Normal",
+        difficulty: opponent.tournamentDifficulty || "Normal",
+        opponentDifficulty: opponent.tournamentDifficulty || "Normal",
         teamControl: "single-player",
         localPvP: false,
         playerCount: 1,
@@ -1642,12 +1673,26 @@ export default function Tournament() {
       playGameSound("purchase");
       const updated = { ...tournament, rewardClaimed: true };
       setTournament(updated);
-      navigate("/tournament", {
-        replace: true,
-        state: { tournament: updated, showResults: true },
-      });
+      navigate("/tournament", { replace: true, state: { tournament: updated, showResults: true } });
     }
   }
+
+  useEffect(() => {
+    if (!tournament?.complete || tournament.rewardClaimed) return;
+    const amount = getRewardAmount(tournament.size, tournament.humanPlacement);
+    const rewardKey = `wildCardsBracketReward_${tournament.id}`;
+    let alreadyPaid = false;
+    try { alreadyPaid = localStorage.getItem(rewardKey) === "true"; } catch {}
+    if (amount > 0 && !alreadyPaid) {
+      addCoins(amount);
+      try { localStorage.setItem(rewardKey, "true"); } catch {}
+    }
+    if (tournament.humanPlacement === 1) unlockAchievement("bracket-champion");
+    playGameSound("purchase");
+    const updated = { ...tournament, rewardClaimed: true, rewardAutoAwarded: true };
+    setTournament(updated);
+    navigate("/tournament", { replace: true, state: { tournament: updated, showResults: true } });
+  }, [tournament?.complete, tournament?.rewardClaimed]);
 
   if (activeCpuMatch && tournament) {
     const roundLabels = tournament.size === 4
@@ -1726,13 +1771,11 @@ export default function Tournament() {
           )}
         </section>
         {reward > 0 && (
-          <button
-            className="wc-tourney-primary-action"
-            onClick={claimReward}
-            disabled={tournament.rewardClaimed}
-          >
-            {tournament.rewardClaimed ? "REWARD CLAIMED ✓" : "CLAIM YOUR REWARD"}
-          </button>
+          <div className="wc-tourney-reward-auto" role="status">
+            <span>✦ COIN REWARD {tournament.rewardClaimed ? "RECEIVED" : "PROCESSING"}</span>
+            <strong>+{reward.toLocaleString()} COINS</strong>
+            <small>{tournament.rewardClaimed ? "AUTOMATICALLY ADDED TO YOUR WALLET" : "YOUR REWARD IS BEING ADDED"}</small>
+          </div>
         )}
         <button className="wc-tourney-new-run" onClick={restartTournament}>
           START A NEW TOURNAMENT <span>↻</span>
@@ -1897,6 +1940,7 @@ export default function Tournament() {
           <TournamentStartPrompt
             tournament={tournament}
             drawParticipants={drawParticipants}
+            revealPreview={revealPreview}
             drawComplete={drawComplete}
             revealing={revealing}
             onDraw={drawTournament}

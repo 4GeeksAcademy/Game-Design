@@ -9,7 +9,10 @@ import {
   attackCharacter,
   evadeAttack,
   canUseAttack,
+  canFighterUseAttack,
   applyHeal,
+  tickRegenerationEffects,
+  getPoisonTickEvents,
   consumeAttack,
 } from "./Health.js";
 import {
@@ -18,9 +21,9 @@ import {
   tickSelfModifiers,
 } from "./Modifiers.js";
 import { getCharacterImage } from "./SkinManager.js";
-import { getEquippedAttacks, getBotEquippedAttacks, getAttackDisplayName, getAttackKey } from "./AttackLoadouts.js";
+import { getEquippedAttacks, getBotEquippedAttacks, getNormalDifficultyAttacks, getHardDifficultyAttacks, getAttackDisplayName, getAttackKey } from "./AttackLoadouts.js";
 import { addCoins } from "./Currency.js";
-import { playGameSound } from "../audio/audioManager.js";
+import { playGameSound, getAudioSettings } from "../audio/audioManager.js";
 import { resetAttacks } from "./Turns.js";
 import TeamAttackOptions from "./TeamAttackOptions.jsx";
 import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
@@ -37,9 +40,20 @@ import {
   chooseNormalTeamAction,
   normalDefendOrEvade,
 } from "./AI_NormalDifficulty.js";
+import {
+  chooseHardTeamAction,
+  hardDefendOrEvade,
+  getHardAttackPriority,
+  createHardSavingState,
+  getHardSavingDecision,
+  recordHardPressureOutcome,
+  markHardPressureUsed,
+  chooseHardTeamTargets,
+} from "./AI_HardDifficulty.js";
 import StoryResultsScreen from "./Main Page/Story/StoryResultScreen.jsx";
 import BattlePauseMenu from "./BattlePauseMenu.jsx";
 import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
+import PoisonHUD from "./PoisonHUD.jsx";
 import { playComboSound, playComboBreakSound } from "../audio/audioManager.js";
 import BattleResultScreen from "./BattleResultScreen.jsx";
 import RoundIntroOverlay from "./RoundIntroOverlay.jsx";
@@ -47,7 +61,7 @@ import KnockoutOverlay from "./KnockoutOverlay.jsx";
 import "./Teambattle.css";
 import "./LocalBattle.css";
 
-function createBattleFighter(id, isCpuControlled = false) {
+function createBattleFighter(id, isCpuControlled = false, difficulty = "Easy") {
   const selected = roster.find((fighter) => fighter.id === id);
   if (!selected?.data) return null;
 
@@ -70,7 +84,11 @@ function createBattleFighter(id, isCpuControlled = false) {
         : data.defense,
     // CPU fighters use their independent Bot Simulator build.
     attacks: (isCpuControlled
-      ? getBotEquippedAttacks(selected.id, data.attacks ?? [], data.slot)
+      ? difficulty === "Hard"
+        ? getHardDifficultyAttacks(selected.id, data.attacks ?? [], data.slot)
+        : difficulty === "Normal"
+          ? getNormalDifficultyAttacks(selected.id, data.attacks ?? [], data.slot)
+          : getBotEquippedAttacks(selected.id, data.attacks ?? [], data.slot)
       : getEquippedAttacks(selected.id, data.attacks ?? [], data.slot)
     ).map((attack) => ({ ...attack, name: getAttackDisplayName(attack) })).map((attack) => {
       const remainingUses = Number.isInteger(attack.uses)
@@ -223,9 +241,10 @@ function FighterPreview({
         <div className="fighter-portrait-stage">
           {fighter.image && (
             <div className={`fighter-portrait-wrapper ${hasStunnedAttacks ? "fighter-stunned" : ""}`}>
-              <img key={combatEffect?.id ?? "idle"} className="fighter-portrait" src={fighter.image} alt="" />
+              <img className="fighter-portrait" src={fighter.image} alt="" />
               {hasStunnedAttacks && <span className="team-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
-              {combatEffect?.type === "debuff-drain" && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
+              {["debuff-drain", "damage"].includes(combatEffect?.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
+              {combatEffect?.type === "poison" && <span key={combatEffect.id} className="poison-droplet-visual" aria-hidden="true"><i /><i /><i /><i /></span>}
             </div>
           )}
           {combatEffect && (
@@ -235,12 +254,13 @@ function FighterPreview({
                   {combatEffect.type === "heal" ? `+${combatEffect.damage}` : `-${combatEffect.damage}`}
                 </strong>
               )}
-              {combatEffect.message && <span className={combatEffect.message === "STUNNED!" ? "team-stunned-callout" : ""}>{combatEffect.message}</span>}
+              {combatEffect.message && <span className={`${combatEffect.message === "STUNNED!" ? "team-stunned-callout" : ""} ${combatEffect.type === "poison-stack" ? "poison-stack-callout" : ""}`}>{combatEffect.message}</span>}
               {(combatEffect.effects ?? []).map((effect, index) => (
                 <b key={index} className={`fighter-impact-status effect-${effect.stat}`} style={{ animationDelay: `${index * 650}ms` }}>{effect.label}</b>
               ))}
             </div>
           )}
+          <PoisonHUD fighter={fighter} />
           {fighter.health <= 0 && (
             <span className="fighter-ko-badge" aria-label="Knocked out">K.O.</span>
           )}
@@ -265,6 +285,12 @@ function FighterPreview({
             <div><span>COOLDOWN</span><b>{cooldownCurrent}/{cooldownMaximum}</b></div>
           </div>
 
+          {(fighter.activePoisonStacks ?? []).length > 0 && (
+            <div className="fighter-info-effects solo-poison-status">
+              <strong>☠ POISONED · {fighter.activePoisonStacks.length} STACKS</strong>
+              <span>All stacks deal damage each round; one stack expires after each round</span>
+            </div>
+          )}
           {activeModifiers.length > 0 && (
             <div className="fighter-info-effects">
               <strong>ACTIVE EFFECTS</strong>
@@ -326,7 +352,7 @@ function SegmentedMeter({ label, value, maximum, type, title }) {
 function createBattleTeams(playerTeamIds, opponentTeamIds, isCpuAssist, difficulty = "Normal") {
   const player = playerTeamIds.map((id, index) => {
     const isCpuTeammate = isCpuAssist && index === 1;
-    const fighter = createBattleFighter(id, isCpuTeammate);
+    const fighter = createBattleFighter(id, isCpuTeammate, difficulty);
 
     if (!fighter) return null;
 
@@ -335,7 +361,7 @@ function createBattleTeams(playerTeamIds, opponentTeamIds, isCpuAssist, difficul
 
   return {
     player,
-    opponent: opponentTeamIds.map((id) => createBattleFighter(id, true)),
+    opponent: opponentTeamIds.map((id) => createBattleFighter(id, true, difficulty)),
   };
 }
 
@@ -417,6 +443,13 @@ export default function TeamBattle() {
   const [localCoopDefenses, setLocalCoopDefenses] = useState([]);
   const [localCoopDefenseTimers, setLocalCoopDefenseTimers] = useState({});
   const previousCpuAttackersRef = useRef(new Set());
+  const hardSavingStatesRef = useRef(new Map());
+  const getHardStateFor = (fighterId) => {
+    if (!hardSavingStatesRef.current.has(fighterId)) {
+      hardSavingStatesRef.current.set(fighterId, createHardSavingState());
+    }
+    return hardSavingStatesRef.current.get(fighterId);
+  };
   const localCoopExpiredRef = useRef(new Set());
   const localCoopResolvedRef = useRef(new Set());
   const localCoopTimeoutsRef = useRef([]);
@@ -441,6 +474,10 @@ export default function TeamBattle() {
   const [defenseOutcome, setDefenseOutcome] = useState(null);
   const [phase, setPhase] = useState("selecting");
   const [isPaused, setIsPaused] = useState(false);
+  const [displaySettings, setDisplaySettings] = useState(() => getAudioSettings());
+  const hideCombatLog = displaySettings.hideCombatLog === true;
+  const disableCombatPopupAnimations =
+    displaySettings.disableCombatPopupAnimations === true;
   const festivalBattleRecorded = useRef(false);
 
   useEffect(() => {
@@ -490,6 +527,17 @@ export default function TeamBattle() {
   const [pendingDefense, setPendingDefense] = useState(null);
   const [cpuActionQueue, setCpuActionQueue] = useState(null);
   const [cpuActionIndex, setCpuActionIndex] = useState(0);
+  const advanceCpuAction = useCallback(() => {
+    if (difficulty === "Hard" && !isLocalCoop) {
+      // Hard re-plans from live health, mana and cooldowns after every
+      // resolved action instead of executing a stale prebuilt queue.
+      setCpuActionQueue(null);
+      setCpuActionIndex(0);
+      setCpuQueueReady(false);
+      return;
+    }
+    setCpuActionIndex((index) => index + 1);
+  }, [difficulty, isLocalCoop]);
   const [defenseTimeLeft, setDefenseTimeLeft] = useState(10);
   const [combatMessage, setCombatMessage] = useState(
     "Choose your fighters' targets.",
@@ -505,6 +553,8 @@ export default function TeamBattle() {
     "Choose your fighters' targets.",
   ]);
   const [damageDealt, setDamageDealt] = useState(0);
+  const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
+  const poisonQueueIndexRef = useRef(0);
   const [combatDefense, setCombatDefense] = useState(0);
   const [attacksUsed, setAttacksUsed] = useState(0);
   const [comboState, setComboState] = useState(null);
@@ -801,6 +851,79 @@ export default function TeamBattle() {
     };
   }, [showRoundIntro, roundNumber, isPaused]);
 
+  // The round intro must finish before poison animations and HP loss begin.
+  useEffect(() => {
+    if (isPaused || showRoundIntro || phase !== "poison" || !pendingPoisonTicks.length) return;
+    let cancelled = false;
+    const timers = [];
+    const remainingHealth = new Map([...teams.player, ...teams.opponent].map((fighter) => [fighter.id, Math.max(0, Number(fighter.health) || 0)]));
+    const playerNames = new Set(teams.player.map((fighter) => fighter.name));
+    const poisonedFighterIds = new Set(pendingPoisonTicks.map((event) => event.fighterId));
+    const resolveNext = (index) => {
+      if (cancelled) return;
+      if (index >= pendingPoisonTicks.length) {
+        setTeams((current) => {
+          const finishEffects = (fighters) => fighters.map((fighter) => {
+            if (!poisonedFighterIds.has(fighter.id)) return fighter;
+            const updated = { ...fighter };
+            // Expire exactly one stack after this fighter's poison damage resolves.
+            updated.activePoisonStacks = (updated.activePoisonStacks ?? []).slice(1);
+            if (updated.health > 0) {
+              tickRegenerationEffects(updated);
+              tickSelfModifiers(updated);
+            }
+            return updated;
+          });
+          return { player: finishEffects(current.player), opponent: finishEffects(current.opponent) };
+        });
+        const playerAlive = teams.player.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
+        const opponentAlive = teams.opponent.some((fighter) => (remainingHealth.get(fighter.id) ?? fighter.health) > 0);
+        poisonQueueIndexRef.current = 0;
+        setCombatEffects((current) => {
+          const cleared = { ...current };
+          poisonedFighterIds.forEach((fighterId) => {
+            if (cleared[fighterId]?.type?.startsWith("poison")) cleared[fighterId] = null;
+          });
+          return cleared;
+        });
+        setPendingPoisonTicks([]);
+        setPhase(!playerAlive ? "defeat" : !opponentAlive ? "victory" : "selecting");
+        return;
+      }
+      const event = pendingPoisonTicks[index];
+      const effectId = Date.now() + Math.random();
+      setCombatEffects((current) => ({ ...current, [event.fighterId]: {
+        id: effectId, type: "poison", damage: 0, tier: "light", message: "POISON!", effects: [],
+      }}));
+      const animationTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        const before = remainingHealth.get(event.fighterId) ?? 0;
+        const actualDamage = Math.min(Math.max(0, Number(event.damage) || 0), before);
+        remainingHealth.set(event.fighterId, Math.max(0, before - actualDamage));
+        poisonQueueIndexRef.current = index + 1;
+        if (actualDamage > 0) {
+          setTeams((current) => ({
+            player: current.player.map((fighter) => fighter.id === event.fighterId ? { ...fighter, health: Math.max(0, fighter.health - actualDamage) } : fighter),
+            opponent: current.opponent.map((fighter) => fighter.id === event.fighterId ? { ...fighter, health: Math.max(0, fighter.health - actualDamage) } : fighter),
+          }));
+          if (playerNames.has(event.source)) setDamageDealt((total) => total + actualDamage);
+        }
+        setCombatEffects((current) => current[event.fighterId]?.id === effectId
+          ? { ...current, [event.fighterId]: { ...current[event.fighterId], type: "poison-damage", damage: actualDamage, message: "" } }
+          : current);
+        const finishTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setCombatEffects((current) => current[event.fighterId]?.id === effectId ? { ...current, [event.fighterId]: null } : current);
+          resolveNext(index + 1);
+        }, 650);
+        timers.push(finishTimer);
+      }, 850);
+      timers.push(animationTimer);
+    };
+    resolveNext(poisonQueueIndexRef.current);
+    return () => { cancelled = true; timers.forEach(window.clearTimeout); };
+  }, [isPaused, showRoundIntro, phase, pendingPoisonTicks.length, teams.player.map((fighter) => fighter.id).join("|"), teams.opponent.map((fighter) => fighter.id).join("|")]);
+
   useEffect(() => {
     if (isPaused || !isCpuAssist || phase !== "selecting") return;
 
@@ -932,9 +1055,7 @@ export default function TeamBattle() {
         player.isCpuTeammate &&
         player.attacks.some(
           (attack) =>
-            attack.heal &&
-            canUseAttack(attack) &&
-            player.mana >= (attack.cost ?? 0),
+            attack.heal && canFighterUseAttack(player, attack),
         );
 
       return {
@@ -945,9 +1066,11 @@ export default function TeamBattle() {
 
     setRoundTargets(targetsForRound);
 
-    const newCpuTargets = assignUniqueCpuTargets(teams.opponent, teams.player, [
-      ...previousCpuAttackersRef.current,
-    ]);
+    const newCpuTargets = difficulty === "Hard" && !isLocalCoop
+      ? chooseHardTeamTargets(teams.opponent, teams.player)
+      : assignUniqueCpuTargets(teams.opponent, teams.player, [
+          ...previousCpuAttackersRef.current,
+        ]);
 
     previousCpuAttackersRef.current = new Set(Object.keys(newCpuTargets));
 
@@ -1016,8 +1139,8 @@ export default function TeamBattle() {
       return;
     }
 
-    // Healing everyone requires no target selection.
-    if (attack.heal.target === "all") {
+    // Self and team-wide healing require no target selection.
+    if (attack.heal.target === "all" || attack.heal.target === "self") {
       useAttack(fighterId, attackIndex);
       return;
     }
@@ -1052,6 +1175,10 @@ export default function TeamBattle() {
 
     const updatedPlayers = teams.player.map((fighter) => ({
       ...fighter,
+      activeRegenerationEffects: (fighter.activeRegenerationEffects ?? []).map((effect) => ({
+        ...effect,
+        onExpireDebuff: { ...(effect.onExpireDebuff ?? {}) },
+      })),
       activeModifiers: (fighter.activeModifiers ?? []).map((modifier) => ({
         ...modifier,
       })),
@@ -1127,7 +1254,11 @@ export default function TeamBattle() {
       teams.opponent.some((fighter) => fighter.id === attacker.id);
     const allowedAttackKeys = new Set(
       (cpuControlled
-        ? getBotEquippedAttacks(attacker.id, rosterFighter?.data?.attacks ?? [], rosterFighter?.data?.slot)
+        ? difficulty === "Hard"
+          ? getHardDifficultyAttacks(attacker.id, rosterFighter?.data?.attacks ?? [], rosterFighter?.data?.slot)
+          : difficulty === "Normal"
+            ? getNormalDifficultyAttacks(attacker.id, rosterFighter?.data?.attacks ?? [], rosterFighter?.data?.slot)
+            : getBotEquippedAttacks(attacker.id, rosterFighter?.data?.attacks ?? [], rosterFighter?.data?.slot)
         : getEquippedAttacks(attacker.id, rosterFighter?.data?.attacks ?? [], rosterFighter?.data?.slot)
       ).map(getAttackKey),
     );
@@ -1172,6 +1303,8 @@ export default function TeamBattle() {
       if (attack.heal.target === "all") {
         // Heal every living teammate, including the caster.
         recipients = updatedPlayers.filter((fighter) => fighter.health > 0);
+      } else if (attack.heal.target === "self") {
+        recipients = [attacker];
       } else if (attack.heal.target === "selected") {
         // Heal only the selected living teammate.
         const target = updatedPlayers.find(
@@ -1194,23 +1327,33 @@ export default function TeamBattle() {
         return;
       }
 
-      // Pay the mana cost once, regardless of recipient count.
-      attacker.mana -= attack.cost ?? 0;
+      // Pay the same activation costs as an ordinary attack, once per cast.
+      const sacrificeHealth = Math.max(0, Number(attack.sacrifice?.health) || 0);
+      if (attacker.health <= sacrificeHealth) {
+        addLog(`${attacker.name} does not have enough health to use ${attack.name}.`);
+        return;
+      }
+      attacker.health -= sacrificeHealth;
+      attacker.mana -= getModifiedAttackStat(attack, attacker, "cost");
 
       // Apply healing and buffs to each recipient.
       recipients.forEach((recipient) => {
-        const result = applyHeal(attack, recipient);
+        const result = applyHeal(attack, recipient, { fighters: [...updatedPlayers, ...teams.opponent] });
         const healEffectId = Date.now() + Math.random();
         setCombatEffects((current) => ({ ...current, [recipient.id]: {
           id: healEffectId, type: "heal",
-          damage: Math.max(0, Number(result.healed) || 0),
+          damage: Math.max(0, Number(result.healed + (result.regenerationHealed ?? 0)) || 0),
           tier: "light", message: "HEALED!", effects: [],
         }}));
         window.setTimeout(() => setCombatEffects((current) =>
           current[recipient.id]?.id === healEffectId
             ? { ...current, [recipient.id]: null } : current
         ), 1900);
-        addLog(`💚 ${attacker.name} healed ${recipient.name} for ${result.healed} HP!`, "buff");
+        const totalHealing = result.healed + (result.regenerationHealed ?? 0);
+        if (result.cleanseResult?.poisonRemoved || result.cleanseResult?.debuffsRemoved) {
+          addLog(`✨ ${attacker.name} cleansed ${recipient.name}: ${result.cleanseResult.poisonRemoved} poison stacks and ${result.cleanseResult.debuffsRemoved} temporary debuffs removed.`, "buff");
+        }
+        addLog(`💚 ${attacker.name} healed ${recipient.name} for ${totalHealing} HP!`, "buff");
         describeEffects(result.buffsApplied, recipient.name, "buff").forEach(
           (message) => addLog(message, "buff"),
         );
@@ -1228,7 +1371,7 @@ export default function TeamBattle() {
       ).length;
 
       const hasUsableAttack = attacker.attacks.some(
-        (move) => canUseAttack(move) && attacker.mana >= (move.cost ?? 0),
+        (move) => canFighterUseAttack(attacker, move),
       );
 
       const cpuMustFinish =
@@ -1304,7 +1447,7 @@ export default function TeamBattle() {
         ? attackCharacter(attack, attacker, defender, 0, stunOptions)
         : difficulty === "Normal"
           ? normalDefendOrEvade(attack, attacker, defender, stunOptions)
-          : aiDefendOrEvade(attack, attacker, defender, stunOptions);
+          : hardDefendOrEvade(attack, attacker, defender, stunOptions);
 
     if (!result) {
       addLog(`${attack.name} could not be used.`);
@@ -1345,6 +1488,14 @@ export default function TeamBattle() {
     const physicalDamage = Math.max(0, Number(result.damageReceived) || 0);
     const debuffDamage = Math.max(0, -Number(result.debuffsApplied?.health ?? 0));
     const nonHealthDebuffs = appliedDebuffs.filter((effect) => effect.stat !== "health");
+    // Count each successfully applied poison stack as its own combo hit.
+    (result.poisonApplied ?? []).forEach(() => recordComboOutcome(true));
+    if ((result.poisonApplied ?? []).length > 0) {
+      const stackCount = result.poisonApplied.length;
+      const stackEffectId = Date.now() + Math.random();
+      setCombatEffects((current) => ({ ...current, [defender.id]: { id: stackEffectId, type: "poison-stack", damage: 0, tier: "light", message: `+${stackCount} POISON ${stackCount === 1 ? "STACK" : "STACKS"}`, effects: [] } }));
+      window.setTimeout(() => setCombatEffects((current) => current[defender.id]?.id === stackEffectId ? { ...current, [defender.id]: null } : current), 1900);
+    }
     if (physicalDamage > 0) recordComboOutcome(true);
     if (debuffDamage > 0) {
       window.setTimeout(() => {
@@ -1356,44 +1507,100 @@ export default function TeamBattle() {
           message: "DEBUFF HIT!", effects: appliedDebuffs.filter((effect) => effect.stat === "health"),
         }}));
         window.setTimeout(() => setCombatEffects((current) => current[defender.id]?.id === followUpId ? { ...current, [defender.id]: null } : current), 1500);
-      }, 850);
+      }, 1450);
     } else if (physicalDamage === 0 && nonHealthDebuffs.length > 0) {
       recordComboOutcome(true);
     } else if (physicalDamage === 0 && appliedDebuffs.length === 0) {
       recordComboOutcome(false);
     }
     const impactTier = physicalDamage >= 70 ? "fatal" : physicalDamage >= 45 ? "heavy" : physicalDamage >= 20 ? "effective" : "light";
-    const impactType = result.evaded ? "evaded" : result.action === "defend" ? "blocked" : physicalDamage > 0 ? "damage" : nonHealthDebuffs.length ? "status" : "attack";
     const attackerEffectId = Date.now() + Math.random();
-    const defenderEffectId = Date.now() + Math.random();
+    const defenderReactionId = Date.now() + Math.random();
+    const defenderResultId = Date.now() + Math.random();
+    const reactionType = result.evaded
+      ? "evaded"
+      : result.action === "defend"
+        ? "blocked"
+        : "reaction";
+
+    // Stage the visuals instead of showing the attacker, defender and damage
+    // feedback at once. The attack lunge is 240ms; the response begins halfway.
     setCombatEffects((current) => ({
       ...current,
       [attacker.id]: {
         id: attackerEffectId,
-        type: damageActuallyDealt > 0 ? "attack" : "status",
+        type: "attack",
         damage: 0,
         tier: "light",
         message: "",
         effects: appliedBuffs,
       },
-      [defender.id]: {
-        id: defenderEffectId,
-        type: impactType,
-        damage: physicalDamage,
-        tier: impactTier,
-        message: result.evaded ? "EVADED!" : result.action === "defend" ? "BLOCKED!" : "",
-        effects: nonHealthDebuffs,
-      },
     }));
-    [[attacker.id, attackerEffectId], [defender.id, defenderEffectId]].forEach(([fighterId, effectId]) => {
-      setTimeout(() => {
+
+    window.setTimeout(() => {
+      setCombatEffects((current) => ({
+        ...current,
+        [defender.id]: {
+          id: defenderReactionId,
+          type: reactionType,
+          damage: 0,
+          tier: "light",
+          message: result.evaded ? "EVADED!" : result.action === "defend" ? "BLOCKED!" : "",
+          effects: [],
+        },
+      }));
+    }, 120);
+
+    // Let the dodge/guard/recoil finish before showing the damage number.
+    window.setTimeout(() => {
+      if (result.evaded) {
+        window.setTimeout(() => {
+          setCombatEffects((current) =>
+            current[defender.id]?.id === defenderReactionId
+              ? { ...current, [defender.id]: null }
+              : current,
+          );
+        }, 650);
+        return;
+      }
+
+      const hasResultFeedback = physicalDamage > 0 || nonHealthDebuffs.length > 0;
+      if (!hasResultFeedback) {
         setCombatEffects((current) =>
-          current[fighterId]?.id === effectId
-            ? { ...current, [fighterId]: null }
+          current[defender.id]?.id === defenderReactionId
+            ? { ...current, [defender.id]: null }
+            : current,
+        );
+        return;
+      }
+
+      setCombatEffects((current) => ({
+        ...current,
+        [defender.id]: {
+          id: defenderResultId,
+          type: physicalDamage > 0 ? "damage" : "status",
+          damage: physicalDamage,
+          tier: impactTier,
+          message: "",
+          effects: nonHealthDebuffs,
+        },
+      }));
+      window.setTimeout(() => {
+        setCombatEffects((current) =>
+          current[defender.id]?.id === defenderResultId
+            ? { ...current, [defender.id]: null }
             : current,
         );
       }, 2100);
-    });
+    }, 640);
+
+    window.setTimeout(() => {
+      setCombatEffects((current) =>
+        current[attacker.id]?.id === attackerEffectId
+          ? { ...current, [attacker.id]: null }
+          : current,
+      );
+    }, 900);
     if (!attacker.isCpuTeammate && damageActuallyDealt > 0) playGameSound("attack");
     setAttacksUsed((value) => value + 1);
 
@@ -1418,7 +1625,7 @@ export default function TeamBattle() {
 
         const hasUsableAttack = attacker.attacks.some(
           (candidate) =>
-            canUseAttack(candidate) && attacker.mana >= (candidate.cost ?? 0),
+            canFighterUseAttack(attacker, candidate),
         );
 
         return {
@@ -1469,7 +1676,7 @@ export default function TeamBattle() {
 
       const nextAttackIndex = attacker.attacks.findIndex(
         (candidate) =>
-          canUseAttack(candidate) && attacker.mana >= (candidate.cost ?? 0),
+          canFighterUseAttack(attacker, candidate),
       );
 
       const canAttackAgain =
@@ -1583,9 +1790,7 @@ export default function TeamBattle() {
         player.isCpuTeammate &&
         player.attacks.some(
           (attack) =>
-            attack.heal &&
-            canUseAttack(attack) &&
-            player.mana >= (attack.cost ?? 0),
+            attack.heal && canFighterUseAttack(player, attack),
         );
 
       return (player.health <= 0 || (!targetAlive && !hasUsableHeal)) &&
@@ -1624,7 +1829,7 @@ export default function TeamBattle() {
 
     const targetId = roundTargets[ally.id];
 
-    const target = teams.opponent.find(
+    let target = teams.opponent.find(
       (fighter) => fighter.id === targetId && fighter.health > 0,
     );
 
@@ -1664,17 +1869,41 @@ export default function TeamBattle() {
     } else {
       // Normal evaluates healing value and chooses the best recipient.
       // Without an opponent, it considers healing attacks only.
-      const fighterToEvaluate = target
+      const fighterToEvaluate = difficulty === "Hard" || target
         ? ally
         : {
             ...ally,
             attacks: ally.attacks.filter((attack) => attack.heal),
           };
 
-      const action = chooseNormalTeamAction(fighterToEvaluate, teams.player);
+      if (difficulty === "Hard") {
+        const decision = getHardSavingDecision(
+          fighterToEvaluate,
+          teams.opponent,
+          getHardStateFor(ally.id),
+        );
+        selectedAttack = decision.attack ?? null;
+        target = decision.target ?? target;
 
-      selectedAttack = action?.attack ?? null;
-      healTargetId = action?.healTargetId ?? null;
+        if (decision.mode === "normal" || !selectedAttack) {
+          const tacticalAction = chooseHardTeamAction(
+            fighterToEvaluate,
+            teams.player,
+            teams.opponent,
+          );
+          if (
+            tacticalAction?.attack?.heal ||
+            Number(tacticalAction?.attack?.buff?.health) > 0
+          ) {
+            selectedAttack = tacticalAction.attack;
+            healTargetId = tacticalAction.healTargetId ?? null;
+          }
+        }
+      } else {
+        const action = chooseNormalTeamAction(fighterToEvaluate, teams.player);
+        selectedAttack = action?.attack ?? null;
+        healTargetId = action?.healTargetId ?? null;
+      }
     }
 
     const attackIndex = selectedAttack
@@ -1783,18 +2012,21 @@ export default function TeamBattle() {
 
         if (!target) return;
 
-        const attacks = cpu.attacks
-          .map((attack, attackIndex) => ({ attack, attackIndex }))
-          .filter(
-            ({ attack }) =>
-              canUseAttack(attack) && cpu.mana >= (attack.cost ?? 0),
-          )
-          .map(({ attackIndex }) => ({
-            id: `${cpu.id}-${attackIndex}-${target.id}`,
-            cpuId: cpu.id,
-            targetId: target.id,
-            attackIndex,
-          }));
+        const plannedAttacks = difficulty === "Hard"
+          ? getHardAttackPriority(cpu, target).map((attack) => ({
+              attack,
+              attackIndex: cpu.attacks.indexOf(attack),
+            }))
+          : cpu.attacks
+              .map((attack, attackIndex) => ({ attack, attackIndex }))
+              .filter(({ attack }) => canFighterUseAttack(cpu, attack));
+
+        const attacks = plannedAttacks.map(({ attackIndex }) => ({
+          id: `${cpu.id}-${attackIndex}-${target.id}`,
+          cpuId: cpu.id,
+          targetId: target.id,
+          attackIndex,
+        }));
 
         attacksByTarget[target.id] = [
           ...(attacksByTarget[target.id] ?? []),
@@ -1836,24 +2068,36 @@ export default function TeamBattle() {
     teams.opponent.forEach((cpu) => {
       if (cpu.health <= 0) return;
 
-      const targetId = cpuTargets[cpu.id];
-
-      const target = teams.player.find(
-        (player) => player.id === targetId && player.health > 0,
+      let target = teams.player.find(
+        (player) => player.id === cpuTargets[cpu.id] && player.health > 0,
       );
+      let usableAttacks;
+      if (difficulty === "Hard") {
+        const decision = getHardSavingDecision(
+          cpu,
+          teams.player,
+          getHardStateFor(cpu.id),
+          { deferPressureMark: true },
+        );
+        target = decision.target ?? target;
+        usableAttacks = decision.attack
+          ? [{
+              attack: decision.attack,
+              attackIndex: cpu.attacks.indexOf(decision.attack),
+              pressure: decision.mode === "pressure",
+            }]
+          : [];
+      } else {
+        if (!target) return;
+        usableAttacks = cpu.attacks
+          .map((attack, attackIndex) => ({ attack, attackIndex }))
+          .filter(({ attack }) => canFighterUseAttack(cpu, attack))
+          .slice(0, limit);
+      }
 
       if (!target) return;
-
-      const usableAttacks = cpu.attacks
-        .map((attack, attackIndex) => ({ attack, attackIndex }))
-        .filter(
-          ({ attack }) =>
-            canUseAttack(attack) && cpu.mana >= (attack.cost ?? 0),
-        )
-        .slice(0, limit);
-
       usableAttacks.forEach(({ attackIndex }) => {
-        queue.push({ cpuId: cpu.id, targetId: target.id, attackIndex });
+        if (attackIndex >= 0) queue.push({ cpuId: cpu.id, targetId: target.id, attackIndex, pressure: usableAttacks.find((item) => item.attackIndex === attackIndex)?.pressure === true });
       });
     });
 
@@ -1908,6 +2152,7 @@ export default function TeamBattle() {
       const allFighters = [...teams.player, ...teams.opponent].map(
         (fighter) => ({
           ...fighter,
+          activePoisonStacks: (fighter.activePoisonStacks ?? []).map((stack) => ({ ...stack })),
           activeModifiers: (fighter.activeModifiers ?? []).map((modifier) => ({
             ...modifier,
           })),
@@ -1928,6 +2173,7 @@ export default function TeamBattle() {
       });
 
       // Restore each fighter's normal round resources.
+      const queuedPoisonTicks = [];
       const resetFighters = (fighters) =>
         fighters.map((fighter) => {
           const updatedFighter = {
@@ -1962,17 +2208,46 @@ export default function TeamBattle() {
             attacks: fighter.attacks,
           };
 
-          // Expire one duration only after this round's recovery is complete.
-          tickSelfModifiers(updatedFighter);
+          // Queue poison now, but do not reduce HP until the round intro is gone.
+          const fighterPoisonTicks = getPoisonTickEvents(updatedFighter);
+          fighterPoisonTicks.forEach((poisonEvent) => {
+            queuedPoisonTicks.push({ ...poisonEvent, fighterId: updatedFighter.id });
+          });
+
+          // Preserve poison-before-regeneration order for unpoisoned fighters.
+          if (fighterPoisonTicks.length === 0) {
+            tickRegenerationEffects(updatedFighter);
+            tickSelfModifiers(updatedFighter);
+          }
 
           return updatedFighter;
         });
 
       const playerCount = teams.player.length;
 
+      const recoveredPlayers = resetFighters(allFighters.slice(0, playerCount));
+      const recoveredOpponents = resetFighters(allFighters.slice(playerCount));
+
+      if (difficulty === "Hard" && !isLocalCoop) {
+        recoveredOpponents.forEach((cpu) => {
+          const state = hardSavingStatesRef.current.get(cpu.id);
+          if (state?.pendingPressure) {
+            const target = recoveredPlayers.find((fighter) => fighter.id === state.pendingPressure.targetId);
+            recordHardPressureOutcome(state, target);
+          }
+        });
+        recoveredPlayers.filter((fighter) => fighter.isCpuTeammate).forEach((ally) => {
+          const state = hardSavingStatesRef.current.get(ally.id);
+          if (state?.pendingPressure) {
+            const target = recoveredOpponents.find((fighter) => fighter.id === state.pendingPressure.targetId);
+            recordHardPressureOutcome(state, target);
+          }
+        });
+      }
+
       setTeams({
-        player: resetFighters(allFighters.slice(0, playerCount)),
-        opponent: resetFighters(allFighters.slice(playerCount)),
+        player: recoveredPlayers,
+        opponent: recoveredOpponents,
       });
       setRoundTargets({});
       setCpuQueueReady(false);
@@ -1980,8 +2255,10 @@ export default function TeamBattle() {
       setCpuActionQueue(null);
       setCpuActionIndex(0);
       setRoundNumber((round) => round + 1);
+      poisonQueueIndexRef.current = 0;
+      setPendingPoisonTicks(queuedPoisonTicks);
       setShowRoundIntro(true);
-      setPhase("selecting");
+      setPhase(queuedPoisonTicks.length ? "poison" : "selecting");
       return;
     }
 
@@ -1992,13 +2269,13 @@ export default function TeamBattle() {
     );
 
     if (!cpu || cpu.health <= 0 || !target || target.health <= 0) {
-      setCpuActionIndex((index) => index + 1);
+      advanceCpuAction();
       return;
     }
 
     const attack = cpu.attacks[action.attackIndex];
-    if (!attack || !canUseAttack(attack) || cpu.mana < (attack.cost ?? 0)) {
-      setCpuActionIndex((index) => index + 1);
+    if (!canFighterUseAttack(cpu, attack)) {
+      advanceCpuAction();
       return;
     }
 
@@ -2008,6 +2285,7 @@ export default function TeamBattle() {
       cpuId: cpu.id,
       targetId: target.id,
       attackIndex: action.attackIndex,
+      pressure: action.pressure === true,
     });
   }, [
     phase,
@@ -2020,6 +2298,7 @@ export default function TeamBattle() {
     teams.player,
     livingPlayers.length,
     livingOpponents.length,
+    advanceCpuAction,
   ]);
 
   useEffect(() => {
@@ -2184,8 +2463,11 @@ export default function TeamBattle() {
     const healthBefore = Number(currentDefender.health) || 0;
 
     let result;
+    const attackUnavailable = !canFighterUseAttack(currentAttacker, currentAttack);
 
-    if (choice === "defend") {
+    if (attackUnavailable) {
+      result = null;
+    } else if (choice === "defend") {
       const defense = getModifiedCharacterStat(currentDefender, "defense");
 
       result = attackCharacter(
@@ -2262,8 +2544,9 @@ export default function TeamBattle() {
       result,
     });
 
-    const outcome =
-      choice === "defend"
+    const outcome = attackUnavailable
+      ? `${currentAttacker.name}'s ${currentAttack.name} was no longer available and was skipped.`
+      : choice === "defend"
         ? `${currentDefender.name} defended ${currentAttacker.name}'s ${currentAttack.name}.`
         : choice === "evade"
           ? result?.evaded
@@ -2371,7 +2654,8 @@ export default function TeamBattle() {
               ),
             };
 
-            // Tick modifiers after this round's resource recovery.
+            // Regeneration ticks after recovery, then temporary modifiers expire.
+            tickRegenerationEffects(updatedFighter);
             tickSelfModifiers(updatedFighter);
 
             return updatedFighter;
@@ -2549,18 +2833,18 @@ export default function TeamBattle() {
       if (!currentAttacker || !currentDefender) {
         defenseResolvedRef.current = true;
         setPendingDefense(null);
-        setCpuActionIndex((index) => index + 1);
+        advanceCpuAction();
         return;
       }
 
       const attack = currentAttacker.attacks[pendingDefense.attackIndex];
 
-      if (!attack || attack.state !== true) {
+      if (!canFighterUseAttack(currentAttacker, attack)) {
         defenseResolvedRef.current = true;
         setTimeout(() => {
           setDefenseOutcome(null);
           setPendingDefense(null);
-          setCpuActionIndex((index) => index + 1);
+          advanceCpuAction();
         }, 1000);
         return;
       }
@@ -2601,14 +2885,33 @@ export default function TeamBattle() {
       }
 
       defenseResolvedRef.current = true;
+      const actualDamage = result
+        ? Math.max(0, defenderHealthBefore - Math.max(0, Number(currentDefender.health) || 0))
+        : 0;
+      const hasResultFeedback = actualDamage > 0 ||
+        Object.values(result?.debuffsApplied ?? {}).some((amount) => Number(amount) !== 0);
+      const nextAttackDelay = result?.evaded && !hasResultFeedback
+        ? 1100
+        : hasResultFeedback
+          ? 3300
+          : 1300;
+
+      const resultMessageDelay = hasResultFeedback ? 3000 : 700;
 
       if (result) {
-        const actualDamage = Math.max(
-          0,
-          defenderHealthBefore - Math.max(0, Number(currentDefender.health) || 0),
-        );
+        if (pendingDefense.pressure) {
+          markHardPressureUsed(getHardStateFor(currentAttacker.id));
+        }
         const cpuAttackerEffectId = Date.now() + Math.random();
-        const playerDefenderEffectId = Date.now() + Math.random();
+        const defenderReactionId = Date.now() + Math.random();
+        const defenderResultId = Date.now() + Math.random();
+        const reactionType = choice === "defend"
+          ? "blocked"
+          : choice === "evade" && result.evaded
+            ? "evaded"
+            : "reaction";
+
+        // The attack lunge starts first; the defender reacts halfway through.
         setCombatEffects((current) => ({
           ...current,
           [currentAttacker.id]: {
@@ -2619,24 +2922,70 @@ export default function TeamBattle() {
             message: "",
             effects: [],
           },
-          [currentDefender.id]: {
-            id: playerDefenderEffectId,
-            type: choice === "defend" ? "blocked" : choice === "evade" && result.evaded ? "evaded" : actualDamage > 0 ? "damage" : "status",
-            damage: actualDamage,
-            tier: actualDamage >= 70 ? "fatal" : actualDamage >= 45 ? "heavy" : actualDamage >= 20 ? "effective" : "light",
-            message: choice === "defend" ? "BLOCKED!" : choice === "evade" && result.evaded ? "EVADED!" : "",
-            effects: Object.entries(result.debuffsApplied ?? {}).filter(([, amount]) => Number(amount) !== 0).map(([stat, amount]) => ({ stat, label: `↓ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` })),
-          },
         }));
-        [[currentAttacker.id, cpuAttackerEffectId], [currentDefender.id, playerDefenderEffectId]].forEach(([fighterId, effectId]) => {
-          setTimeout(() => {
-            setCombatEffects((current) =>
-              current[fighterId]?.id === effectId
-                ? { ...current, [fighterId]: null }
-                : current,
-            );
-          }, 3000);
-        });
+
+        window.setTimeout(() => {
+          setCombatEffects((current) => ({
+            ...current,
+            [currentDefender.id]: {
+              id: defenderReactionId,
+              type: reactionType,
+              damage: 0,
+              tier: "light",
+              message: choice === "defend"
+                ? "BLOCKED!"
+                : choice === "evade"
+                  ? result.evaded ? "EVADED!" : "FAILED EVADE!"
+                  : "",
+              effects: [],
+            },
+          }));
+        }, 120);
+
+        window.setTimeout(() => {
+          if (actualDamage > 0 || Object.values(result.debuffsApplied ?? {}).some((amount) => Number(amount) !== 0)) {
+            setCombatEffects((current) => ({
+              ...current,
+              [currentDefender.id]: {
+                id: defenderResultId,
+                type: actualDamage > 0 ? "damage" : "status",
+                damage: actualDamage,
+                tier: actualDamage >= 70 ? "fatal" : actualDamage >= 45 ? "heavy" : actualDamage >= 20 ? "effective" : "light",
+                message: "",
+                effects: Object.entries(result.debuffsApplied ?? {})
+                  .filter(([, amount]) => Number(amount) !== 0)
+                  .map(([stat, amount]) => ({ stat, label: `↓ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` })),
+              },
+            }));
+          }
+        }, 640);
+
+        window.setTimeout(() => {
+          setCombatEffects((current) =>
+            current[currentDefender.id]?.id === defenderReactionId
+              ? { ...current, [currentDefender.id]: null }
+              : current,
+          );
+        }, 950);
+        window.setTimeout(() => {
+          setCombatEffects((current) =>
+            current[currentDefender.id]?.id === defenderResultId
+              ? { ...current, [currentDefender.id]: null }
+              : current,
+          );
+        }, 2740);
+
+        window.setTimeout(() => {
+          setCombatEffects((current) => ({
+            ...current,
+            [currentAttacker.id]: current[currentAttacker.id]?.id === cpuAttackerEffectId
+              ? null
+              : current[currentAttacker.id],
+            [currentDefender.id]: current[currentDefender.id]?.id === defenderReactionId
+              ? null
+              : current[currentDefender.id],
+          }));
+        }, 950);
       }
 
       if (!result) {
@@ -2661,22 +3010,24 @@ export default function TeamBattle() {
         } else if (choice === "evade") {
           if (result.evaded) { setCombatDefense((value) => value + 1); recordDailyObjectiveEvent("defense", 1); }
         } else if (choice === "timeout") {
-          addLog(`Time ran out. ${attack.name} hit ${currentDefender.name}.`);
+          window.setTimeout(() => addLog(`Time ran out. ${attack.name} hit ${currentDefender.name}.`), resultMessageDelay);
         } else {
-          addLog(`${currentDefender.name} chose to take the full damage.`);
+          window.setTimeout(() => addLog(`${currentDefender.name} chose to take the full damage.`), 700);
         }
 
-        describeEffects(
-          result.buffsApplied,
-          currentAttacker.name,
-          "buff",
-        ).forEach((message) => addLog(message, "buff"));
+        window.setTimeout(() => {
+          describeEffects(
+            result.buffsApplied,
+            currentAttacker.name,
+            "buff",
+          ).forEach((message) => addLog(message, "buff"));
 
-        describeEffects(
-          result.debuffsApplied,
-          currentDefender.name,
-          "debuff",
-        ).forEach((message) => addLog(message, "debuff"));
+          describeEffects(
+            result.debuffsApplied,
+            currentDefender.name,
+            "debuff",
+          ).forEach((message) => addLog(message, "debuff"));
+        }, resultMessageDelay);
       }
 
       const outcomeText =
@@ -2688,17 +3039,16 @@ export default function TeamBattle() {
               : `${currentDefender.name} failed to evade and took damage.`
             : `${currentDefender.name} took the full damage.`;
 
-      setDefenseOutcome(outcomeText);
-
       setTeams({ player: updatedPlayers, opponent: updatedCPU });
 
+      window.setTimeout(() => setDefenseOutcome(outcomeText), resultMessageDelay);
       setTimeout(() => {
         setDefenseOutcome(null);
         setPendingDefense(null);
-        setCpuActionIndex((index) => index + 1);
-      }, 1000);
+        advanceCpuAction();
+      }, nextAttackDelay);
     },
-    [pendingDefense, phase, teams.player, teams.opponent, addLog],
+    [pendingDefense, phase, teams.player, teams.opponent, addLog, advanceCpuAction],
   );
 
   const resolveCPUDefenseRef = useRef(resolveCPUDefense);
@@ -2748,7 +3098,8 @@ export default function TeamBattle() {
       const incomingAttack =
         currentAttacker?.attacks[pendingDefense.attackIndex];
 
-      if (!currentAttacker || !currentDefender || !incomingAttack) {
+      if (!currentAttacker || !currentDefender || !incomingAttack ||
+          !canFighterUseAttack(currentAttacker, incomingAttack)) {
         resolveCPUDefense("timeout");
         return;
       }
@@ -2789,21 +3140,79 @@ export default function TeamBattle() {
           opponent: updatedOpponents,
         });
 
+        const attackerEffectId = Date.now() + Math.random();
+        const reactionEffectId = Date.now() + Math.random();
+        const resultEffectId = Date.now() + Math.random();
+        const beforeHealth = Math.max(0, Number(teams.player.find((fighter) => fighter.id === currentDefender.id)?.health) || 0);
+        const afterHealth = Math.max(0, Number(currentDefender.health) || 0);
+        const actualDamage = Math.max(0, beforeHealth - afterHealth);
+        const hasResultFeedback = actualDamage > 0 ||
+          Object.values(result.debuffsApplied ?? {}).some((amount) => Number(amount) !== 0);
+        const nextAttackDelay = result.evaded && !hasResultFeedback
+          ? 1100
+          : hasResultFeedback
+            ? 3300
+            : 1300;
+
+        const resultMessageDelay = hasResultFeedback ? 3000 : 700;
+
+        setCombatEffects((current) => ({
+          ...current,
+          [currentAttacker.id]: {
+            id: attackerEffectId, type: "attack", damage: 0,
+            tier: "light", message: "", effects: [],
+          },
+        }));
+        window.setTimeout(() => setCombatEffects((current) => ({
+          ...current,
+          [currentDefender.id]: {
+            id: reactionEffectId,
+            type: result.evaded ? "evaded" : result.action === "defend" ? "blocked" : "reaction",
+            damage: 0, tier: "light",
+            message: result.evaded ? "EVADED!" : result.action === "defend" ? "BLOCKED!" : "",
+            effects: [],
+          },
+        })), 120);
+        window.setTimeout(() => {
+          if (actualDamage > 0) {
+            setCombatEffects((current) => ({
+              ...current,
+              [currentDefender.id]: {
+                id: resultEffectId, type: "damage", damage: actualDamage,
+                tier: actualDamage >= 70 ? "fatal" : actualDamage >= 45 ? "heavy" : actualDamage >= 20 ? "effective" : "light",
+                message: "", effects: [],
+              },
+            }));
+          }
+        }, 640);
+        window.setTimeout(() => {
+          setCombatEffects((current) => ({
+            ...current,
+            [currentAttacker.id]: current[currentAttacker.id]?.id === attackerEffectId ? null : current[currentAttacker.id],
+            [currentDefender.id]: current[currentDefender.id]?.id === reactionEffectId ? null : current[currentDefender.id],
+          }));
+        }, 950);
+        window.setTimeout(() => {
+          setCombatEffects((current) => ({
+            ...current,
+            [currentDefender.id]: current[currentDefender.id]?.id === resultEffectId ? null : current[currentDefender.id],
+          }));
+        }, 2740);
+
         const outcomeText = result.evaded
           ? `${currentDefender.name} evaded the attack.`
           : `${currentDefender.name} defended the attack.`;
 
-        setDefenseOutcome(outcomeText);
+        window.setTimeout(() => {
+          setDefenseOutcome(outcomeText);
+          addLog(`${currentDefender.name} automatically responded to ${incomingAttack.name}.`);
+        }, resultMessageDelay);
 
         setTimeout(() => {
           setDefenseOutcome(null);
           setPendingDefense(null);
-          setCpuActionIndex((index) => index + 1);
-        }, 2000);
-
-        addLog(
-          `${currentDefender.name} automatically responded to ${incomingAttack.name}.`,
-        );
+          advanceCpuAction();
+        }, nextAttackDelay);
       } else {
         resolveCPUDefense("timeout");
       }
@@ -2842,6 +3251,8 @@ export default function TeamBattle() {
     setCpuActionIndex(0);
     setDefenseTimeLeft(10);
     setDamageDealt(0);
+    setPendingPoisonTicks([]);
+    poisonQueueIndexRef.current = 0;
     setCombatDefense(0);
     setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
@@ -2942,12 +3353,12 @@ export default function TeamBattle() {
   }
 
   return (
-    <main className={`team-battle ${comboState ? "team-combo-active" : ""} ${isLocalCoop ? "is-local-coop" : ""} ${levelConfig.localPvP ? "is-local-pvp" : ""}`}>
+    <main className={`team-battle ${comboState ? "team-combo-active" : ""} ${isLocalCoop ? "is-local-coop" : ""} ${levelConfig.localPvP ? "is-local-pvp" : ""} ${hideCombatLog ? "combat-log-hidden" : ""} ${disableCombatPopupAnimations ? "combat-popups-disabled" : ""}`}>
       <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
       <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>
-      {isPaused && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetBattle} onCharacterSelect={() => navigate("/character-select", { state: levelConfig })} onMainMenu={() => navigate("/")} />}
+      {isPaused && <BattlePauseMenu tournamentMode={Boolean(levelConfig.tournament || levelConfig.leaderboardTournament || levelConfig.leaderboardYoruichiChallenge)} onResume={() => setIsPaused(false)} onSettingsChange={setDisplaySettings} onRestart={resetBattle} showRematch={!isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament && !levelConfig.leaderboardYoruichiChallenge && !levelConfig.localPvP && teamControl !== "local-coop" && !levelConfig.watchMode} onCharacterSelect={() => navigate("/character-select", { state: levelConfig })} onMainMenu={() => navigate("/")} />}
 
       {isFinalTeamPhase && !knockout && (
 <div
@@ -3585,20 +3996,22 @@ export default function TeamBattle() {
           })()}
       </section>
       <section className="battle-bottom">
-        <div className="combat-log">
-          <header>
-            <span className="log-dot" /> COMBAT LOG
-          </header>
+        {!hideCombatLog && (
+          <div className="combat-log">
+            <header>
+              <span className="log-dot" /> COMBAT LOG
+            </header>
 
-          <div className="combat-log-messages" aria-live="polite">
-            {combatLog.map((entry) => (
-              <p key={entry.id} className={`combat-log-entry ${entry.type}`}>
-                <span className="combat-log-time">{entry.time}</span>
-                <span>{entry.text}</span>
-              </p>
-            ))}
+            <div className="combat-log-messages" aria-live="polite">
+              {combatLog.map((entry) => (
+                <p key={entry.id} className={`combat-log-entry ${entry.type}`}>
+                  <span className="combat-log-time">{entry.time}</span>
+                  <span>{entry.text}</span>
+                </p>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {teams.player
           .filter((fighter) => !fighter.isCpuTeammate)

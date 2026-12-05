@@ -6,7 +6,7 @@ import {
 import { getAudioSettings, updateAudioSettings } from "../audio/audioManager.js";
 import "./BattlePauseMenu.css";
 
-export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect, onMainMenu, tournamentMode = false }) {
+export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect, onMainMenu, onSettingsChange, tournamentMode = false, showRematch = false }) {
   const [tab, setTab] = useState("pause");
   const [keybinds, setKeybinds] = useState(() => loadKeybinds());
   const [audio, setAudio] = useState(() => getAudioSettings());
@@ -70,7 +70,11 @@ export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect
     setKeybinds(defaults); saveKeybinds(defaults); setListeningFor(null);
     setMessage("Default keybinds restored.");
   };
-  const changeAudio = (key, value) => setAudio(updateAudioSettings({ [key]: value }));
+  const changeAudio = (key, value) => {
+    const nextSettings = updateAudioSettings({ [key]: value });
+    setAudio(nextSettings);
+    onSettingsChange?.(nextSettings);
+  };
 
   return <section className="battle-pause-overlay" role="dialog" aria-modal="true" aria-label="Game paused">
     <div className="battle-pause-panel">
@@ -79,7 +83,7 @@ export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect
       {tab === "pause" && <div className="battle-pause-actions">
         <button className="primary" onClick={onResume}>RESUME MATCH</button>
         <button onClick={() => setTab("settings")}>SETTINGS</button>
-        {!tournamentMode && <button onClick={onRestart}>RESTART MATCH</button>}
+        {showRematch && <button onClick={onRestart}>REMATCH</button>}
         {!tournamentMode && <button onClick={onCharacterSelect}>CHARACTER SELECT</button>}
         <button className="danger" onClick={onMainMenu}>
           {tournamentMode ? "FORFEIT TOURNAMENT" : "MAIN MENU"}
@@ -122,10 +126,82 @@ export default function BattlePauseMenu({ onResume, onRestart, onCharacterSelect
             <span><input type="range" min="0" max="1" step="0.05" value={audio[key]} onChange={(event) => changeAudio(key, Number(event.target.value))}/><output>{Math.round(audio[key] * 100)}%</output></span>
           </label>)}
           <label className="battle-pause-mute"><span><strong>Mute all audio</strong><small>Silence music, effects, and voices.</small></span><input type="checkbox" checked={audio.muted} onChange={(event) => changeAudio("muted", event.target.checked)}/></label>
+          
+        </section>
+        <section className="battle-pause-visual-section">
+          <h3>VISUAL EFFECTS</h3>
+          <p>Choose the visual quality used throughout Wild Cards. Your selection saves automatically.</p>
+
+          <div className="battle-pause-quality-control">
+            <div className="battle-pause-quality-heading">
+              <strong>GRAPHICS QUALITY</strong>
+              <small>Current: {(audio.quality || "normal").toUpperCase()}</small>
+            </div>
+            <div className="battle-pause-quality-options" role="group" aria-label="Graphics quality">
+              {[
+                ["low", "LOW", "Performance first"],
+                ["normal", "NORMAL", "Balanced experience"],
+                ["high", "HIGH", "Maximum available detail"],
+              ].map(([value, label, description]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`battle-pause-quality-button ${(audio.quality || "normal") === value ? "is-selected" : ""}`}
+                  aria-pressed={(audio.quality || "normal") === value}
+                  onClick={() => changeAudio("quality", value)}
+                >
+                  <strong>{label}</strong>
+                  <small>{description}</small>
+                </button>
+              ))}
+            </div>
+            <p className="battle-pause-quality-note">
+              Low automatically hides the combat log and disables optional combat popup animations. You can change either option below at any time. High enhances the effects supported by your device and the game's current artwork.
+            </p>
+          </div>
+
+          <label className="battle-pause-visual-toggle motion-blur-setting-row">
+            <span>
+              <strong>Motion Blur</strong>
+              <small>Optional movement blur for fighters, attacks, impacts, and transitions. Off by default to help lower-memory devices.</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={audio.motionBlur === true}
+              onChange={(event) => changeAudio("motionBlur", event.target.checked)}
+              aria-label="Enable motion blur"
+            />
+          </label>
+
+          <label className="battle-pause-visual-toggle motion-blur-setting-row">
+            <span>
+              <strong>Hide Combat Log</strong>
+              <small>Remove the battle log from the screen to give attack cards more room. Combat events still run normally.</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={audio.hideCombatLog === true}
+              onChange={(event) => changeAudio("hideCombatLog", event.target.checked)}
+              aria-label="Hide combat log"
+            />
+          </label>
+
+          <label className="battle-pause-visual-toggle motion-blur-setting-row">
+            <span>
+              <strong>Disable Combat Popup Animations</strong>
+              <small>Turn off optional floating combat, combo, and impact popup animations.</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={audio.disableCombatPopupAnimations === true}
+              onChange={(event) => changeAudio("disableCombatPopupAnimations", event.target.checked)}
+              aria-label="Disable combat popup animations"
+            />
+          </label>
         </section>
       </div>}
-      {tab === "settings" && <button className="battle-pause-close" onClick={onResume}>SAVE SETTINGS & RESUME</button>}
-      {tab === "pause" && <button className="battle-pause-close" onClick={onResume}>BACK TO MATCH</button>}
+      {/* Use the BACK TO PAUSE MENU control above to leave settings. */}
+      
     </div>
   </section>;
 }

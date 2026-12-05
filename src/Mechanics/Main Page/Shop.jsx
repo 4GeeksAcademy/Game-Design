@@ -12,7 +12,8 @@ import Ochaco from "../All_Character_Stats/OchacoStats.js";
 import Luffy from "../All_Character_Stats/LuffyStats.js";
 import Ichigo from "../All_Character_Stats/IchigoStats.js";
 import Naruto from "../All_Character_Stats/NarutoStats.js";
-import Yoruichi from "../All_Character_Stats/YoruichiStats.js";
+import Tsunade from "../All_Character_Stats/TsunadeStats.js";
+import Shizune from "../All_Character_Stats/ShizuneStats.js";
 
 import {
   getCoins,
@@ -38,7 +39,8 @@ const fighters = [
   { id: "luffy", data: Luffy, cost: 5000, unlockable: true },
   { id: "ichigo", data: Ichigo, cost: 5000, unlockable: true },
   { id: "naruto", data: Naruto, cost: 5000, unlockable: true },
-  { id: "yoruichi", data: Yoruichi, cost: 4500, unlockable: true },
+  { id: "tsunade", data: Tsunade, cost: 5000, unlockable: true },
+  { id: "shizune", data: Shizune, cost: 5000, unlockable: true },
 ];
 
 function Shop() {
@@ -47,6 +49,8 @@ function Shop() {
   const [coins, setCoins] = useState(() => getCoins());
   const [unlocked, setUnlocked] = useState(() => getUnlockedCharacters());
   const [message, setMessage] = useState("");
+  const [purchaseReveal, setPurchaseReveal] = useState(null);
+  const [recentlyUnlockedId, setRecentlyUnlockedId] = useState(null);
 
   useEffect(() => {
     const updateCoins = () => setCoins(getCoins());
@@ -82,7 +86,8 @@ function Shop() {
     if (unlockCharacter(fighter.id)) {
       setUnlocked(getUnlockedCharacters());
       playGameSound("purchase");
-      setMessage(`${fighter.data.name} unlocked successfully!`);
+      setMessage("");
+      setPurchaseReveal({ id: fighter.id, name: fighter.data.name, image: fighter.data.image });
     }
   };
 
@@ -110,6 +115,28 @@ function Shop() {
           {message}
         </p>
       )}
+      {purchaseReveal && (
+        <div className="shop-unlock-celebration" role="dialog" aria-modal="true" aria-labelledby="shop-unlock-title">
+          <div className="shop-unlock-celebration-card">
+            <div className="shop-unlock-rays" aria-hidden="true" />
+            <span className="shop-unlock-kicker">NEW FIGHTER ACQUIRED</span>
+            <div className="shop-unlock-portrait-wrap">
+              <span className="shop-unlock-spark shop-spark-one" aria-hidden="true">✦</span>
+              <span className="shop-unlock-spark shop-spark-two" aria-hidden="true">✧</span>
+              <img src={purchaseReveal.image} alt={purchaseReveal.name} />
+            </div>
+            <p className="shop-unlock-success">ROSTER EXPANDED</p>
+            <h2 id="shop-unlock-title">{purchaseReveal.name}</h2>
+            <strong>IS READY FOR BATTLE!</strong>
+            <button type="button" onClick={() => {
+              setPurchaseReveal(null);
+              setRecentlyUnlockedId(purchaseReveal.id);
+              window.setTimeout(() => setRecentlyUnlockedId(null), 950);
+            }}>AWESOME · CONTINUE</button>
+          </div>
+        </div>
+      )}
+
 
       <section className="shop-grid">
         {fighters
@@ -120,7 +147,7 @@ function Shop() {
 
             return (
               <article
-                className={`shop-card ${isUnlocked ? "shop-card-unlocked" : ""}`}
+                className={"shop-card" + (isUnlocked ? " shop-card-unlocked" : "") + (recentlyUnlockedId === fighter.id ? " shop-card-just-unlocked" : "")}
                 key={fighter.id}
               >
                 <div className="shop-portrait">

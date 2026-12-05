@@ -1,6 +1,7 @@
 import React from "react";
 import { getModifiedCharacterStat } from "./Modifiers.js";
 import "./BattleUI.css";
+import PoisonHUD from "./PoisonHUD.jsx";
 
 function ResourceBar({ label, value, maximum, type }) {
   const max = Math.max(1, Number(maximum) || 1);
@@ -61,14 +62,15 @@ function Opponent({ opponent, setOpponent, combatEffect = null, isAttacking = fa
         <div className="solo-hud-pointer" aria-hidden="true" />
         <div role="group" tabIndex={0} className={`solo-fighter-art ${combatEffect?.type ? `combat-effect-${combatEffect.type}` : ""}`} aria-label={`${opponent.name} fighter artwork. Hover or focus to view stats.`}>
           <div className={`solo-portrait-wrapper ${hasStun ? "fighter-stunned" : ""}`}>
-            <img key={combatEffect?.id ?? "idle"} id="opponentImage" src={opponent.image} alt={opponent.name} />
+            <img id="opponentImage" src={opponent.image} alt={opponent.name} />
+            <PoisonHUD fighter={opponent} />
             {hasStun && <span className="solo-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
-            {combatEffect?.target === "opponent" && combatEffect.type === "debuff-drain" && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
+            {combatEffect?.target === "opponent" && ["debuff-drain", "damage"].includes(combatEffect.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}
           </div>
           {combatEffect?.target === "opponent" && (
             <div key={combatEffect.id} className={`solo-impact-overlay impact-${combatEffect.type}`}>
               {combatEffect.damage > 0 && <strong className={`solo-damage-number damage-tier-${combatEffect.tier}`}>{combatEffect.type === "heal" ? `+${combatEffect.damage}` : `-${combatEffect.damage}`}</strong>}
-              {combatEffect.message && <span className={combatEffect.message === "STUNNED!" ? "solo-stunned-callout" : ""}>{combatEffect.message}</span>}
+              {combatEffect.message && <span className={`${combatEffect.message === "STUNNED!" ? "solo-stunned-callout" : ""} ${combatEffect.type === "poison-stack" ? "poison-stack-callout" : ""}`}>{combatEffect.message}</span>}
               {(combatEffect.effects ?? []).map((effect, index) => <b key={index} className={`solo-effect-label effect-${effect.stat}`} style={{ animationDelay: `${index * 650}ms` }}>{effect.label}</b>)}
             </div>
           )}

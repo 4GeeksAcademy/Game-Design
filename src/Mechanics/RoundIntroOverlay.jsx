@@ -33,11 +33,13 @@ export default function RoundIntroOverlay({
   opponentTeam = [],
   playerTeam = [],
   isFadingOut = false,
+  isFinalRound = false,
 }) {
   return (
     <div className={`round-intro ${isFadingOut ? "is-hiding" : "is-visible"}`} role="status" aria-live="polite" aria-hidden={isFadingOut}>
       <div className="round-intro__eyebrow">Wild Cards</div>
-      <h1 className="round-intro__round">ROUND {roundNumber}</h1>
+      <h1 className={`round-intro__round ${isFinalRound ? "is-final-round" : ""}`}>{isFinalRound ? "FINAL ROUND" : `ROUND ${roundNumber}`}</h1>
+      {isFinalRound && <div className="round-intro__final-warning">LAST CHANCE — KNOCK OUT YOUR OPPONENT OR THE MATCH ENDS IN A DRAW</div>}
       <div className="round-intro__matchup">
         <div className="round-intro__team round-intro__team--cpu">
           <div className="round-intro__label">{opponentTeam.length > 1 ? "CPU TEAM" : "CPU OPPONENT"}</div>
@@ -53,7 +55,7 @@ export default function RoundIntroOverlay({
           </div>
         </div>
       </div>
-      <div className="round-intro__footer">GET READY</div>
+      <div className={`round-intro__footer ${isFinalRound ? "is-final-round" : ""}`}>{isFinalRound ? "NO KNOCKOUT · NO VICTORY" : "GET READY"}</div>
     </div>
   );
 }

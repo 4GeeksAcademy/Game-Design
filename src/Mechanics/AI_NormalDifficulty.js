@@ -1,11 +1,37 @@
-import { attackCharacter, evadeAttack, canUseAttack } from "./Health.js";
+import { attackCharacter, evadeAttack, canFighterUseAttack } from "./Health.js";
 import { aiChooseStunTargets } from "./AI.js";
 import { getModifiedAttackStat, getModifiedCharacterStat } from "./Modifiers.js";
 
 const MAX_QUEUE_SIZE = 10;
 const ATTACK_TIMEOUT = 10000;
 
+function hasMeaningfulDebuff(attack, defender) {
+  if (!attack?.debuff || !defender) return false;
+
+  // Normal only considers the three lighter strategic debuffs. Recovery and
+  // cooldown manipulation are deliberately reserved for Hard difficulty.
+  const normalAwareStats = new Set(["defense", "agility", "manaRegen"]);
+
+  return Object.entries(attack.debuff).some(([stat, rawAmount]) => {
+    if (!normalAwareStats.has(stat)) return false;
+    const amount = Math.abs(Number(rawAmount) || 0);
+    if (amount <= 0) return false;
+
+    const currentValue = getModifiedCharacterStat(defender, stat);
+    if (currentValue <= 0) return false;
+
+    // Debuffs are flat reductions and applyEffects clamps stats at zero.
+    // Measure the actual reduction, not an amount that exceeds the stat.
+    const effectiveReduction = Math.min(amount, currentValue);
+    return (effectiveReduction / currentValue) * 100 > 5;
+  });
+}
+
 function normalDefendOrEvade(attack, attacker, defender, options = {}) {
+  // Self-targeted healing does not require a defensive response from the opponent.
+  if (attack?.heal?.target === "self") {
+    return attackCharacter(attack, attacker, defender, 0, options);
+  }
   if (!attack || !attacker || !defender) return null;
 
   const defense = getModifiedCharacterStat(defender, "defense");
@@ -15,45 +41,99 @@ function normalDefendOrEvade(attack, attacker, defender, options = {}) {
   const cooldown = getModifiedCharacterStat(defender, "cooldown");
   const damage = getModifiedAttackStat(attack, attacker, "damage");
 
-  // Zero-damage moves should resolve without spending defense.
-  if (damage === 0 || cooldown <= 0) {
+  const meaningfulDebuff = hasMeaningfulDebuff(attack, defender);
+
+  // A zero-damage attack can still be strategically dangerous. If its
+  // debuff is significant, spend a defensive charge when a block can stop
+  // it; otherwise evade if the available mana can guarantee success.
+  if (damage === 0) {
+    if (!meaningfulDebuff) {
+      return attackCharacter(attack, attacker, defender, 0, options);
+    }
+
+    const attackSpeed = getModifiedAttackStat(attack, attacker, "speed");
+    const agility = getModifiedCharacterStat(defender, "agility");
+    const evadeManaNeeded = Math.max(0, attackSpeed - (cooldown > 0 ? agility : 0));
+    const canEvade = mana >= evadeManaNeeded;
+
+    if (attack.debuffRequiresHit === true && cooldown > 0) {
+      const result = attackCharacter(attack, attacker, defender, 0, {
+        ...options,
+        blocked: true,
+      });
+      if (result) {
+        defender.cooldown = Math.max(0, cooldown - 1);
+        result.action = "defend";
+      }
+      return result;
+    }
+
+    if (canEvade) {
+      const result = evadeAttack(attack, attacker, defender, options);
+      if (result) result.action = result.evaded ? "evade" : "take damage";
+      return result;
+    }
+
     return attackCharacter(attack, attacker, defender, 0, options);
   }
 
-  const damageAfterBlock = Math.max(0, damage - defense);
-  const blockPreventsKnockout = damage >= health && damageAfterBlock < health;
+  const damageAfterBlock = cooldown > 0
+    ? Math.max(0, damage - defense)
+    : damage;
+  const blockPreventsKnockout =
+    cooldown > 0 && damage >= health && damageAfterBlock < health;
 
   const attackSpeed = getModifiedAttackStat(attack, attacker, "speed");
   const agility = getModifiedCharacterStat(defender, "agility");
-  const evadeManaNeeded = Math.max(0, attackSpeed - agility);
+  // With no cooldown charge, Health.evadeAttack cannot use agility and
+  // requires mana equal to the full incoming attack speed.
+  const evadeManaNeeded = Math.max(0, attackSpeed - (cooldown > 0 ? agility : 0));
 
   // Never attempt an evade that would fail due to insufficient mana.
   const canEvade = mana >= evadeManaNeeded;
-  const evadePreventsKnockout = canEvade && damage < health;
+  // A successful evade prevents the entire attack, including lethal damage.
+  const evadePreventsKnockout = canEvade;
 
   const isFatal = damage >= health;
 
   let choice = "take-damage";
 
   if (isFatal) {
-    // Survival comes first. Avoid spending resources if the
-    // defensive move cannot prevent the knockout.
-    if (blockPreventsKnockout && !evadePreventsKnockout) {
+    // A meaningful hit-gated debuff can be stopped by blocking. An
+    // ungated debuff survives a block, so evade it whenever possible.
+    if (meaningfulDebuff && attack.debuffRequiresHit !== true && canEvade) {
+      choice = "evade";
+    } else if (
+      meaningfulDebuff &&
+      attack.debuffRequiresHit === true &&
+      blockPreventsKnockout
+    ) {
+      choice = "defend";
+    } else if (blockPreventsKnockout && !evadePreventsKnockout) {
       choice = "defend";
     } else if (evadePreventsKnockout && !blockPreventsKnockout) {
       choice = "evade";
     } else if (blockPreventsKnockout && evadePreventsKnockout) {
-      // Both work: prefer the option that preserves more mana.
+      // Both work: preserve the debuff immunity when blocking is enough;
+      // otherwise favor the cheaper defensive option.
       choice =
-        evadeManaNeeded === 0 || evadeManaNeeded <= mana * 0.25
-          ? "evade"
-          : "defend";
+        meaningfulDebuff && attack.debuffRequiresHit === true
+          ? "defend"
+          : evadeManaNeeded === 0 || evadeManaNeeded <= mana * 0.25
+            ? "evade"
+            : "defend";
     }
   } else {
     // Don't spend a defensive charge on trivial damage.
     const trivialDamage = Math.max(5, health * 0.1);
 
-    if (damage <= trivialDamage) {
+    if (meaningfulDebuff && attack.debuffRequiresHit === true && cooldown > 0) {
+      // Blocking is sufficient to prevent a hit-gated debuff and costs no mana.
+      choice = "defend";
+    } else if (meaningfulDebuff && canEvade) {
+      // Ungated debuffs pass through blocks, so a successful evade is needed.
+      choice = "evade";
+    } else if (damage <= trivialDamage) {
       choice = "take-damage";
     } else if (canEvade) {
       const manaIsAffordable = evadeManaNeeded <= mana * 0.25;
@@ -105,7 +185,20 @@ function scoreAttack(attack) {
   score += Math.max(0, attack.speed || 0) * 0.5;
 
   if (attack.buff) score += 12;
-  if (attack.debuff) score += 14;
+  const normalAwareDebuffs = ["defense", "agility", "manaRegen"];
+  if (
+    normalAwareDebuffs.some(
+      (stat) => Math.abs(Number(attack.debuff?.[stat]) || 0) > 0,
+    )
+  ) {
+    score += 14;
+  }
+
+  if (attack.poison) {
+    const poisonValue = Math.max(0, Number(attack.poison.stacks) || 0) *
+      Math.max(0, Number(attack.poison.damagePerStack) || 0);
+    score += 16 + poisonValue * 1.4;
+  }
 
   score -= Math.max(0, attack.cost || 0) * 0.6;
 
@@ -114,11 +207,11 @@ function scoreAttack(attack) {
 
 function getNormalAttackPriority(attacks) {
   const damagingAttacks = attacks
-    .filter((attack) => (attack.damage ?? 0) > 0)
+    .filter((attack) => (attack.damage ?? 0) > 0 || attack.poison)
     .sort((a, b) => scoreAttack(b) - scoreAttack(a));
 
   const utilityAttacks = attacks
-    .filter((attack) => (attack.damage ?? 0) <= 0)
+    .filter((attack) => (attack.damage ?? 0) <= 0 && !attack.poison)
     .sort((a, b) => scoreAttack(b) - scoreAttack(a));
 
   return [...damagingAttacks, ...utilityAttacks];
@@ -127,7 +220,7 @@ function getNormalAttackPriority(attacks) {
 function aiChooseNormalAttacks(ai) {
   if (!ai || !Array.isArray(ai.attacks)) return [];
 
-  const usableAttacks = ai.attacks.filter((attack) => canUseAttack(attack));
+  const usableAttacks = ai.attacks.filter((attack) => canFighterUseAttack(ai, attack));
 
   return getNormalAttackPriority(usableAttacks).slice(0, MAX_QUEUE_SIZE);
 }
@@ -136,7 +229,7 @@ function chooseNormalAttack(fighter) {
   if (!fighter || !Array.isArray(fighter.attacks)) return null;
 
   const usableAttacks = fighter.attacks.filter(
-    (attack) => canUseAttack(attack) && fighter.mana >= (attack.cost ?? 0),
+    (attack) => canFighterUseAttack(fighter, attack),
   );
 
   return getNormalAttackPriority(usableAttacks)[0] ?? null;
@@ -159,7 +252,7 @@ function chooseNormalTeamAction(fighter, teammates) {
   if (!Array.isArray(teammates)) return null;
 
   const usableAttacks = fighter.attacks.filter(
-    (attack) => canUseAttack(attack) && fighter.mana >= (attack.cost ?? 0),
+    (attack) => canFighterUseAttack(fighter, attack),
   );
 
   if (usableAttacks.length === 0) return null;
@@ -168,7 +261,9 @@ function chooseNormalTeamAction(fighter, teammates) {
   let bestAction = {
     attack:
       getNormalAttackPriority(
-        usableAttacks.filter((attack) => !attack.heal),
+        usableAttacks.filter(
+          (attack) => !attack.heal && !(Number(attack.buff?.health) > 0),
+        ),
       )[0] ?? null,
     healTargetId: null,
     score: -Infinity,
@@ -179,13 +274,23 @@ function chooseNormalTeamAction(fighter, teammates) {
   }
 
   // Now evaluate healing attacks.
-  const healingAttacks = usableAttacks.filter((attack) => attack.heal);
+  const healingAttacks = usableAttacks.filter(
+    (attack) => attack.heal || Number(attack.buff?.health) > 0,
+  );
 
   for (const attack of healingAttacks) {
     let healValue = 0;
     let healTargetId = null;
 
-    if (attack.heal.target === "selected") {
+    // Some characters heal themselves through buff.health rather than a
+    // dedicated attack.heal object (e.g. Namekian Regeneration).
+    if (!attack.heal && Number(attack.buff?.health) > 0) {
+      const maximumHealth = fighter.maximumHealth ?? fighter.health;
+      healValue = Math.min(
+        Math.max(0, maximumHealth - fighter.health),
+        Number(attack.buff.health),
+      );
+    } else if (attack.heal.target === "selected") {
       const possibleTargets = teammates.filter(
         (ally) => ally.id !== fighter.id && ally.health > 0,
       );
@@ -306,9 +411,7 @@ function createNormalAIController({
     // This prevents an outdated queue snapshot from bypassing cooldowns.
     const index = queue.findIndex((key) => {
       const liveAttack = findLiveAttack(currentAI, key);
-      return liveAttack &&
-        canUseAttack(liveAttack) &&
-        getModifiedAttackStat(liveAttack, currentAI, "cost") <= currentAI.mana;
+      return canFighterUseAttack(currentAI, liveAttack);
     });
 
     if (index === -1) {
@@ -319,7 +422,7 @@ function createNormalAIController({
     currentAttackKey = queue.splice(index, 1)[0];
     currentAttack = findLiveAttack(currentAI, currentAttackKey);
 
-    if (!currentAttack || !canUseAttack(currentAttack)) {
+    if (!currentAttack || !canFighterUseAttack(readAI(), currentAttack)) {
       currentAttack = null;
       currentAttackKey = null;
       advance();
@@ -351,8 +454,7 @@ function createNormalAIController({
       // Re-check the current move immediately before execution.
       if (
         !attack ||
-        !canUseAttack(attack) ||
-        getModifiedAttackStat(attack, attacker, "cost") > attacker.mana
+        !canFighterUseAttack(attacker, attack)
       ) {
         currentAttack = null;
         currentAttackKey = null;

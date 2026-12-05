@@ -20,9 +20,9 @@ const Usopp = {
   cooldown: 4,
   maximumCooldown: 4,
   recovery: 1,
-  agility: 40,
+  agility: 55,
   defense: {
-    amount: 15,
+    amount: 21,
     active: true,
   },
 
@@ -124,11 +124,11 @@ const Usopp = {
     speed: 25,
     cost: 15,
     state: true,
-    debuff: {
-      health: 10,
-      defense: 5,
-      agility: 15,
+    poison: {
+      stacks: 2,
+      damagePerStack: 3,
     },
+    poisonRequiresHit: true,
   },
 
   

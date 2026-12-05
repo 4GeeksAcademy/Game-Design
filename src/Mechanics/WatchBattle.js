@@ -19,6 +19,8 @@ export function createWatchBattle(
   fighterTwo,
   difficultyOne = "Normal",
   difficultyTwo = "Normal",
+  roundLimit = MAX_ROUNDS,
+  drawOnRoundLimit = false,
 ) {
   const botOne = cloneFighter(fighterOne);
   const botTwo = cloneFighter(fighterTwo);
@@ -31,6 +33,8 @@ export function createWatchBattle(
     fighters: [botOne, botTwo],
     difficulties: [difficultyOne, difficultyTwo],
     round: 1,
+    roundLimit: Math.max(1, Number(roundLimit) || MAX_ROUNDS),
+    drawOnRoundLimit: Boolean(drawOnRoundLimit),
     turnPosition: 0,
     attacksThisTurn: 0,
     finished: false,
@@ -282,7 +286,7 @@ function nextWatchDuelAction(battle) {
     return battle;
   }
 
-  if (battle.round > MAX_ROUNDS) {
+  if (battle.round > Math.min(MAX_ROUNDS, battle.roundLimit ?? MAX_ROUNDS)) {
     finishBattle(battle);
     return battle;
   }
@@ -316,7 +320,7 @@ function nextWatchDuelAction(battle) {
 
     const attack =
       battle.attacksThisTurn < attackLimit
-        ? chooseAttack(attacker, difficulty)
+        ? chooseAttack(attacker, difficulty, defender, battle.attacksThisTurn)
         : null;
 
     if (!attack) {
@@ -334,6 +338,7 @@ function nextWatchDuelAction(battle) {
       attacker,
       defender,
       battle.fighters,
+      battle.difficulties[defenderIndex],
     );
 
     if (!result) {
@@ -498,7 +503,7 @@ function nextWatchTeamAction(battle) {
 
     const attack =
       battle.attacksThisTurn < attackLimit
-        ? chooseAttack(attacker, difficulty)
+        ? chooseAttack(attacker, difficulty, defender, battle.attacksThisTurn)
         : null;
 
     // This fighter has no more usable attacks.
@@ -516,6 +521,7 @@ function nextWatchTeamAction(battle) {
       attacker,
       defender,
       battle.fighters,
+      battle.difficulties[battle.fighters.indexOf(defender)],
     );
 
     if (!result) {
@@ -588,6 +594,10 @@ function finishBattle(battle) {
     battle.winner = fighterTwo.name;
   } else if (fighterTwo.health <= 0) {
     battle.winner = fighterOne.name;
+  } else if (battle.drawOnRoundLimit && battle.round > battle.roundLimit) {
+    // Leaderboard tournament matches must be won by knockout.
+    // Surviving the final round without a knockout is always a draw.
+    battle.winner = null;
   } else if (fighterOne.health > fighterTwo.health) {
     battle.winner = fighterOne.name;
   } else if (fighterTwo.health > fighterOne.health) {

@@ -4,7 +4,7 @@ import Attack1 from "../../assets/img/Attack_IMAGES/Namekian Regeneration.jpeg";
 import Attack2 from "../../assets/img/Attack_IMAGES/Ki Control.png";
 import Attack3 from "../../assets/img/Attack_IMAGES/Light Grenade.png";
 import Attack4 from "../../assets/img/Attack_IMAGES/Hellzone Grenade.png";
-import Attack5 from "../../assets/img/Attack_IMAGES/FakeHammer.jpeg";
+import Attack5 from "../../assets/img/Attack_IMAGES/Special Beam Cannon.png";
 import Attack6 from "../../assets/img/Attack_IMAGES/Special Beam Cannon.png"
 import Attack7 from "../../assets/img/Attack_IMAGES/Masenko.jpg"
 
@@ -15,16 +15,16 @@ const Picolo = {
   slot: 7, // Maximum attacks this character can equip.
 
   health: 150,
-  mana: 90,
-  maximumMana: 90,
-  manaRegen: 30,
-  cooldown: 3,
-  maximumCooldown: 3,
+  mana: 120,
+  maximumMana: 120,
+  manaRegen: 55,
+  cooldown: 4,
+  maximumCooldown: 4,
   recovery: 1,
-  agility: 25,
+  agility: 48,
 
   defense: {
-    amount: 28,
+    amount: 54,
   },
 
   attacks: [
@@ -38,7 +38,7 @@ const Picolo = {
       cost: 35,
       state: true,
       buff: {
-        health: 30,
+        health: 50,
       },
     },
 
@@ -58,6 +58,7 @@ const Picolo = {
         agility: 5,
         mana: 70,
         manaRegen: 12,
+        recovery:1,
       },
     },
 

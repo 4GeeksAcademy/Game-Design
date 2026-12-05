@@ -410,6 +410,84 @@ function Homescreen() {
               onChange={(event) => changeAudioSetting("muted", event.target.checked)}
             />
           </label>
+
+        </section>
+
+        <section className="visual-settings-section" aria-labelledby="visual-settings-title">
+          <p className="home-eyebrow">PERFORMANCE & APPEARANCE</p>
+          <h2 className="menu-title" id="visual-settings-title">VISUAL EFFECTS</h2>
+          <p className="menu-description">
+            Choose how Wild Cards looks and performs. These preferences save automatically.
+          </p>
+
+          <div className="quality-setting-block">
+            <div className="quality-setting-heading">
+              <div>
+                <strong>GRAPHICS QUALITY</strong>
+                <small>Current preset: {(audioSettings.quality || "normal").toUpperCase()}</small>
+              </div>
+            </div>
+            <div className="quality-setting-options" role="group" aria-label="Graphics quality">
+              {[
+                ["low", "LOW", "Best for low-memory devices"],
+                ["normal", "NORMAL", "Balanced default"],
+                ["high", "HIGH", "Maximum available detail"],
+              ].map(([value, label, description]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`quality-setting-button ${(audioSettings.quality || "normal") === value ? "is-selected" : ""}`}
+                  aria-pressed={(audioSettings.quality || "normal") === value}
+                  onClick={() => changeAudioSetting("quality", value)}
+                >
+                  <strong>{label}</strong>
+                  <small>{description}</small>
+                </button>
+              ))}
+            </div>
+            <p className="quality-setting-note">
+              Low automatically hides the combat log and disables optional combat popup animations to free space and reduce visual work. You can change either option below at any time. High enhances the visual effects supported by your device and the game's artwork.
+            </p>
+          </div>
+
+          <label className="visual-setting-toggle motion-blur-setting-row">
+            <span>
+              <strong>Motion Blur</strong>
+              <small>Optional movement blur for fighters, attacks, impacts, and transitions. Disabled by default to help lower-memory devices.</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={audioSettings.motionBlur === true}
+              onChange={(event) => changeAudioSetting("motionBlur", event.target.checked)}
+              aria-label="Enable motion blur"
+            />
+          </label>
+
+          <label className="visual-setting-toggle motion-blur-setting-row">
+            <span>
+              <strong>Hide Combat Log</strong>
+              <small>Remove the battle log from the screen to give attack cards more room. Combat events still run normally.</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={audioSettings.hideCombatLog === true}
+              onChange={(event) => changeAudioSetting("hideCombatLog", event.target.checked)}
+              aria-label="Hide combat log"
+            />
+          </label>
+
+          <label className="visual-setting-toggle motion-blur-setting-row">
+            <span>
+              <strong>Disable Combat Popup Animations</strong>
+              <small>Turn off optional floating combat, combo, and impact popup animations.</small>
+            </span>
+            <input
+              type="checkbox"
+              checked={audioSettings.disableCombatPopupAnimations === true}
+              onChange={(event) => changeAudioSetting("disableCombatPopupAnimations", event.target.checked)}
+              aria-label="Disable combat popup animations"
+            />
+          </label>
         </section>
 
         <div className="settings-actions">
@@ -811,6 +889,19 @@ const renderSinglePlayer = () => (
       </button>
 
       <button
+        className="mode-card mode-card--tournament"
+        onClick={() => navigate("/leaderboard-tournament")}
+      >
+        <span className="mode-card-art"><span className="mode-art-symbol">♜</span></span>
+        <span className="mode-card-info">
+          <span className="mode-card-number">03 / LEAGUE</span>
+          <strong>LEADERBOARD TOURNAMENT</strong>
+          <span>Fight your way up the standings.</span>
+        </span>
+        <span className="mode-card-arrow">↗</span>
+      </button>
+
+      <button
         className="mode-card mode-card--story"
         onClick={() => navigate("/story-mode")}
       >
@@ -1000,7 +1091,7 @@ const renderSinglePlayer = () => (
   };
 
   return (
-    <main className="home-screen">
+    <main className={`home-screen ${menu === "settings" ? "home-screen--settings" : ""}`}>
       <div className="arcade-background" />
 
       <header className="home-header">
@@ -1017,7 +1108,7 @@ const renderSinglePlayer = () => (
         </div>
       </header>
 
-      <section className="home-content" key={menu}>
+      <section className={`home-content ${menu === "settings" ? "home-content--settings" : ""}`} key={menu}>
         {renderMenu()}
       </section>
       {showStarterPopup && (
@@ -1075,7 +1166,7 @@ const renderSinglePlayer = () => (
                     {[
                       { label: "DEFENSE", value: defense ?? 0, maximum: 100, tone: "defense" },
                       { label: "AGILITY", value: data.agility ?? 0, maximum: 100, tone: "agility" },
-                      { label: "MANA REGEN", value: data.manaRegen ?? 0, maximum: 20, tone: "regen" },
+                      { label: "MANA REGEN", value: data.manaRegen ?? 0, maximum: 100, tone: "regen" },
                       { label: "ATTACK SLOTS", value: data.slot ?? data.attacks?.length ?? 0, maximum: 8, tone: "slots" },
                     ].map((stat) => {
                       const value = Math.max(0, Number(stat.value) || 0);

@@ -1,5 +1,5 @@
-import Opponent from "./Opponent.jsx";
-import { getModifiedCharacterStat } from "./Modifiers.js";
+import  Opponent  from "./Opponent.jsx";
+import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
 import { roster } from "./Main Page/CharacterSelection.jsx";
 import { getCharacterImage } from "./SkinManager.js";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -11,22 +11,23 @@ import AttackOptions from "./AttackOptions.jsx";
 import BattleResultScreen from "./BattleResultScreen.jsx";
 import RoundIntroOverlay from "./RoundIntroOverlay.jsx";
 import KnockoutOverlay from "./KnockoutOverlay.jsx";
-import { attackCharacter, evadeAttack } from "./Health.js";
+import { attackCharacter, evadeAttack, tickRegenerationEffects } from "./Health.js";
 import { turn } from "./Turns.js";
 import { storyBackgrounds } from "./Main Page/Story/StoryBackgrounds.js";
 import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
 import { aiDefendOrEvade, aiTurn, aiChooseStunTargets } from "./AI.js";
 import { createNormalAIController } from "./AI_NormalDifficulty.js";
+import { createHardAIController, createHardSavingState, recordHardPressureOutcome } from "./AI_HardDifficulty.js";
 import { addCoins } from "./Currency.js";
-import { getEquippedAttacks, getBotEquippedAttacks, getAttackDisplayName } from "./AttackLoadouts.js";
+import { getEquippedAttacks, getBotEquippedAttacks, getNormalDifficultyAttacks, getHardDifficultyAttacks, getAttackDisplayName } from "./AttackLoadouts.js";
 import StoryResultsScreen from "./Main Page/Story/StoryResultScreen.jsx";
 import BattlePauseMenu from "./BattlePauseMenu.jsx";
 import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
-import { playComboSound, playComboBreakSound } from "../audio/audioManager.js";
+import { playComboSound, playComboBreakSound, getAudioSettings } from "../audio/audioManager.js";
 import { loadKeybinds, normalizeKey } from "./Main Page/keybinds.js";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 
-function createBattleFighter(characterId, battleId) {
+function createBattleFighter(characterId, battleId, difficulty = "Easy") {
   const selected = roster.find((fighter) => fighter.id === characterId);
   if (!selected?.data) return null;
 
@@ -34,7 +35,11 @@ function createBattleFighter(characterId, battleId) {
   // Human equipment and CPU builds are independent. Bot kits are configured
   // in Bot Simulator, so an empty player loadout cannot disable the opponent.
   const sourceAttacks = battleId === "opponent"
-    ? getBotEquippedAttacks(selected.id, data.attacks ?? [], data.slot)
+    ? difficulty === "Hard"
+      ? getHardDifficultyAttacks(selected.id, data.attacks ?? [], data.slot)
+      : difficulty === "Normal"
+        ? getNormalDifficultyAttacks(selected.id, data.attacks ?? [], data.slot)
+        : getBotEquippedAttacks(selected.id, data.attacks ?? [], data.slot)
     : getEquippedAttacks(selected.id, data.attacks ?? [], data.slot);
   const attacks = sourceAttacks.map((attack) => ({ ...attack, name: getAttackDisplayName(attack) })).map((attack) => {
     const remainingUses = Number.isInteger(attack.uses)
@@ -67,6 +72,7 @@ function createBattleFighter(characterId, battleId) {
 
   return {
     ...data,
+    activePoisonStacks: [],
     id: battleId,
     image: getCharacterImage(selected.id, selected.image ?? data.image),
     activeModifiers: (data.activeModifiers ?? []).map((modifier) => ({
@@ -109,6 +115,7 @@ function cloneBattleAttackForPreview(attack) {
 function cloneBattleFighterForPreview(fighter) {
   return {
     ...fighter,
+    activePoisonStacks: (fighter?.activePoisonStacks ?? []).map((stack) => ({ ...stack })),
     defense:
       typeof fighter?.defense === "object" && fighter.defense
         ? { ...fighter.defense }
@@ -170,6 +177,88 @@ function getIncomingResourceSnapshot(fighter) {
   };
 }
 
+function getIncomingEffectWarnings(attack) {
+  if (!attack) return [];
+
+  const warnings = [];
+  const healthDrain = Number(attack.debuff?.health) < 0
+    ? Math.abs(Number(attack.debuff.health))
+    : Number(attack.healthDrain) > 0
+      ? Number(attack.healthDrain)
+      : 0;
+
+  if (healthDrain > 0) {
+    warnings.push({
+      type: "health-drain",
+      icon: "🩸",
+      title: "HEALTH DRAIN",
+      detail: `DRAINS ${healthDrain} HEALTH`,
+    });
+  }
+
+  const buffs = Object.entries(attack.buff ?? {}).filter(
+    ([stat, amount]) => stat !== "health" && typeof amount === "number" && amount !== 0,
+  );
+  if (buffs.length) {
+    warnings.push({
+      type: "buff",
+      icon: "⬆",
+      title: "BUFF WARNING",
+      detail: buffs.map(([stat, amount]) => `${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}`).join(" · "),
+    });
+  }
+
+  const debuffs = Object.entries(attack.debuff ?? {}).filter(
+    ([stat, amount]) => stat !== "health" && typeof amount === "number" && amount !== 0,
+  );
+  if (debuffs.length) {
+    warnings.push({
+      type: "debuff",
+      icon: "⬇",
+      title: "DEBUFF WARNING",
+      detail: debuffs.map(([stat, amount]) => `${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}`).join(" · "),
+    });
+  }
+
+  const selfHeal = attack.heal?.target !== "opponent" &&
+    (Number(attack.heal?.amount) > 0 || Object.values(attack.heal?.buff ?? {}).some(
+      (amount) => typeof amount === "number" && amount > 0,
+    ));
+  if (selfHeal) {
+    const healAmount = Number(attack.heal?.amount) > 0
+      ? `+${attack.heal.amount} HP`
+      : "RESTORES SELF STATS";
+    warnings.push({
+      type: "self-heal",
+      icon: "✚",
+      title: "SELF-HEAL",
+      detail: healAmount,
+    });
+  }
+
+  if (attack.stun) {
+    warnings.push({
+      type: "stun",
+      icon: "⚡",
+      title: "STUN WARNING",
+      detail: attack.stun.type === "selected"
+        ? `DISABLES ${attack.stun.amount ?? 1} SELECTED ATTACK(S)`
+        : `DISABLES ${attack.stun.amount ?? 1} OPPONENT ATTACK(S)`,
+    });
+  }
+
+  if (Number(attack.poison?.stacks) > 0 && Number(attack.poison?.damagePerStack) > 0) {
+    warnings.push({
+      type: "poison",
+      icon: "☠",
+      title: "POISON WARNING",
+      detail: `${attack.poison.stacks} STACK(S) · ${attack.poison.damagePerStack} DAMAGE PER STACK / TURN`,
+    });
+  }
+
+  return warnings;
+}
+
 function RoundIntroHealthBar({ fighter }) {
   const maximumHealth = Number(fighter.maximumHealth) || 1;
   const health = Math.max(0, Number(fighter.health) || 0);
@@ -198,11 +287,40 @@ function RoundIntroHealthBar({ fighter }) {
   );
 }
 
+function getLeaderboardBattleResultStorageKey(matchId) {
+  return matchId ? `wildCardsLeaderboardBattleResult:${matchId}` : null;
+}
+
+function loadCompletedLeaderboardBattle(matchId) {
+  const key = getLeaderboardBattleResultStorageKey(matchId);
+  if (!key || typeof window === "undefined") return null;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(key) || "null");
+    return saved?.matchId === matchId && saved?.knockout && saved?.character && saved?.opponent
+      ? saved
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearCompletedLeaderboardBattle(matchId) {
+  const key = getLeaderboardBattleResultStorageKey(matchId);
+  if (!key || typeof window === "undefined") return;
+  try { window.localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
+}
+
 function BattleMatch() {
   const location = useLocation();
   const navigate = useNavigate();
   const levelConfig = location.state ?? {};
   const isStoryMode = levelConfig.gameMode === "story";
+  const cpuDifficulty = levelConfig.opponentDifficulty ?? levelConfig.difficulty ?? "Easy";
+  const leaderboardMatchId = levelConfig.leaderboardTournament
+    ? levelConfig.leaderboardTournamentMatchId
+    : null;
+  const savedCompletedBattle = loadCompletedLeaderboardBattle(leaderboardMatchId);
+  const restoredCompletedBattleRef = useRef(Boolean(savedCompletedBattle));
 
   // Resolve both fighters directly from CharacterSelection's shared roster.
   const requestedPlayerId = location.state?.playerId;
@@ -218,20 +336,26 @@ function BattleMatch() {
       : "mina";
 
   const [character, setCharacter] = useState(() =>
-    createBattleFighter(playerId, "player", location.state?.difficulty ?? "Easy"),
+    savedCompletedBattle?.character ?? createBattleFighter(playerId, "player", cpuDifficulty),
   );
 
   const [opponent, setOpponent] = useState(() =>
-    createBattleFighter(opponentId, "opponent", location.state?.difficulty ?? "Easy"),
+    savedCompletedBattle?.opponent ?? createBattleFighter(opponentId, "opponent", cpuDifficulty),
   );
 
-  const [damageDealt, setDamageDealt] = useState(0);
-  const [combatDefense, setCombatDefense] = useState(0);
-  const lastRewardedDamage = useRef(0);
+  const [damageDealt, setDamageDealt] = useState(() => savedCompletedBattle?.damageDealt ?? 0);
+  const [opponentDamageDealt, setOpponentDamageDealt] = useState(() => savedCompletedBattle?.opponentDamageDealt ?? 0);
+  const [opponentAttacksUsed, setOpponentAttacksUsed] = useState(() => savedCompletedBattle?.opponentAttacksUsed ?? 0);
+  const [pendingPoisonTicks, setPendingPoisonTicks] = useState([]);
+  const poisonQueueIndexRef = useRef(0);
+  const [leaderboardFinalRoundPending, setLeaderboardFinalRoundPending] = useState(false);
+  const [combatDefense, setCombatDefense] = useState(() => savedCompletedBattle?.combatDefense ?? 0);
+  const lastRewardedDamage = useRef(savedCompletedBattle?.damageDealt ?? 0);
   const rewardPaidRef = useRef(false);
 
   const aiControllerRef = useRef(null);
   const aiAttackHealthBeforeRef = useRef(null);
+  const hardSavingStateRef = useRef(createHardSavingState());
 
   useEffect(() => {
     const damageSinceLastUpdate = damageDealt - lastRewardedDamage.current;
@@ -248,8 +372,8 @@ function BattleMatch() {
     }
   }, [damageDealt, isStoryMode]);
 
-  const [attacksUsed, setAttacksUsed] = useState(0);
-  const lastRecordedAttacks = useRef(0);
+  const [attacksUsed, setAttacksUsed] = useState(() => savedCompletedBattle?.attacksUsed ?? 0);
+  const lastRecordedAttacks = useRef(savedCompletedBattle?.attacksUsed ?? 0);
 
   useEffect(() => {
     const newAttacks = attacksUsed - lastRecordedAttacks.current;
@@ -261,14 +385,18 @@ function BattleMatch() {
     }
   }, [attacksUsed]);
   const [defenseTimeLeft, setDefenseTimeLeft] = useState(10);
-  const [currentTurn, setCurrentTurn] = useState("intro");
+  const [currentTurn, setCurrentTurn] = useState(() => savedCompletedBattle ? "finished" : "intro");
   const [showIncomingAttack, setShowIncomingAttack] = useState(false);
-  const [roundNumber, setRoundNumber] = useState(1);
-  const [showRoundIntro, setShowRoundIntro] = useState(true);
+  const [roundNumber, setRoundNumber] = useState(() => savedCompletedBattle?.roundNumber ?? 1);
+  const [showRoundIntro, setShowRoundIntro] = useState(() => !savedCompletedBattle);
   const [isPaused, setIsPaused] = useState(false);
+  const [displaySettings, setDisplaySettings] = useState(() => getAudioSettings());
+  const hideCombatLog = displaySettings.hideCombatLog === true;
+  const disableCombatPopupAnimations =
+    displaySettings.disableCombatPopupAnimations === true;
 
-  const [knockout, setKnockout] = useState(null);
-  const [showResults, setShowResults] = useState(false);
+  const [knockout, setKnockout] = useState(() => savedCompletedBattle?.knockout ?? null);
+  const [showResults, setShowResults] = useState(() => Boolean(savedCompletedBattle));
   const [isKnockoutFadingOut, setIsKnockoutFadingOut] = useState(false);
 
   const [isRoundIntroFadingOut, setIsRoundIntroFadingOut] = useState(false);
@@ -280,12 +408,13 @@ function BattleMatch() {
   const [combatMessages, setCombatMessages] = useState([]);
   const [combatLog, setCombatLog] = useState([]);
   const [aiAttack, setAiAttack] = useState(null);
+  const incomingDefenseResolvedRef = useRef(false);
   const [combatEffects, setCombatEffects] = useState({});
   const [comboState, setComboState] = useState(null);
   const [comboBreakState, setComboBreakState] = useState(null);
-  const [highestCombo, setHighestCombo] = useState(0);
+  const [highestCombo, setHighestCombo] = useState(() => savedCompletedBattle?.highestCombo ?? 0);
   const comboStreakRef = useRef(0);
-  const highestComboRef = useRef(0);
+  const highestComboRef = useRef(savedCompletedBattle?.highestCombo ?? 0);
 
   const endComboStreak = useCallback(() => {
     const count = comboStreakRef.current;
@@ -321,12 +450,15 @@ function BattleMatch() {
   }, [currentTurn, endComboStreak]);
 
   const resetBattle = useCallback(() => {
+    clearCompletedLeaderboardBattle(leaderboardMatchId);
+    restoredCompletedBattleRef.current = false;
     aiControllerRef.current?.stop();
     aiControllerRef.current = null;
     aiAttackHealthBeforeRef.current = null;
-    setCharacter(createBattleFighter(playerId, "player", location.state?.difficulty ?? "Easy"));
-    setOpponent(createBattleFighter(opponentId, "opponent", location.state?.difficulty ?? "Easy"));
-    setDamageDealt(0); setCombatDefense(0); setAttacksUsed(0);
+    hardSavingStateRef.current = createHardSavingState();
+    setCharacter(createBattleFighter(playerId, "player", cpuDifficulty));
+    setOpponent(createBattleFighter(opponentId, "opponent", cpuDifficulty));
+    setDamageDealt(0); setPendingPoisonTicks([]); poisonQueueIndexRef.current = 0; poisonQueueIndexRef.current = 0; setLeaderboardFinalRoundPending(false); setOpponentDamageDealt(0); setOpponentAttacksUsed(0); setCombatDefense(0); setAttacksUsed(0);
     comboStreakRef.current = 0; highestComboRef.current = 0;
     setComboState(null); setComboBreakState(null); setHighestCombo(0);
     lastRewardedDamage.current = 0; lastRecordedAttacks.current = 0;
@@ -336,7 +468,7 @@ function BattleMatch() {
     setRoundNumber(1); setShowRoundIntro(true); setKnockout(null); setShowResults(false); setIsKnockoutFadingOut(false);
     setIsRoundIntroFadingOut(false); setShowFinishOverlay(false); setIsFinishFadingOut(false);
     setCombatMessages([]); setCombatLog([]); setAiAttack(null); setCombatEffects({}); setIsPaused(false);
-  }, [playerId, opponentId]);
+  }, [playerId, opponentId, leaderboardMatchId]);
 
   useEffect(() => {
     if (isPaused || knockout) return undefined;
@@ -456,10 +588,33 @@ function BattleMatch() {
       !knockout &&
       !comboBreakState
     ) {
-      turn(character, opponent);
+      const poisonTicks = turn(character, opponent);
+      setPendingPoisonTicks(poisonTicks);
+      poisonQueueIndexRef.current = 0;
+      if ((cpuDifficulty) === "Hard") {
+        recordHardPressureOutcome(hardSavingStateRef.current, character);
+      }
 
       setCharacter({ ...character });
       setOpponent({ ...opponent });
+
+      if (levelConfig.leaderboardTournament && roundNumber >= Number(levelConfig.leaderboardTournamentRoundLimit || 10)) {
+        setLeaderboardFinalRoundPending(true);
+        setShowRoundIntro(true);
+        setCurrentTurn("intro");
+        // Tournament time limits are never decided by remaining health.
+        // If neither fighter was knocked out by the final round, the result is a draw.
+        setKnockout({
+          defeated: character.name,
+          winner: opponent.name,
+          defeatedImage: character.image,
+          winnerImage: opponent.image,
+          winnerHealth: opponent.health,
+          winnerMaximumHealth: opponent.maximumHealth,
+          defeatedTeam: "draw",
+        });
+        return;
+      }
 
       setRoundNumber((round) => round + 1);
       setShowRoundIntro(true);
@@ -470,11 +625,22 @@ function BattleMatch() {
   // Show the individual K.O. cutscene, then the final results cards.
   useEffect(() => {
     if (!knockout) return;
+    if (restoredCompletedBattleRef.current) {
+      restoredCompletedBattleRef.current = false;
+      return;
+    }
 
     setShowFinishOverlay(false);
     setIsFinishFadingOut(false);
     setIsKnockoutFadingOut(false);
     setShowResults(false);
+
+    // A tournament draw has no knockout. Skip the K.O. cutscene entirely
+    // and transition directly to the dedicated DRAW result screen.
+    if (knockout.defeatedTeam === "draw") {
+      const resultsTimer = setTimeout(() => setShowResults(true), 900);
+      return () => clearTimeout(resultsTimer);
+    }
 
     // Let the combo-break rating finish before the K.O. cutscene takes over.
     const comboDelay = comboBreakState || comboStreakRef.current >= 3 ? 3300 : 0;
@@ -492,9 +658,33 @@ function BattleMatch() {
     };
   }, [knockout, comboBreakState, endComboStreak]);
 
+  // A resolved leaderboard match is durable across a browser refresh. Store
+  // the exact final combat snapshot under its match ID so a different match
+  // can never inherit this result.
+  useEffect(() => {
+    if (!leaderboardMatchId || !knockout || typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(getLeaderboardBattleResultStorageKey(leaderboardMatchId), JSON.stringify({
+        matchId: leaderboardMatchId,
+        knockout,
+        character,
+        opponent,
+        damageDealt,
+        opponentDamageDealt,
+        opponentAttacksUsed,
+        combatDefense,
+        attacksUsed,
+        highestCombo,
+        roundNumber,
+      }));
+    } catch (error) {
+      console.warn("Unable to save completed leaderboard battle result.", error);
+    }
+  }, [leaderboardMatchId, knockout, character, opponent, damageDealt, opponentDamageDealt, opponentAttacksUsed, combatDefense, attacksUsed, highestCombo, roundNumber]);
+
   // Detect a knockout only once and save the fighters for the animations.
   useEffect(() => {
-    if (knockout) return;
+    if (knockout || currentTurn === "poison" || leaderboardFinalRoundPending) return;
 
     if (character.health <= 0) {
       // Finish the combo-break celebration before mounting the K.O. cutscene.
@@ -531,6 +721,8 @@ function BattleMatch() {
     character.maximumHealth,
     opponent.maximumHealth,
     knockout,
+    leaderboardFinalRoundPending,
+    currentTurn,
   ]);
 
   useEffect(() => {
@@ -558,25 +750,56 @@ function BattleMatch() {
   useEffect(() => {
     if (currentTurn !== "ai" || isPaused) return;
 
-    const difficulty = location.state?.difficulty ?? "Easy";
+    const difficulty = cpuDifficulty;
 
     if (difficulty === "Normal" || difficulty === "Hard") {
-      const controller = createNormalAIController({
+      const createController = difficulty === "Hard"
+        ? createHardAIController
+        : createNormalAIController;
+      const controller = createController({
         getAI: () => opponentRef.current,
         getPlayer: () => characterRef.current,
+        ...(difficulty === "Hard" ? { strategyState: hardSavingStateRef.current } : {}),
 
         onShowAttack: (attack) => {
-          if (attack) aiAttackHealthBeforeRef.current = characterRef.current?.health ?? 0;
+          if (attack) {
+            incomingDefenseResolvedRef.current = false;
+            aiAttackHealthBeforeRef.current = characterRef.current?.health ?? 0;
+          }
           setAiAttack(attack);
         },
 
         onResolveAttack: (attack, currentAI, currentPlayer, result) => {
           const before = Number(aiAttackHealthBeforeRef.current ?? currentPlayer.health);
           const damage = Math.max(0, before - Math.max(0, Number(currentPlayer.health) || 0));
+          setOpponentAttacksUsed((count) => count + 1);
+          if (damage > 0) setOpponentDamageDealt((total) => total + damage);
           const targetEffects = Object.entries(result?.debuffsApplied ?? {})
             .filter(([, amount]) => Number(amount) !== 0)
             .map(([stat, amount]) => ({ stat, kind: "debuff", label: `↓ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` }));
           if (result?.stunnedAttacks?.length || attack.stun) targetEffects.push({ stat: "stun", kind: "debuff", label: "STUN APPLIED" });
+      if (result?.poisonApplied?.length) {
+        const poisonDamage = result.poisonApplied.reduce(
+          (total, stack) => total + Math.max(0, Number(stack.damage) || 0),
+          0,
+        );
+        targetEffects.push({
+          stat: "poison",
+          kind: "debuff",
+          label: `☠ POISON ${result.poisonApplied.length} STACK(S) · ${poisonDamage} DAMAGE / TURN`,
+        });
+      }
+          if (result?.poisonApplied?.length) {
+            const poisonDamage = result.poisonApplied.reduce(
+              (total, stack) => total + Math.max(0, Number(stack.damage) || 0),
+              0,
+            );
+            targetEffects.push({
+              stat: "poison",
+              kind: "debuff",
+              label: `☠ POISON ${result.poisonApplied.length} STACK(S) · ${poisonDamage} DAMAGE / TURN`,
+            });
+          }
           const selfEffects = Object.entries(result?.buffsApplied ?? {})
             .filter(([, amount]) => Number(amount) !== 0)
             .map(([stat, amount]) => ({ stat, kind: "buff", label: `↑ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` }));
@@ -634,13 +857,21 @@ function BattleMatch() {
 
     // Easy AI uses the same visible defense window, but can advance
     // immediately when the player blocks or evades.
-    const controller = aiTurn(opponent, character, (attack) => { aiAttackHealthBeforeRef.current = characterRef.current?.health ?? 0; setAiAttack(attack); }, () => {
+    const controller = aiTurn(opponent, character, (attack) => {
+      if (attack) {
+        incomingDefenseResolvedRef.current = false;
+        aiAttackHealthBeforeRef.current = characterRef.current?.health ?? 0;
+      }
+      setAiAttack(attack);
+    }, () => {
       setOpponent({ ...opponent });
       setCharacter({ ...character });
       setAiAttack(null);
     }, 2, (attack, currentAI, currentPlayer, result) => {
       const before = Number(aiAttackHealthBeforeRef.current ?? currentPlayer.health);
       const damage = Math.max(0, before - Math.max(0, Number(currentPlayer.health) || 0));
+          setOpponentAttacksUsed((count) => count + 1);
+          if (damage > 0) setOpponentDamageDealt((total) => total + damage);
       const targetEffects = Object.entries(result?.debuffsApplied ?? {})
         .filter(([, amount]) => Number(amount) !== 0)
         .map(([stat, amount]) => ({ stat, kind: "debuff", label: `↓ ${stat.toUpperCase()} ${amount > 0 ? "+" : ""}${amount}` }));
@@ -686,34 +917,156 @@ function BattleMatch() {
   useEffect(() => {
     if (!isStoryMode && !levelConfig.tournament && showResults && knockout && !rewardPaidRef.current) {
       rewardPaidRef.current = true;
-      const multiplier = ({ Easy: 1, Normal: 2, Hard: 3 })[levelConfig.difficulty ?? "Easy"] ?? 1;
+      const multiplier = ({ Easy: 1, Normal: 2, Hard: 3 })[cpuDifficulty] ?? 1;
       addCoins(Math.floor((damageDealt + combatDefense) * multiplier * Math.max(1, highestCombo)));
     }
   }, [showResults, knockout, isStoryMode, levelConfig.tournament, levelConfig.difficulty, damageDealt, combatDefense, highestCombo]);
 
   // Display the round announcement before allowing combat.
   useEffect(() => {
-    if (!showRoundIntro || isPaused) return;
+    // The round announcement must always finish its exit sequence. Pausing
+    // during the intro previously cancelled both timers and could leave the
+    // final-round warning/overlay stuck over the battle screen.
+    if (!showRoundIntro) return;
 
     setIsRoundIntroFadingOut(false);
-
-    // Begin fading after the intro has been visible.
-    const fadeTimer = setTimeout(() => {
-      setIsRoundIntroFadingOut(true);
-    }, 1800);
-
-    // Remove the overlay after its fade-out transition.
+    const fadeTimer = setTimeout(() => setIsRoundIntroFadingOut(true), 1800);
     const finishTimer = setTimeout(() => {
       setShowRoundIntro(false);
       setIsRoundIntroFadingOut(false);
-      setCurrentTurn("player");
+      setCurrentTurn(pendingPoisonTicks.length ? "poison" : "player");
     }, 2400);
 
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(finishTimer);
     };
-  }, [showRoundIntro, isPaused]);
+  }, [showRoundIntro, isPaused, pendingPoisonTicks.length]);
+
+  // Poison animations play only after the round announcement has completely cleared.
+  // HP is deducted after each poison visual, one stack at a time.
+  useEffect(() => {
+    if (currentTurn !== "poison" || showRoundIntro || isPaused || !pendingPoisonTicks.length) return;
+    let cancelled = false;
+    const timers = [];
+    const remainingHealth = new Map([
+      [character.id, Math.max(0, Number(character.health) || 0)],
+      [opponent.id, Math.max(0, Number(opponent.health) || 0)],
+    ]);
+
+    const resolveNext = (index) => {
+      if (cancelled) return;
+      if (index >= pendingPoisonTicks.length) {
+        poisonQueueIndexRef.current = 0;
+        const poisonedIds = new Set(pendingPoisonTicks.map((event) => event.fighterId));
+        if (poisonedIds.has(character.id)) {
+          setCharacter((current) => {
+            const updated = { ...current };
+            // All current stacks deal their round damage; one stack then expires.
+            updated.activePoisonStacks = (updated.activePoisonStacks ?? []).slice(1);
+            if (updated.health > 0) {
+              tickRegenerationEffects(updated);
+              tickSelfModifiers(updated);
+            }
+            return updated;
+          });
+        }
+        if (poisonedIds.has(opponent.id)) {
+          setOpponent((current) => {
+            const updated = { ...current };
+            if (updated.health > 0) {
+              tickRegenerationEffects(updated);
+              tickSelfModifiers(updated);
+            }
+            return updated;
+          });
+        }
+        setCombatEffects((current) => ({
+          ...current,
+          player: current.player?.type?.startsWith("poison") ? null : current.player,
+          opponent: current.opponent?.type?.startsWith("poison") ? null : current.opponent,
+        }));
+        setPendingPoisonTicks([]);
+        setCurrentTurn("player");
+        return;
+      }
+
+      const event = pendingPoisonTicks[index];
+      const target = event.fighterId === character.id ? "player" : "opponent";
+      const effectId = Date.now() + Math.random();
+      setCombatEffects((current) => ({
+        ...current,
+        [target]: {
+          target,
+          id: effectId,
+          type: "poison",
+          damage: 0,
+          tier: "light",
+          message: "POISON!",
+          effects: [],
+        },
+      }));
+
+      const animationTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        const before = remainingHealth.get(event.fighterId) ?? 0;
+        const actualDamage = Math.min(Math.max(0, Number(event.damage) || 0), before);
+        remainingHealth.set(event.fighterId, Math.max(0, before - actualDamage));
+        poisonQueueIndexRef.current = index + 1;
+
+        if (actualDamage > 0) {
+          if (target === "player") {
+            setCharacter((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
+          } else {
+            setOpponent((current) => ({ ...current, health: Math.max(0, current.health - actualDamage) }));
+          }
+          if (target === "opponent" && event.source === character.name) {
+            setDamageDealt((total) => total + actualDamage);
+          } else if (target === "player" && event.source === opponent.name) {
+            setOpponentDamageDealt((total) => total + actualDamage);
+          }
+        }
+
+        setCombatEffects((current) => current[target]?.id === effectId
+          ? { ...current, [target]: { ...current[target], type: "poison-damage", damage: actualDamage, message: "" } }
+          : current);
+
+        const finishTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setCombatEffects((current) => current[target]?.id === effectId
+            ? { ...current, [target]: null }
+            : current);
+          resolveNext(index + 1);
+        }, 650);
+        timers.push(finishTimer);
+      }, 850);
+      timers.push(animationTimer);
+    };
+
+    resolveNext(poisonQueueIndexRef.current);
+    return () => {
+      cancelled = true;
+      timers.forEach(window.clearTimeout);
+    };
+  }, [currentTurn, showRoundIntro, isPaused, pendingPoisonTicks.length, character.id, opponent.id]);
+
+  useEffect(() => {
+    if (!leaderboardFinalRoundPending || currentTurn !== "player" || knockout) return;
+    setLeaderboardFinalRoundPending(false);
+    const playerHealth = Math.max(0, Number(character.health) || 0);
+    const opponentHealth = Math.max(0, Number(opponent.health) || 0);
+    const draw = playerHealth === opponentHealth;
+    const playerLost = playerHealth < opponentHealth;
+    setKnockout({
+      defeated: draw ? "DRAW" : playerLost ? character.name : opponent.name,
+      winner: draw ? "DRAW" : playerLost ? opponent.name : character.name,
+      defeatedImage: draw ? "" : playerLost ? character.image : opponent.image,
+      winnerImage: draw ? "" : playerLost ? opponent.image : character.image,
+      winnerHealth: draw ? 0 : playerLost ? opponentHealth : playerHealth,
+      winnerMaximumHealth: draw ? 0 : playerLost ? opponent.maximumHealth : character.maximumHealth,
+      defeatedTeam: draw ? "draw" : playerLost ? "player" : "opponent",
+    });
+  }, [leaderboardFinalRoundPending, currentTurn, knockout, character.health, opponent.health, character.name, opponent.name, character.image, opponent.image, character.maximumHealth, opponent.maximumHealth]);
 
   // Countdown for the player's defensive window.
   useEffect(() => {
@@ -780,9 +1133,9 @@ function BattleMatch() {
 
   const resolveIncomingAttack = useCallback(
     (choice) => {
-      if (isPaused || !aiAttack || defenseTimeLeft <= 0) return;
-
+      if (isPaused || !aiAttack || defenseTimeLeft <= 0 || incomingDefenseResolvedRef.current) return;
       if (choice === "defend" && getModifiedCharacterStat(character, "cooldown") <= 0) return;
+      incomingDefenseResolvedRef.current = true;
 
       const selectedAttackIds = aiChooseStunTargets(
   character,
@@ -813,7 +1166,10 @@ const stunOptions = {
                 blocked: false,
               });
 
-      if (!result) return;
+      if (!result) {
+        incomingDefenseResolvedRef.current = false;
+        return;
+      }
       // Record successful defensive actions for Festival challenges.
       if (choice === "defend") {
         setCombatDefense((value) => value + 1);
@@ -843,42 +1199,129 @@ const stunOptions = {
         Math.max(0, Number(character.health) || 0) -
           Math.max(0, Number(result.defender?.health) || 0),
       );
-      triggerCombatEffect({
-        target: "opponent",
-        type: "attack",
-        damage: 0,
-        tier: "light",
-        message: "",
-        effects: [],
-      });
-      triggerCombatEffect({
-        target: "player",
-        type: choice === "defend" ? "blocked" : choice === "evade" && result.evaded ? "evaded" : incomingDamage > 0 ? "damage" : "status",
-        damage: incomingDamage,
-        tier: incomingDamage >= 70 ? "fatal" : incomingDamage >= 45 ? "heavy" : incomingDamage >= 20 ? "effective" : "light",
-        message: choice === "defend" ? "BLOCKED!" : choice === "evade" && result.evaded ? "EVADED!" : "",
-        effects: [],
-      });
+      const incomingEffects = Object.entries(result.debuffsApplied ?? {})
+        .filter(([, amount]) => Number(amount) !== 0)
+        .map(([stat, amount]) => ({
+          stat,
+          label: "↓ " + stat.toUpperCase() + " " + (amount > 0 ? "+" : "") + amount,
+        }));
+      if (result.stunnedAttacks?.length) incomingEffects.push({ stat: "stun", label: "STUN APPLIED" });
+      const attackerEffectId = Date.now() + Math.random();
+      const reactionEffectId = Date.now() + Math.random();
+      const resultEffectId = Date.now() + Math.random();
+      const reactionType = choice === "defend"
+        ? "blocked"
+        : choice === "evade" && result.evaded
+          ? "evaded"
+          : "reaction";
 
-      if (choice === "defend") {
-        showCombatMessage("🛡️ BLOCKED!", "blocked");
-      } else if (choice === "evade") {
-        showCombatMessage(
-          result.evaded ? "💨 EVADED!" : "💥 FAILED TO EVADE!",
-          result.evaded ? "evaded" : "hit",
-        );
-      } else {
-        showCombatMessage(
-          `${character.name} took ${result.damageReceived ?? aiAttack.damage} full damage!`,
-          "hit",
-        );
-      }
+      setCombatEffects((current) => ({
+        ...current,
+        opponent: {
+          target: "opponent",
+          id: attackerEffectId,
+          type: "attack",
+          damage: 0,
+          tier: "light",
+          message: "",
+          effects: [],
+        },
+      }));
 
-      if (aiControllerRef.current) {
-        aiControllerRef.current.respondToDefense();
-      } else {
-        setAiAttack(null);
-      }
+      window.setTimeout(() => {
+        setCombatEffects((current) => ({
+          ...current,
+          player: {
+            target: "player",
+            id: reactionEffectId,
+            type: reactionType,
+            damage: 0,
+            tier: "light",
+            message: choice === "defend"
+              ? "BLOCKED!"
+              : choice === "evade"
+                ? result.evaded ? "EVADED!" : "FAILED EVADE!"
+                : "",
+            effects: [],
+          },
+        }));
+      }, 120);
+
+      window.setTimeout(() => {
+        if (incomingDamage > 0) {
+          setCombatEffects((current) => ({
+            ...current,
+            player: {
+              target: "player",
+              id: resultEffectId,
+              type: incomingDamage > 0 ? "damage" : "status",
+              damage: incomingDamage,
+              tier: incomingDamage >= 70 ? "fatal" : incomingDamage >= 45 ? "heavy" : incomingDamage >= 20 ? "effective" : "light",
+              message: result.stunnedAttacks?.length ? "STUNNED!" : "",
+              effects: incomingEffects,
+            },
+          }));
+        } else if (choice !== "evade" || !result.evaded) {
+          setCombatEffects((current) => ({
+            ...current,
+            player: {
+              id: resultEffectId,
+              type: "status",
+              damage: 0,
+              tier: "light",
+              message: "",
+              effects: [],
+            },
+          }));
+        }
+      }, 640);
+
+      window.setTimeout(() => {
+        setCombatEffects((current) => ({
+          ...current,
+          opponent: current.opponent?.id === attackerEffectId ? null : current.opponent,
+          player: current.player?.id === reactionEffectId ? null : current.player,
+        }));
+      }, 950);
+      window.setTimeout(() => {
+        setCombatEffects((current) => ({
+          ...current,
+          player: current.player?.id === resultEffectId ? null : current.player,
+        }));
+      }, 2740);
+
+      const hasResultFeedback = incomingDamage > 0 || incomingEffects.length > 0;
+      const resultMessageDelay = hasResultFeedback ? 3000 : 700;
+      window.setTimeout(() => {
+        if (choice === "defend") {
+          showCombatMessage("🛡️ BLOCKED!", "blocked");
+        } else if (choice === "evade") {
+          showCombatMessage(
+            result.evaded ? "💨 EVADED!" : "💥 FAILED TO EVADE!",
+            result.evaded ? "evaded" : "hit",
+          );
+        } else {
+          showCombatMessage(
+            `${character.name} took ${result.damageReceived ?? aiAttack.damage} full damage!`,
+            "hit",
+          );
+        }
+      }, resultMessageDelay);
+
+      // Let the complete attack/reaction/result beat play before the AI
+      // controller hides this popup or advances to the next queued attack.
+      const nextAttackDelay = result.evaded
+        ? 1100
+        : incomingDamage > 0
+          ? 3300
+          : 1300;
+      window.setTimeout(() => {
+        if (aiControllerRef.current) {
+          aiControllerRef.current.respondToDefense();
+        } else {
+          setAiAttack(null);
+        }
+      }, nextAttackDelay);
     },
     [aiAttack, defenseTimeLeft, character, opponent, showCombatMessage],
   );
@@ -936,7 +1379,7 @@ const stunOptions = {
   }, [aiAttack]);
 
   return (
-    <div className={`container-fluid mt-3 ${comboState ? "solo-combo-active" : ""}`} id="gameContainer">
+    <div className={`container-fluid mt-3 ${comboState ? "solo-combo-active" : ""} ${hideCombatLog ? "combat-log-hidden" : ""} ${disableCombatPopupAnimations ? "combat-popups-disabled" : ""}`} id="gameContainer">
       <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
@@ -951,7 +1394,9 @@ const stunOptions = {
       )}
       {!knockout && <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>}
       {isPaused && <BattlePauseMenu
-        tournamentMode={Boolean(levelConfig.tournament)}
+        tournamentMode={Boolean(levelConfig.tournament || levelConfig.leaderboardTournament || levelConfig.leaderboardYoruichiChallenge)}
+        showRematch={!isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament && !levelConfig.leaderboardYoruichiChallenge && !levelConfig.localPvP && !levelConfig.localCoop && !levelConfig.watchMode}
+        onSettingsChange={setDisplaySettings}
         onResume={() => setIsPaused(false)}
         onRestart={resetBattle}
         onCharacterSelect={() => navigate("/character-select", { state: location.state })}
@@ -966,7 +1411,28 @@ const stunOptions = {
                 },
               },
             })
-          : navigate("/")}
+          : levelConfig.leaderboardTournament
+            ? (() => {
+                // A pause-menu forfeit is an explicit tournament loss, not a
+                // neutral exit. Send the same result payload as a completed
+                // battle so the leaderboard records the loss and awards 1 point.
+                clearCompletedLeaderboardBattle(leaderboardMatchId);
+                navigate("/leaderboard-tournament", {
+                  state: {
+                    leaderboardTournamentResult: {
+                      matchId: leaderboardMatchId,
+                      won: false,
+                      draw: false,
+                      forfeited: true,
+                      damageDealt: 0,
+                      opponentDamageDealt: 0,
+                      attacksUsed: 0,
+                      opponentAttacksUsed: 0,
+                    },
+                  },
+                });
+              })()
+            : navigate("/")}
       />}
       {showRoundIntro && !knockout && (
         <RoundIntroOverlay
@@ -974,11 +1440,12 @@ const stunOptions = {
           opponentTeam={[opponent]}
           playerTeam={[character]}
           isFadingOut={isRoundIntroFadingOut}
+          isFinalRound={Boolean(levelConfig.leaderboardTournament) && roundNumber === Number(levelConfig.leaderboardTournamentRoundLimit || 10)}
         />
       )}
 
       {/* Individual K.O. cutscene. */}
-      {knockout && !comboBreakState && !showFinishOverlay && !showResults && (
+      {knockout && knockout.defeatedTeam !== "draw" && !comboBreakState && !showFinishOverlay && !showResults && (
         <KnockoutOverlay
           fighter={{ name: knockout.defeated, image: knockout.defeatedImage }}
           defeatedTeam={knockout.defeatedTeam}
@@ -990,9 +1457,11 @@ const stunOptions = {
       {knockout && !comboBreakState && showFinishOverlay && !showResults && (
         <div
           className={`battle-finish-overlay ${
-            knockout.defeatedTeam === "player"
-              ? "finish-defeat"
-              : "finish-victory"
+            knockout.defeatedTeam === "draw"
+              ? "finish-draw"
+              : knockout.defeatedTeam === "player"
+                ? "finish-defeat"
+                : "finish-victory"
           } ${isFinishFadingOut ? "is-fading-out" : ""}`}
           role="alert"
           aria-live="assertive"
@@ -1002,16 +1471,16 @@ const stunOptions = {
           <p className="battle-finish-eyebrow">Wild Cards</p>
 
           <h1 className="battle-finish-title">
-            {knockout.defeatedTeam === "player" ? "DEFEAT" : "VICTORY"}
+            {knockout.defeatedTeam === "draw" ? "DRAW" : knockout.defeatedTeam === "player" ? "DEFEAT" : "VICTORY"}
           </h1>
 
           <p className="battle-finish-message">
-            {knockout.winner} WINS THE MATCH
+            {knockout.defeatedTeam === "draw" ? "TIME LIMIT REACHED · NO KNOCKOUT" : `${knockout.winner} WINS THE MATCH`}
           </p>
 
           <div className="battle-finish-versus">
             <div className="battle-finish-side defeated-side">
-              <h2>DEFEATED</h2>
+              <h2>{knockout.defeatedTeam === "draw" ? "FIGHTER 1" : "DEFEATED"}</h2>
 
               <div className="battle-finish-card is-defeated-card">
                 {knockout.defeatedImage && (
@@ -1019,14 +1488,14 @@ const stunOptions = {
                 )}
 
                 <strong>{knockout.defeated}</strong>
-                <span>K.O.</span>
+                <span>{knockout.defeatedTeam === "draw" ? `${character.health} HP REMAINING` : "K.O."}</span>
               </div>
             </div>
 
             <div className="battle-finish-vs">VS</div>
 
             <div className="battle-finish-side winning-side">
-              <h2>WINNER</h2>
+              <h2>{knockout.defeatedTeam === "draw" ? "FIGHTER 2" : "WINNER"}</h2>
 
               <div className="battle-finish-card is-winning-card">
                 {knockout.winnerImage && (
@@ -1034,7 +1503,7 @@ const stunOptions = {
                 )}
 
                 <strong>{knockout.winner}</strong>
-                <span>{knockout.winnerHealth} HP</span>
+                <span>{knockout.defeatedTeam === "draw" ? `${opponent.health} HP REMAINING` : `${knockout.winnerHealth} HP`}</span>
               </div>
             </div>
           </div>
@@ -1056,15 +1525,38 @@ const stunOptions = {
       ) : !isStoryMode && knockout && showResults ? (
         <BattleResultScreen
           won={knockout.defeatedTeam === "opponent"}
-          defeated={knockout.defeatedTeam === "player" ? character : opponent}
-          winner={knockout.defeatedTeam === "player" ? opponent : character}
+          defeated={knockout.defeatedTeam === "draw" ? [character] : knockout.defeatedTeam === "player" ? character : opponent}
+          winner={knockout.defeatedTeam === "draw" ? [opponent] : knockout.defeatedTeam === "player" ? opponent : character}
           damageDealt={damageDealt}
           combatDefense={combatDefense}
           attacksUsed={attacksUsed}
-          difficulty={levelConfig.difficulty ?? "Easy"}
+          difficulty={cpuDifficulty}
           comboMultiplier={Math.max(1, highestCombo)}
           onRematch={resetBattle}
-          onTournamentComplete={levelConfig.tournament ? () => navigate("/tournament", {
+          draw={knockout.defeatedTeam === "draw"}
+          onTournamentComplete={levelConfig.leaderboardYoruichiChallenge
+            ? () => navigate("/leaderboard-tournament", {
+                state: { leaderboardYoruichiResult: { won: knockout.defeatedTeam === "opponent" } },
+              })
+            : levelConfig.leaderboardTournament
+              ? () => {
+                  clearCompletedLeaderboardBattle(leaderboardMatchId);
+                  navigate("/leaderboard-tournament", {
+                  state: {
+                    leaderboardTournamentResult: {
+                      matchId: levelConfig.leaderboardTournamentMatchId,
+                      won: knockout.defeatedTeam === "opponent",
+                      draw: knockout.defeatedTeam === "draw",
+                      damageDealt,
+                      opponentDamageDealt,
+                      attacksUsed,
+                      opponentAttacksUsed,
+                    },
+                  },
+                });
+                }
+              : levelConfig.tournament
+                ? () => navigate("/tournament", {
             state: {
               tournament: levelConfig.tournament,
               tournamentResult: {
@@ -1078,7 +1570,7 @@ const stunOptions = {
       ) : knockout ? null : (
         <>
           {/* Horizontal arcade HUD matching the 2v2 battle foundation. */}
-          <div id="battleLayout">
+          <div id="battleLayout" className={hideCombatLog ? "combat-log-hidden" : ""}>
             <header className="solo-battle-header">
               <div className="solo-team-label solo-opponent-label">CPU OPPONENT</div>
               <h1>WILD CARDS <span>ROUND {roundNumber}</span></h1>
@@ -1129,6 +1621,24 @@ const stunOptions = {
                     {aiAttack.image && (
                       <div className="incoming-attack-image">
                         <img src={aiAttack.image} alt={aiAttack.name} />
+                      </div>
+                    )}
+                    {getIncomingEffectWarnings(aiAttack).length > 0 && (
+                      <div className="incoming-effect-warnings" aria-label="Incoming attack effects">
+                        {getIncomingEffectWarnings(aiAttack).map((warning, index) => (
+                          <div
+                            className={`incoming-effect-warning incoming-effect-${warning.type}`}
+                            key={`${warning.type}-${index}`}
+                            role="alert"
+                          >
+                            <span className="incoming-effect-icon" aria-hidden="true">{warning.icon}</span>
+                            <span className="incoming-effect-copy">
+                              <strong>{warning.title}</strong>
+                              <small>{warning.detail}</small>
+                            </span>
+                            <span className="incoming-effect-alert-mark" aria-hidden="true">!</span>
+                          </div>
+                        ))}
                       </div>
                     )}
                     <div id="aiAttackStats">
@@ -1263,8 +1773,9 @@ const stunOptions = {
               />
             </div>
 
-            {/* Bottom-left combat log, paired with the attack panel. */}
-            <div id="combatLog">
+            {/* Optional visual history; combat state continues when this panel is hidden. */}
+            {!hideCombatLog && (
+              <div id="combatLog">
               <div id="combatLogHeader">
                 <h4>📜 Combat Log</h4>
                 <span>{combatLog.length} events</span>
@@ -1286,7 +1797,8 @@ const stunOptions = {
                   ))
                 )}
               </div>
-            </div>
+              </div>
+            )}
 
             <div id="battleAttackPanel">
             <AttackOptions
@@ -1299,7 +1811,7 @@ const stunOptions = {
               currentTurn={currentTurn}
               showCombatMessage={showCombatMessage}
               openingTurnActive={roundNumber === 1}
-              difficulty={location.state?.difficulty ?? "Easy"}
+              difficulty={cpuDifficulty}
               onCombatEffect={triggerCombatEffect}
               onComboEvent={recordComboOutcome}
             />

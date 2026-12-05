@@ -6,6 +6,7 @@ import Attack3 from "../../assets/img/Attack_IMAGES/Wind Style: Rasenshuriken.jp
 import Attack4 from "../../assets/img/Attack_IMAGES/NarutoSageMode.webp";
 import Attack5 from "../../assets/img/Attack_IMAGES/Tailed Beast Bomb Rasenshuriken.jpeg";
 import BigBallRasenganImage from "../../assets/img/Attack_IMAGES/Big Ball Rasengan.jpeg";
+import Attack7 from "../../assets/img/Attack_IMAGES/Kunai Throw.jpg";
 
 const Naruto = {
   name: "Naruto Uzumaki",
@@ -13,20 +14,30 @@ const Naruto = {
 
   slot: 5, // Maximum attacks this character can equip.
 
-  health: 120,
-  mana: 170,
-  maximumMana: 170,
-  manaRegen: 55,
+  health: 140,
+  mana: 175,
+  maximumMana: 175,
+  manaRegen: 69,
   cooldown: 3,
   maximumCooldown: 3,
   recovery: 1,
-  agility: 35,
+  agility: 55,
   defense: {
-    amount: 25,
+    amount: 45,
     active: true,
   },
 
   attacks: [
+    {
+          id: "-kunai-throw",
+          name: "Kunai Throw",
+          image: Attack7,
+          description: "Throws a kunai at the opponent with quick precision.",
+          damage: 30,
+          speed: 40,
+          cost: 3,
+          state: true,
+        },
     {
       name: "Rasengan",
       image: Attack1,
@@ -55,9 +66,10 @@ const Naruto = {
       speed: 75,
       cost: 15,
       state: true,
+      turnCooldown: 3,
       buff: {
-        cooldown: 2,
-        maximumCooldown: 3,
+        cooldown: 7,
+        maximumCooldown: 7,
         recovery: 1,
       },
     },
@@ -67,7 +79,7 @@ const Naruto = {
       image: Attack3,
       damage: 65,
       speed: 40,
-      turnCooldown: 3,
+      turnCooldown: 2,
       cost: 50,
       state: true,
       debuff: {
@@ -104,7 +116,7 @@ const Naruto = {
     {
       name: "Tailed Beast Bomb Rasenshuriken",
       locked: true,
-      unlockCost: 30000,
+      unlockCost: 700000,
       image: Attack5,
       damage: 135,
       uses: 1,

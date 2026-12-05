@@ -17,17 +17,17 @@ const Ichigo = {
   slot: 5, // Maximum attacks this character can equip.
 
   // Stats
-  health: 115,
+  health: 135,
   mana: 200,
   maximumMana: 200,
-  manaRegen: 70,
+  manaRegen: 80,
   cooldown: 3,
   maximumCooldown: 3,
   recovery: 1,
-  agility: 50,
+  agility: 60,
 
   defense: {
-    amount: 25,
+    amount: 35,
     active: true,
   },
 
@@ -128,7 +128,7 @@ const Ichigo = {
       state: true,
       buff: {
         mana: 90,
-        agility: 20,
+        agility: 40,
         defense: 12,
         recovery: 2,
       },

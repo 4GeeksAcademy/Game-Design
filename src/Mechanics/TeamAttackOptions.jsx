@@ -24,16 +24,25 @@ function AttackEffects({ attack }) {
   const healEffects = Object.entries(attack.heal?.buff ?? {}).filter(
     ([, amount]) => typeof amount === "number" && amount !== 0,
   );
+  const poison = attack.poison;
+  const hasPoison = Number(poison?.stacks) > 0 && Number(poison?.damagePerStack) > 0;
   const hasStun = Boolean(attack.stun);
   const hasSacrifice = Number(attack.sacrifice?.health) > 0;
+  const hasRegeneration = Number(attack.regeneration?.amount) > 0;
+  const hasHeal = Number(attack.heal?.amount) > 0;
+  const hasCleanse = Boolean(attack.cleanse);
+  const hasModifiers = Boolean(attack.attackModifiers || attack.characterModifiers);
   const hasEffects =
-    buffs.length || debuffs.length || healEffects.length || hasStun || hasSacrifice;
+    buffs.length || debuffs.length || healEffects.length || hasPoison ||
+    hasStun || hasSacrifice || hasRegeneration || hasHeal || hasCleanse ||
+    hasModifiers || Boolean(attack.description);
 
   if (!hasEffects) return null;
 
   return (
     <div className="team-attack-effects" role="tooltip">
       <h6 className="team-effects-title">ATTACK EFFECTS</h6>
+      {attack.description && <p className="team-effect-description">{attack.description}</p>}
       {buffs.length > 0 && (
         <div className="team-effects-group">
           <span className="team-effect-heading buff-heading">BUFFS</span>
@@ -56,7 +65,7 @@ function AttackEffects({ attack }) {
       )}
       {healEffects.length > 0 && (
         <div className="team-effects-group">
-          <span className="team-effect-heading heal-heading">HEAL / SUPPORT</span>
+          <span className="team-effect-heading heal-heading">HEAL / SUPPORT BUFFS</span>
           {healEffects.map(([stat, amount]) => (
             <span className="team-effect heal" key={`heal-${stat}`}>
               {stat.toUpperCase()} {amount > 0 ? "+" : ""}{amount}
@@ -64,19 +73,62 @@ function AttackEffects({ attack }) {
           ))}
         </div>
       )}
+      {hasHeal && (
+        <div className="team-effects-group">
+          <span className="team-effect-heading heal-heading">HEALING</span>
+          <span className="team-effect heal">{attack.heal.amount} HP · TARGET: {(attack.heal.target ?? "self").toUpperCase()}</span>
+        </div>
+      )}
+      {hasRegeneration && (
+        <div className="team-effects-group">
+          <span className="team-effect-heading regeneration-heading">REGENERATION</span>
+          <span className="team-effect regeneration-effect">
+            +{attack.regeneration.amount} HP PER TURN · {attack.regeneration.duration ?? 1} TURN{Number(attack.regeneration.duration ?? 1) === 1 ? "" : "S"}
+          </span>
+          {Object.keys(attack.regeneration.onExpireDebuff ?? {}).length > 0 && (
+            <span className="team-effect debuff">EXPIRY PENALTY: {Object.entries(attack.regeneration.onExpireDebuff).map(([stat, amount]) => `${stat.toUpperCase()} -${amount}`).join(" · ")}</span>
+          )}
+        </div>
+      )}
+      {hasPoison && (
+        <div className="team-effects-group">
+          <span className="team-effect-heading poison-heading">POISON</span>
+          <span className="team-effect poison-effect">
+            {poison.stacks} STACK{Number(poison.stacks) === 1 ? "" : "S"} · {poison.damagePerStack} DAMAGE EACH TURN PER STACK
+          </span>
+        </div>
+      )}
       {hasStun && (
         <div className="team-effects-group">
-          <span className="team-effect-heading debuff-heading">STUN</span>
-          <span className="team-effect debuff">
-            {attack.stun.type === "selected" ? "Selected attacks" : "Opponent attacks"}
-            {attack.stun.duration ? ` · ${attack.stun.duration} rounds` : ""}
+          <span className="team-effect-heading stun-heading">STUN</span>
+          <span className="team-effect stun-effect">
+            {attack.stun.type === "selected" ? `${attack.stun.amount ?? 1} SELECTED ATTACK(S)` : `${attack.stun.amount ?? 1} OPPONENT ATTACK(S)`}
+            {attack.stun.duration ? ` · ${attack.stun.duration} ROUND${Number(attack.stun.duration) === 1 ? "" : "S"}` : ""}
           </span>
         </div>
       )}
       {hasSacrifice && (
         <div className="team-effects-group">
-          <span className="team-effect-heading debuff-heading">SACRIFICE</span>
-          <span className="team-effect debuff">{attack.sacrifice.health} HEALTH COST</span>
+          <span className="team-effect-heading sacrifice-heading">HEALTH SACRIFICE</span>
+          <span className="team-effect sacrifice-effect">PAY {attack.sacrifice.health} HP TO ACTIVATE</span>
+        </div>
+      )}
+      {hasCleanse && (
+        <div className="team-effects-group">
+          <span className="team-effect-heading cleanse-heading">CLEANSE</span>
+          <span className="team-effect cleanse-effect">
+            {[
+              attack.cleanse.poison && "REMOVE POISON",
+              attack.cleanse.debuffs && "REMOVE DEBUFFS",
+              attack.cleanse.all && "REMOVE ALL STATUS EFFECTS",
+            ].filter(Boolean).join(" · ") || "STATUS EFFECT REMOVAL"}
+          </span>
+        </div>
+      )}
+      {hasModifiers && (
+        <div className="team-effects-group">
+          <span className="team-effect-heading modifier-heading">SPECIAL MODIFIERS</span>
+          <span className="team-effect modifier-effect">TEMPORARY ATTACK / CHARACTER STAT MODIFIERS</span>
         </div>
       )}
     </div>

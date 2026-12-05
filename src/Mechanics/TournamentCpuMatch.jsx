@@ -214,8 +214,8 @@ export default function TournamentCpuMatch({
     const battle = createWatchBattle(
       toBot(match.fighters[0]),
       toBot(match.fighters[1]),
-      "Normal",
-      "Normal",
+      match.fighters[0].tournamentDifficulty || "Normal",
+      match.fighters[1].tournamentDifficulty || "Normal",
     );
 
     battleRef.current = battle;

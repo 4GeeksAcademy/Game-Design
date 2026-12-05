@@ -19,18 +19,18 @@ const Kirishima = {
   health: 125,
   maximumHealth: 125,
 
-  mana: 110,
-  maximumMana: 110,
-  manaRegen: 20,
+  mana: 127,
+  maximumMana: 127,
+  manaRegen: 51,
 
   cooldown: 3,
   maximumCooldown: 3,
   recovery: 1,
 
-  agility: 16,
+  agility: 26,
 
   defense: {
-    amount: 41,
+    amount: 71,
   },
 
   attacks: [
@@ -45,9 +45,8 @@ const Kirishima = {
       state: true,
       buff: {
         defense: 20,
-        maximumCooldown: 3,
-        cooldown: 3,
-        recovery: 1,
+        maximumCooldown: 2,
+        cooldown: 2,
         manaRegen: 14,
       },
 
@@ -84,12 +83,12 @@ const Kirishima = {
     {
       name: "Red Gauntlet",
       image: Attack2,
-      damage: 35,
+      damage: 45,
       speed: 40,
       cost: 10,
       state: true,
       buff: {
-        defense: 3,
+        defense: 1,
       },
     },
 
@@ -101,7 +100,9 @@ const Kirishima = {
       cost: 13,
       state: true,
       buff: {
-        defense: 7,
+        defense: 1,
+        mana: 30,
+        cooldown: 1,
       },
     },
 
@@ -113,8 +114,8 @@ const Kirishima = {
       cost: 15,
       state: true,
       buff: {
-        defense: 8,
-        cooldown: 1,
+        defense: 3,
+        
       },
     },
     
@@ -126,7 +127,7 @@ const Kirishima = {
       cost: 18,
       state: true,
       buff: {
-        agility: 6,
+        agility: 3,
         cooldown: 1,
         mana: 25,
       },
@@ -141,7 +142,7 @@ const Kirishima = {
       cost: 21,
       state: true,
       buff: {
-        defense: 7,
+        defense: 4,
       },
       debuff: {defense: 12, agility: 6,},
          // STUN CONFIGURATION
@@ -158,12 +159,13 @@ const Kirishima = {
     {
       name: "Red Riot Unbreakable",
       locked: true,
-      unlockCost: 14000,
+      unlockCost: 140000,
       image: Attack7,
       damage: 0,
       speed: 0,
       cost: 50,
       state: true,
+      turnCooldown: 2,
       uses: 1,
       buff: {
         health: 155,
@@ -207,7 +209,7 @@ const Kirishima = {
     {
       name: "Red Riot: Unbreakable Smash",
       locked: true,
-      unlockCost: 17000,
+      unlockCost: 1100000,
       image: Attack8,
       damage: 81,
       speed: 53,

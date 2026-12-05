@@ -1,4 +1,4 @@
-import { attackCharacter, evadeAttack, canUseAttack } from "./Health.js";
+import { attackCharacter, evadeAttack, canUseAttack, tickRegenerationEffects } from "./Health.js";
 
 import {
   getModifiedAttackStat,
@@ -9,14 +9,26 @@ import {
 import { resetAttacks } from "./Turns.js";
 import { aiChooseStunTargets } from "./AI.js";
 
-import { getNormalAttackPriority, scoreAttack } from "./AI_NormalDifficulty.js";
+import { getNormalAttackPriority, normalDefendOrEvade } from "./AI_NormalDifficulty.js";
+import { chooseHardAttack, hardDefendOrEvade } from "./AI_HardDifficulty.js";
 
 const MAX_ROUNDS = 100;
 const OPENING_TURN_ATTACK_LIMIT = 4;
+// Match the live 1v1 controllers: Easy resolves up to two moves;
+// Normal and Hard may use up to ten currently available actions.
 const MAX_ATTACKS_PER_TURN = {
-  Easy: 1,
-  Normal: 6,
+  Easy: 2,
+  Normal: 10,
   Hard: 10,
+};
+
+// Team battles have their own live turn rules: Easy is capped at two;
+// while Normal/Hard can continue through currently usable moves.
+// The opening team turn still has its existing four-action cap.
+const MAX_TEAM_ATTACKS_PER_TURN = {
+  Easy: 2,
+  Normal: Number.POSITIVE_INFINITY,
+  Hard: Number.POSITIVE_INFINITY,
 };
 
 // Both 1v1 systems use the same alternating turn order.
@@ -24,14 +36,8 @@ function getTurnOrder(round) {
   return round % 2 === 1 ? [0, 1] : [1, 0];
 }
 
-// The first fighter of the opening round gets the special attack limit.
-function getAttackLimit(difficulty, isOpeningTurn = false) {
-  const difficultyLimit =
-    MAX_ATTACKS_PER_TURN[difficulty] ?? MAX_ATTACKS_PER_TURN.Easy;
-
-  return isOpeningTurn
-    ? Math.min(OPENING_TURN_ATTACK_LIMIT, difficultyLimit)
-    : difficultyLimit;
+function getAttackLimit(difficulty) {
+  return MAX_ATTACKS_PER_TURN[difficulty] ?? MAX_ATTACKS_PER_TURN.Easy;
 }
 
 // Make independent copies so the original roster never changes.
@@ -60,6 +66,10 @@ function cloneFighter(fighter) {
         : null,
     })),
 
+    activeRegenerationEffects: (fighter.activeRegenerationEffects ?? []).map((effect) => ({
+      ...effect,
+      onExpireDebuff: { ...(effect.onExpireDebuff ?? {}) },
+    })),
     maximumHealth: fighter.maximumHealth ?? fighter.health,
     maximumMana: fighter.maximumMana ?? fighter.mana,
     manaRegen: fighter.manaRegen ?? 0,
@@ -109,28 +119,22 @@ function cloneFighter(fighter) {
   };
 }
 
-function getDefense(fighter) {
-  return typeof fighter.defense === "number"
-    ? fighter.defense
-    : (fighter.defense?.amount ?? 0);
-}
-
-function chooseAttack(fighter, difficulty) {
+function chooseAttack(fighter, difficulty, defender, attacksUsedThisTurn = 0) {
   const available = fighter.attacks.filter(
     (attack) =>
       canUseAttack(attack) &&
       fighter.mana >= getModifiedAttackStat(attack, fighter, "cost") &&
-      // A pure teammate-healing move has no valid target in 1v1.
       !(attack.heal && !(attack.damage > 0)),
   );
 
   if (available.length === 0) return null;
-
   if (difficulty === "Easy") {
     return available[Math.floor(Math.random() * available.length)];
   }
+  if (difficulty === "Hard") {
+    return chooseHardAttack(fighter, defender, { attacksUsedThisTurn });
+  }
 
-  // Score attacks using their currently modified values.
   const scoredAttacks = available.map((attack) => ({
     ...attack,
     damage: getModifiedAttackStat(attack, fighter, "damage"),
@@ -138,24 +142,15 @@ function chooseAttack(fighter, difficulty) {
     cost: getModifiedAttackStat(attack, fighter, "cost"),
     originalAttack: attack,
   }));
-
-  if (difficulty === "Normal") {
-    return getNormalAttackPriority(scoredAttacks)[0]?.originalAttack ?? null;
-  }
-
-  return (
-    [...scoredAttacks].sort((a, b) => scoreAttack(b) - scoreAttack(a))[0]
-      ?.originalAttack ?? null
-  );
+  return getNormalAttackPriority(scoredAttacks)[0]?.originalAttack ?? null;
 }
-
 function resolveBotAttack(
   attack,
   attacker,
   defender,
   fighters = [attacker, defender],
+  defenderDifficulty = "Easy",
 ) {
-  // Selection and execution both enforce cooldowns; never trust a queued move.
   if (
     !canUseAttack(attack) ||
     attacker.mana < getModifiedAttackStat(attack, attacker, "cost")
@@ -163,90 +158,51 @@ function resolveBotAttack(
     return null;
   }
 
-  const selectedAttackIds = aiChooseStunTargets(defender, attack.stun);
-
   const options = {
-    selectedAttackIds,
+    selectedAttackIds: aiChooseStunTargets(defender, attack.stun),
     fighters,
   };
 
-  const damage = getModifiedAttackStat(attack, attacker, "damage");
-  const defense = getModifiedCharacterStat(defender, "defense");
-  const attackSpeed = getModifiedAttackStat(attack, attacker, "speed");
-
-  // Zero-damage abilities resolve directly.
-  // This includes stun, buffs, debuffs, and attack modifiers.
-  if (damage <= 0) {
+  // Self-healing moves do not trigger an opponent defense response.
+  if (attack?.heal?.target === "self") {
     return attackCharacter(attack, attacker, defender, 0, options);
   }
 
-  const defenderCooldown = getModifiedCharacterStat(defender, "cooldown");
-
-  // Preserve the existing low-health behavior.
-  if (defender.health <= 5 && defender.health > damage) {
-    const result = attackCharacter(attack, attacker, defender, 0, options);
-
-    if (result) result.action = "take damage";
-
-    return result;
+  if (defenderDifficulty === "Hard") {
+    return hardDefendOrEvade(attack, attacker, defender, options);
+  }
+  if (defenderDifficulty === "Normal") {
+    return normalDefendOrEvade(attack, attacker, defender, options);
   }
 
-  // No defensive charges available.
-  if (defenderCooldown <= 0) {
-    const result = attackCharacter(attack, attacker, defender, 0, options);
-
-    if (result) result.action = "take damage";
-
-    return result;
-  }
-
-  const agility = getModifiedCharacterStat(defender, "agility");
-
-  const agilityNeeded = Math.max(0, attackSpeed - agility);
-  const canEvade = defender.mana >= agilityNeeded;
-
-  const blockedDamage = Math.max(0, damage - defense);
-
-  const manaAfterEvade = defender.mana - agilityNeeded;
-  const maximumMana = defender.maximumMana ?? defender.mana;
-  const manaReserve = maximumMana * 0.25;
-
-  const isLethalThreat = defender.health <= damage;
-
-  const shouldEvade =
-    canEvade &&
-    (agilityNeeded === 0 ||
-      isLethalThreat ||
-      (damage > defense &&
-        (blockedDamage >= 10 || manaAfterEvade >= manaReserve)));
-
-  if (shouldEvade) {
-    const result = evadeAttack(attack, attacker, defender, options);
-
-    if (result) {
-      result.action = result.evaded ? "evade" : "take damage";
+  // Easy intentionally ignores debuff strategy and keeps its simple
+  // 50/50 block-or-evade choice whenever a defensive charge is available.
+  const cooldown = getModifiedCharacterStat(defender, "cooldown");
+  if (cooldown > 0) {
+    if (Math.random() < 0.5) {
+      const defense = getModifiedCharacterStat(defender, "defense");
+      const healthBefore = defender.health;
+      const result = attackCharacter(attack, attacker, defender, defense, {
+        ...options,
+        blocked: true,
+      });
+      if (result) {
+        result.defender.cooldown = Math.max(0, cooldown - 1);
+        result.action = "defend";
+        result.damageReceived = healthBefore - defender.health;
+      }
+      return result;
     }
 
+    const result = evadeAttack(attack, attacker, defender, options);
+    if (result) result.action = result.evaded ? "evade" : "take damage";
     return result;
   }
 
-  // Otherwise, block using modified defense.
-  const healthBefore = defender.health;
-
-  const result = attackCharacter(attack, attacker, defender, defense, {
-    ...options,
-    blocked: true,
-  });
-
-  if (result) {
-    defender.cooldown = Math.max(0, defenderCooldown - 1);
-    result.action = "defend";
-    result.damageReceived = healthBefore - defender.health;
-  }
-
+  const result = attackCharacter(attack, attacker, defender, 0, options);
+  if (result) result.action = "take damage";
   return result;
 }
-
 function runBotTurn(
   attacker,
   defender,
@@ -256,22 +212,18 @@ function runBotTurn(
   round,
   isOpeningTurn = false,
   fighters = [attacker, defender],
+  defenderDifficulty = "Easy",
 ) {
   let attacksThisTurn = 0;
 
-  const difficultyAttackLimit =
-    MAX_ATTACKS_PER_TURN[difficulty] ?? MAX_ATTACKS_PER_TURN.Easy;
-
-  const attackLimit = isOpeningTurn
-    ? Math.min(OPENING_TURN_ATTACK_LIMIT, difficultyAttackLimit)
-    : difficultyAttackLimit;
+  const attackLimit = getAttackLimit(difficulty);
 
   while (
     attacker.health > 0 &&
     defender.health > 0 &&
     attacksThisTurn < attackLimit
   ) {
-    const attack = chooseAttack(attacker, difficulty);
+    const attack = chooseAttack(attacker, difficulty, defender, attacksThisTurn);
 
     // No usable attacks remain, so this bot finishes its turn.
     if (!attack) break;
@@ -280,7 +232,7 @@ function runBotTurn(
     const attackerManaBefore = attacker.mana;
     const defenderManaBefore = defender.mana;
 
-    const result = resolveBotAttack(attack, attacker, defender, fighters);
+    const result = resolveBotAttack(attack, attacker, defender, fighters, defenderDifficulty);
 
     if (!result) {
       // Prevent a failed move from trapping the simulator.
@@ -339,8 +291,9 @@ function advanceRound(fighters) {
     );
   }
 
-  // Expire temporary character and attack modifiers.
+  // Tick ongoing regeneration before expiring temporary character modifiers.
   for (const fighter of fighters) {
+    tickRegenerationEffects(fighter);
     tickSelfModifiers(fighter);
   }
 
@@ -407,6 +360,7 @@ function simulateBattle(
       const defender = fighters[1 - attackerIndex];
 
       const difficulty = attackerIndex === 0 ? difficultyOne : difficultyTwo;
+      const defenderDifficulty = attackerIndex === 0 ? difficultyTwo : difficultyOne;
 
       if (attacker.health <= 0 || defender.health <= 0) break;
 
@@ -419,6 +373,7 @@ function simulateBattle(
         round,
         round === 1 && position === 0,
         fighters,
+        defenderDifficulty,
       );
     }
 
@@ -555,7 +510,7 @@ function simulateTeamBattle(
     return living(team).length === 0;
   }
 
-  function runTeamTurn(attackers, defenders, difficulty, round) {
+  function runTeamTurn(attackers, defenders, difficulty, defenderDifficulty, round) {
     const targets = assignUniqueTargets(attackers, defenders);
 
     for (const attacker of attackers) {
@@ -586,7 +541,8 @@ function simulateTeamBattle(
       if (defender.health <= 0) continue;
 
       const difficultyAttackLimit =
-        MAX_ATTACKS_PER_TURN[difficulty] ?? MAX_ATTACKS_PER_TURN.Easy;
+        MAX_TEAM_ATTACKS_PER_TURN[difficulty] ??
+        MAX_TEAM_ATTACKS_PER_TURN.Easy;
 
       const isOpeningTeamTurn = round === 1 && attackers === players;
 
@@ -603,7 +559,7 @@ function simulateTeamBattle(
         defender.health > 0 &&
         attacksThisTurn < attackLimit
       ) {
-        const attack = chooseAttack(attacker, difficulty);
+        const attack = chooseAttack(attacker, difficulty, defender, attacksThisTurn);
 
         if (!attack) break;
 
@@ -616,6 +572,7 @@ function simulateTeamBattle(
           attacker,
           defender,
           allFighters,
+          defenderDifficulty,
         );
 
         if (!result) {
@@ -662,11 +619,11 @@ function simulateTeamBattle(
     roundsCompleted = round;
 
     // The player's team acts first, followed by the opposing team.
-    runTeamTurn(players, opponents, difficultyOne, round);
+    runTeamTurn(players, opponents, difficultyOne, difficultyTwo, round);
 
     if (teamIsDefeated(opponents)) break;
 
-    runTeamTurn(opponents, players, difficultyTwo, round);
+    runTeamTurn(opponents, players, difficultyTwo, difficultyOne, round);
 
     if (teamIsDefeated(players) || teamIsDefeated(opponents)) break;
 
