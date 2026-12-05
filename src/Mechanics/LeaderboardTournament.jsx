@@ -111,6 +111,7 @@ export default function LeaderboardTournament() {
   const [eliminationReveal, setEliminationReveal] = useState(null);
   const [nextPhaseReveal, setNextPhaseReveal] = useState(null);
   const [finalResultsReveal, setFinalResultsReveal] = useState(null);
+  const [showCoinRewardReveal, setShowCoinRewardReveal] = useState(false);
   const [showYoruichiInvite, setShowYoruichiInvite] = useState(false);
   const [showYoruichiDialogue, setShowYoruichiDialogue] = useState(false);
   const finalRevealStartedRef = useRef(false);
@@ -712,6 +713,8 @@ export default function LeaderboardTournament() {
       playerPlace === 1 &&
       !unlocked.has("yoruichi") &&
       tournament.yoruichiInviteSeen !== true &&
+      (!tournament.playerReward || tournament.coinRewardRevealSeen === true) &&
+      !showCoinRewardReveal &&
       finalRevealCompletedRef.current &&
       !finalResultsReveal &&
       !challengeResultReveal &&
@@ -721,7 +724,20 @@ export default function LeaderboardTournament() {
       setTournament((current) => current ? { ...current, yoruichiInviteSeen: true } : current);
       setShowYoruichiInvite(true);
     }
-  }, [isFinished, standings, tournament, finalResultsReveal, challengeResultReveal, showYoruichiInvite, unlocked]);
+  }, [isFinished, standings, tournament, finalResultsReveal, challengeResultReveal, showCoinRewardReveal, showYoruichiInvite, unlocked]);
+
+  useEffect(() => {
+    if (
+      isFinished &&
+      finalRevealCompletedRef.current &&
+      Number(tournament.playerReward) > 0 &&
+      tournament.coinRewardRevealSeen !== true &&
+      !showCoinRewardReveal
+    ) {
+      setTournament((current) => current ? { ...current, coinRewardRevealSeen: true } : current);
+      setShowCoinRewardReveal(true);
+    }
+  }, [isFinished, tournament, finalResultsReveal, showCoinRewardReveal]);
 
   const resetTournament = () => {
     saveLeaderboardTournament(null);
@@ -1138,6 +1154,18 @@ export default function LeaderboardTournament() {
             <strong>{specialPhaseReveal.message}</strong>
             <button className="wcl-primary" type="button" onClick={() => fadeCinematic(setSpecialPhaseReveal)}>UNDERSTOOD</button>
           </div>
+        </div>
+      )}
+      {showCoinRewardReveal && (
+        <div className="wcl-cinematic-overlay wcl-coin-reward-overlay" role="dialog" aria-modal="true" aria-labelledby="wcl-coin-reward-title">
+          <section className="wcl-coin-reward-card">
+            <span className="wcl-coin-reward-symbol">◉</span>
+            <p>TOURNAMENT PLACEMENT REWARD</p>
+            <h2 id="wcl-coin-reward-title">COINS RECEIVED!</h2>
+            <strong>+{Number(tournament.playerReward || 0).toLocaleString()}</strong>
+            <span>COINS AUTOMATICALLY ADDED TO YOUR WALLET</span>
+            <button type="button" className="wcl-primary" onClick={() => setShowCoinRewardReveal(false)}>CONTINUE ▶</button>
+          </section>
         </div>
       )}
       {showYoruichiInvite && !showYoruichiDialogue && (
