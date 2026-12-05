@@ -1,3 +1,5 @@
+import RockLeeArena from "../../assets/img/RockLeeArena.jpg";
+import YoruichiArenaImage from "../../assets/img/Yoruichi.png";
 import MinaMaidSkin from "../../assets/Skins/Animated/Mina Ashido’s Playful Maid Card.gif";
 import UsoppGangstaSkin from "../../assets/Skins/Animated/Usopp in a Golden Graffiti Alley.gif";
 import { addCoins } from "../Currency.js";
@@ -37,7 +39,7 @@ export const ACHIEVEMENTS = {
     description:
       "Your fighting skills have earned Rock Lee's respect.",
     requirement: "Win both battles in Story Mode Level 1.",
-    artwork: achievementArt("✦", "#63d8ff", "#102b3d"),
+    artwork: RockLeeArena,
   },
 
   "yoruichi-conqueror": {
@@ -46,7 +48,7 @@ export const ACHIEVEMENTS = {
     category: "SPECIAL CHALLENGE",
     description: "You defeated Yoruichi and earned her trust.",
     requirement: "Win the hidden Yoruichi challenge on HARD difficulty after winning the Leaderboard Tournament.",
-    artwork: achievementArt("⚡", "#c78bff", "#25143c"),
+    artwork: YoruichiArenaImage,
   },
 
   "ranking-champion": {
