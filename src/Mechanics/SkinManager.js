@@ -1,6 +1,6 @@
 
 import { skins } from "./Skins.js";
-import { recordAchievementStat } from "./Main Page/Achievements.js";
+import { recordAchievementStat, syncSkinCollectionAchievements } from "./Main Page/Achievements.js";
 
 const OWNED_SKINS_KEY = "fightersArenaOwnedSkins";
 const EQUIPPED_SKINS_KEY = "fightersArenaEquippedSkins";
@@ -12,7 +12,9 @@ export function getOwnedSkins() {
       localStorage.getItem(OWNED_SKINS_KEY) || "[]"
     );
 
-    return Array.isArray(saved) ? [...new Set(saved)] : [];
+    const owned = Array.isArray(saved) ? [...new Set(saved)] : [];
+    syncSkinCollectionAchievements(owned.length);
+    return owned;
   } catch (error) {
     console.error("Could not load owned skins:", error);
     return [];
