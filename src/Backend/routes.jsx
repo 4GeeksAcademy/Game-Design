@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import GameIntro from "../Mechanics/Main Page/GameIntro.jsx";
 import { Routes, Route, useLocation } from "react-router-dom";
+import AudioDirector from "../audio/AudioDirector.jsx";
 
 // Import components from Mechanics folder
 import Achievements from "../Mechanics/Main Page/Achievements.jsx";
@@ -34,15 +35,23 @@ function TeamBattleRoute() {
 }
 
 export const AppRoutes = () => {
+  const location = useLocation();
   const [introComplete, setIntroComplete] = useState(false);
   const finishIntro = useCallback(() => setIntroComplete(true), []);
 
   if (!introComplete) {
-    return <GameIntro onComplete={finishIntro} />;
+    return (
+      <>
+        <AudioDirector location={location} />
+        <GameIntro onComplete={finishIntro} />
+      </>
+    );
   }
 
   return (
-    <Routes>
+    <>
+      <AudioDirector location={location} />
+      <Routes>
       <Route path="/watch-mode" element={<WatchMode />} />
       <Route path="/tournament" element={<Tournament />} />
       <Route path="/leaderboard-tournament" element={<LeaderboardTournament />} />
@@ -62,7 +71,7 @@ export const AppRoutes = () => {
       <Route path="/achievements" element={<Achievements />} />
       <Route path="/inventory" element={<Inventory />} />
       <Route path="*" element={<h1>404 Not Found</h1>} />
-     
-    </Routes>
+      </Routes>
+    </>
   );
 };
