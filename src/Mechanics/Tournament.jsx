@@ -1680,7 +1680,13 @@ export default function Tournament() {
   useEffect(() => {
     if (!tournament?.complete || tournament.rewardClaimed) return;
     const amount = getRewardAmount(tournament.size, tournament.humanPlacement);
-    if (amount > 0) addCoins(amount);
+    const rewardKey = `wildCardsBracketReward_${tournament.id}`;
+    let alreadyPaid = false;
+    try { alreadyPaid = localStorage.getItem(rewardKey) === "true"; } catch {}
+    if (amount > 0 && !alreadyPaid) {
+      addCoins(amount);
+      try { localStorage.setItem(rewardKey, "true"); } catch {}
+    }
     if (tournament.humanPlacement === 1) unlockAchievement("bracket-champion");
     playGameSound("purchase");
     const updated = { ...tournament, rewardClaimed: true, rewardAutoAwarded: true };
