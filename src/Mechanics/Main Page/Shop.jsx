@@ -34,7 +34,7 @@ const fighters = [
   { id: "picolo", data: Picolo, cost: 400000, unlockable: true },
   { id: "tenten", data: TenTen, cost: 650000, unlockable: true },
   { id: "kirishima", data: Kirishima, cost: 800500, unlockable: true },
-  { id: "ochaco", data: Ochaco, cost: 3000, unlockable: true },
+  { id: "ochaco", data: Ochaco, cost: 300000, unlockable: true },
 
   { id: "luffy", data: Luffy, cost: 1500000, unlockable: true },
   { id: "ichigo", data: Ichigo, cost: 3000000, unlockable: true },
