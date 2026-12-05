@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { recordAchievementStat } from "./Main Page/Achievements.js";
+import { recordAchievementStat, unlockAchievement } from "./Main Page/Achievements.js";
 import { useNavigate } from "react-router-dom";
 import "./BattleUI.css";
 
@@ -24,7 +24,12 @@ export default function BattleResultScreen({
     achievementsRecorded.current = true;
     if (won) recordAchievementStat("wins", 1);
     if (Number(combatDefense) > 0) recordAchievementStat("defenses", Number(combatDefense));
-  }, [won, draw, combatDefense]);
+    if (!won && Number(damageDealt) <= 0) {
+      // The loss itself is the unlock condition; the damage counter is total
+      // damage dealt to the opponent, including damage-over-time effects.
+      unlockAchievement("zero-damage-knockout");
+    }
+  }, [won, draw, combatDefense, damageDealt]);
   const multiplier = ({ Easy: 1, Normal: 2, Hard: 3 })[difficulty] ?? 1;
   const combo = Math.max(1, Number(comboMultiplier) || 1);
   const score = Math.max(0, Math.floor((Number(damageDealt) + Number(combatDefense)) * multiplier * combo));
