@@ -216,6 +216,25 @@ export function claimAchievementReward(achievementId) {
 
 const ACHIEVEMENT_STATS_KEY = "fightersArenaAchievementStats";
 
+export function syncSkinCollectionAchievements(ownedCount) {
+  try {
+    const current = JSON.parse(localStorage.getItem(ACHIEVEMENT_STATS_KEY) || "{}");
+    const nextCount = Math.max(
+      Math.max(0, Number(current.skinsOwned) || 0),
+      Math.max(0, Number(ownedCount) || 0),
+    );
+    localStorage.setItem(
+      ACHIEVEMENT_STATS_KEY,
+      JSON.stringify({ ...current, skinsOwned: nextCount }),
+    );
+    if (nextCount >= 1) unlockAchievement("first-skin");
+    if (nextCount >= skins.length) unlockAchievement("skin-completionist");
+    return nextCount;
+  } catch {
+    return 0;
+  }
+}
+
 export function recordAchievementStat(stat, amount = 1) {
   try {
     const current = JSON.parse(localStorage.getItem(ACHIEVEMENT_STATS_KEY) || "{}");
