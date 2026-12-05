@@ -1,9 +1,9 @@
 // Bakugo Katsuki — Wild Cards character configuration.
-// Artwork can be assigned to the image fields once the dedicated assets are added.
+import BakugoImage from "../../assets/img/Bakugo.png";
 const Bakugo = {
   id: "bakugo",
   name: "Katsuki Bakugo",
-  image: null,
+  image: BakugoImage,
   slot: 7,
 
   health: 95,
