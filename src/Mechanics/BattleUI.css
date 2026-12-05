@@ -3342,3 +3342,179 @@ body {
 @keyframes story-results-stage-in{from{opacity:0;transform:translateY(16px) scale(.97);filter:blur(7px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @keyframes story-results-title{0%{opacity:0;transform:translateY(22px) scale(1.2);filter:blur(6px)}75%{opacity:1;transform:translateY(-3px) scale(.98);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#storyResultsScreen .story-results-content,#storyResultsScreen .story-results-content>* ,#storyResultsScreen .story-results-stats>div{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}}
+
+
+/* Stun target picker: render above the entire battle UI and keep its list in-view. */
+.stun-selector-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 25000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)) !important;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  background: rgba(2, 7, 16, .84) !important;
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+  box-sizing: border-box !important;
+}
+.stun-selector-panel {
+  position: relative !important;
+  z-index: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(620px, 100%) !important;
+  max-width: 100% !important;
+  max-height: min(820px, calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))) !important;
+  min-height: 0 !important;
+  margin: auto !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(126, 91, 255, .72) !important;
+  border-radius: 16px !important;
+  color: #f4f1ff !important;
+  background: linear-gradient(155deg, #1a1730 0%, #0b1220 68%, #080d17 100%) !important;
+  box-shadow: 0 22px 80px #000d, 0 0 34px #9a61ff35, inset 0 1px #ffffff18 !important;
+}
+.stun-selector-header {
+  flex: 0 0 auto;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid #a77bff42;
+  text-align: center;
+}
+.stun-selector-eyebrow {
+  color: #c69bff;
+  font: 900 10px/1.2 Oxanium, Arial, sans-serif;
+  letter-spacing: 2px;
+}
+.stun-selector-header h2 {
+  margin: 6px 0 4px;
+  color: #fff;
+  font: 900 clamp(19px, 4vw, 26px)/1.1 Oxanium, Arial, sans-serif;
+  text-shadow: 0 0 18px #a66aff55;
+}
+.stun-selector-header p {
+  margin: 0;
+  color: #c6c9d8;
+  font: 600 14px/1.35 Rajdhani, Arial, sans-serif;
+}
+.stun-selector-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  min-height: 0;
+  padding: 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.stun-selector-attack {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 25px;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 7px 9px;
+  border: 1px solid #8b78b955;
+  border-radius: 9px;
+  color: #edf0ff;
+  background: #ffffff09;
+  text-align: left;
+  font: 800 12px/1.2 Rajdhani, Arial, sans-serif;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.stun-selector-attack:hover,
+.stun-selector-attack.selected {
+  border-color: #c49aff;
+  background: #8c52d82b;
+  box-shadow: 0 0 14px #a66aff2e;
+}
+.stun-selector-attack.selected { transform: translateY(-1px); }
+.stun-selector-attack img {
+  display: block;
+  width: 48px;
+  height: 46px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #050912;
+}
+.stun-selector-attack > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stun-selector-check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #b58bff88;
+  border-radius: 50%;
+  color: #d9bdff;
+  font: 900 15px/1 Arial, sans-serif;
+}
+.stun-selector-attack.selected .stun-selector-check {
+  color: #10091d;
+  background: #c49aff;
+  border-color: #c49aff;
+}
+.stun-selector-footer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid #a77bff42;
+  background: #080e19;
+}
+.stun-selector-footer > span {
+  color: #d8c4ff;
+  font: 900 10px/1.2 Oxanium, Arial, sans-serif;
+  letter-spacing: .8px;
+}
+.stun-selector-footer > div {
+  display: flex;
+  gap: 8px;
+}
+.stun-selector-cancel,
+.stun-selector-confirm {
+  min-height: 38px;
+  padding: 8px 15px;
+  border: 1px solid #a88bc866;
+  border-radius: 7px;
+  font: 900 11px/1 Oxanium, Arial, sans-serif;
+  letter-spacing: .6px;
+}
+.stun-selector-cancel { color: #e0d9ed; background: #ffffff0d; }
+.stun-selector-confirm {
+  border-color: #bd8cff;
+  color: #160b25;
+  background: linear-gradient(135deg, #d3adff, #9d69eb);
+  box-shadow: 0 0 16px #a66aff38;
+}
+.stun-selector-confirm:disabled { cursor: not-allowed; opacity: .4; }
+@media (max-width: 560px) {
+  .stun-selector-backdrop { align-items: center !important; padding-left: 9px !important; padding-right: 9px !important; }
+  .stun-selector-panel { width: 100% !important; max-height: calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important; border-radius: 12px !important; }
+  .stun-selector-header { padding: 14px 12px 10px; }
+  .stun-selector-list { grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 10px; }
+  .stun-selector-attack { min-height: 54px; grid-template-columns: 42px minmax(0, 1fr) 24px; }
+  .stun-selector-attack img { width: 42px; height: 40px; }
+  .stun-selector-footer { padding: 10px 11px max(10px, env(safe-area-inset-bottom)); }
+  .stun-selector-cancel, .stun-selector-confirm { min-height: 36px; padding: 8px 11px; }
+}
+@media (max-height: 520px) {
+  .stun-selector-header { padding-top: 9px; padding-bottom: 8px; }
+  .stun-selector-header h2 { font-size: 19px; }
+  .stun-selector-list { gap: 6px; padding: 8px 12px; }
+  .stun-selector-attack { min-height: 48px; }
+  .stun-selector-attack img { height: 36px; }
+  .stun-selector-footer { padding-top: 7px; padding-bottom: 7px; }
+}
