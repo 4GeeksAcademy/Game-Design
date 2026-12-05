@@ -5273,3 +5273,13 @@ battlefield > .local-coop-incoming {
     height: clamp(110px, 18vh, 185px);
   }
 }
+
+
+/* Tighten the lower edge of Team Battle without reducing attack-card space. */
+.team-battle {
+  padding-bottom: 7px;
+}
+
+.team-attack-grid {
+  padding-bottom: 4px;
+}
