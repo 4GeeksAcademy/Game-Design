@@ -38,6 +38,7 @@ import Naruto from "../All_Character_Stats/NarutoStats.js";
 import NarutoArenaImage from "../../assets/img/Naruto.png";
 import Tsunade from "../All_Character_Stats/TsunadeStats.js";
 import Shizune from "../All_Character_Stats/ShizuneStats.js";
+import Bakugo from "../All_Character_Stats/BakugoStats.js";
 import TsunadeArenaImage from "../../assets/img/Tsunade.png";
 import Yoruichi from "../All_Character_Stats/YoruichiStats.js";
 import YoruichiArenaImage from "../../assets/img/Yoruichi.png";
@@ -48,6 +49,13 @@ import { getAttackSlotLimit, getEquippedAttacks } from "../AttackLoadouts.js";
 import "./CharacterSelection.css";
 
 export const roster = [
+  {
+    id: "bakugo",
+    image: Bakugo.image,
+    data: Bakugo,
+    color: "bakugo",
+    description: "THE EXPLOSION HERO",
+  },
   {
     id: "luffy",
     image: LuffyArenaImage,
