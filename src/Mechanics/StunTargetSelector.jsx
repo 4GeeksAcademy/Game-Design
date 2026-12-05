@@ -1,5 +1,6 @@
 
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import "./BattleUI.css";
 
 function StunTargetSelector({
@@ -34,7 +35,9 @@ function StunTargetSelector({
     });
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div className="stun-selector-backdrop">
       <div className="stun-selector-panel">
         <div className="stun-selector-header">
@@ -104,7 +107,8 @@ function StunTargetSelector({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
