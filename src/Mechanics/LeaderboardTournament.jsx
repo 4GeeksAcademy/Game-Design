@@ -114,6 +114,7 @@ export default function LeaderboardTournament() {
   const [showYoruichiInvite, setShowYoruichiInvite] = useState(false);
   const [showYoruichiDialogue, setShowYoruichiDialogue] = useState(false);
   const finalRevealStartedRef = useRef(false);
+  const finalRevealCompletedRef = useRef(false);
   const processedResultIdsRef = useRef(new Set());
   const playNextMatchLockRef = useRef(false);
   const [cinematicExiting, setCinematicExiting] = useState(false);
@@ -198,7 +199,7 @@ export default function LeaderboardTournament() {
     if (!finalResultsReveal) return undefined;
     const isLastReveal = finalResultsReveal.stage >= 3;
     const timer = window.setTimeout(() => {
-      if (isLastReveal) fadeCinematic(setFinalResultsReveal);
+      if (isLastReveal) fadeCinematic(setFinalResultsReveal, null, () => { finalRevealCompletedRef.current = true; });
       else fadeCinematic(setFinalResultsReveal, (current) => current ? { ...current, stage: current.stage + 1 } : current);
     }, finalResultsReveal.stage === 0 ? 1800 : 2100);
     return () => window.clearTimeout(timer);
@@ -358,6 +359,7 @@ export default function LeaderboardTournament() {
     }
     const ordered = [selected, ...randomizedCpuPool.slice(0, 15)];
     finalRevealStartedRef.current = false;
+    finalRevealCompletedRef.current = false;
     setFinalResultsReveal(null);
     const next = createLeaderboardTournament(selected, ordered);
     next.status = "ready";
@@ -710,7 +712,7 @@ export default function LeaderboardTournament() {
       playerPlace === 1 &&
       !unlocked.has("yoruichi") &&
       tournament.yoruichiInviteSeen !== true &&
-      finalRevealStartedRef.current &&
+      finalRevealCompletedRef.current &&
       !finalResultsReveal &&
       !challengeResultReveal &&
       !showYoruichiInvite
