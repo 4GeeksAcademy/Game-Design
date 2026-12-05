@@ -26,21 +26,21 @@ import "./Shop.css";
 import { playGameSound } from "../../audio/audioManager.js";
 
 const fighters = [
-  { id: "mina", data: mina, cost: 2500, unlockable: true },
-  { id: "rockLee", data: rockLee, cost: 5000, unlockable: false },
+  { id: "mina", data: mina, cost: 75000, unlockable: true },
+  { id: "rockLee", data: rockLee, cost: 50000, unlockable: false },
 
-  { id: "usopp", data: Usopp, cost: 1000, unlockable: true },
-  { id: "chad", data: Chad, cost: 3500, unlockable: true },
-  { id: "picolo", data: Picolo, cost: 4000, unlockable: true },
-  { id: "tenten", data: TenTen, cost: 3000, unlockable: true },
-  { id: "kirishima", data: Kirishima, cost: 3500, unlockable: true },
+  { id: "usopp", data: Usopp, cost: 100000, unlockable: true },
+  { id: "chad", data: Chad, cost: 470000, unlockable: true },
+  { id: "picolo", data: Picolo, cost: 400000, unlockable: true },
+  { id: "tenten", data: TenTen, cost: 650000, unlockable: true },
+  { id: "kirishima", data: Kirishima, cost: 800500, unlockable: true },
   { id: "ochaco", data: Ochaco, cost: 3000, unlockable: true },
 
-  { id: "luffy", data: Luffy, cost: 5000, unlockable: true },
-  { id: "ichigo", data: Ichigo, cost: 5000, unlockable: true },
-  { id: "naruto", data: Naruto, cost: 5000, unlockable: true },
-  { id: "tsunade", data: Tsunade, cost: 5000, unlockable: true },
-  { id: "shizune", data: Shizune, cost: 5000, unlockable: true },
+  { id: "luffy", data: Luffy, cost: 1500000, unlockable: true },
+  { id: "ichigo", data: Ichigo, cost: 3000000, unlockable: true },
+  { id: "naruto", data: Naruto, cost: 1000000, unlockable: true },
+  { id: "tsunade", data: Tsunade, cost: 750000, unlockable: true },
+  { id: "shizune", data: Shizune, cost: 240000, unlockable: true },
 ];
 
 function Shop() {
