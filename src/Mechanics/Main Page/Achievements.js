@@ -52,6 +52,15 @@ export const ACHIEVEMENTS = {
     reward: 100,
     artwork: RockLeeArena,
   },
+  "first-defense": {
+    id: "first-defense",
+    title: "GUARD UP!",
+    category: "COMBAT",
+    description: "Successfully defend against an incoming attack.",
+    requirement: "Finish a battle after using a successful defense.",
+    reward: 100,
+    artwork: YoruichiArenaImage,
+  },
   "unyielding-defender": {
     id: "unyielding-defender",
     title: "UNYIELDING DEFENDER",
@@ -130,4 +139,21 @@ export function claimAchievementReward(achievementId) {
   localStorage.setItem(ACHIEVEMENT_CLAIMS_KEY, JSON.stringify([...claimed, achievementId]));
   window.dispatchEvent(new Event("achievementsUpdated"));
   return true;
+}
+
+const ACHIEVEMENT_STATS_KEY = "fightersArenaAchievementStats";
+
+export function recordAchievementStat(stat, amount = 1) {
+  try {
+    const current = JSON.parse(localStorage.getItem(ACHIEVEMENT_STATS_KEY) || "{}");
+    const next = { ...current, [stat]: Math.max(0, Number(current[stat]) || 0) + Math.max(0, Number(amount) || 0) };
+    localStorage.setItem(ACHIEVEMENT_STATS_KEY, JSON.stringify(next));
+    if (stat === "wins" && next.wins >= 1) unlockAchievement("first-victory");
+    if (stat === "wins" && next.wins >= 25) unlockAchievement("battle-veteran");
+    if (stat === "defenses" && next.defenses >= 1) unlockAchievement("first-defense");
+    if (stat === "defenses" && next.defenses >= 100) unlockAchievement("unyielding-defender");
+    return next[stat];
+  } catch {
+    return 0;
+  }
 }
