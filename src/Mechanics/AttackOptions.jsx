@@ -175,7 +175,6 @@ function AttackOptions({
   onPoisonApplied,
 }) {
   const [pendingStunAttack, setPendingStunAttack] = useState(null);
-  const [overdriveSelections, setOverdriveSelections] = useState({});
   const openingTurnAttackLimitReached =
     openingTurnActive &&
     character.attacks.filter((attack) => attack.state === false).length >= 4;
@@ -400,7 +399,12 @@ function AttackOptions({
   const startAttack = useCallback(
     (index) => {
       const attack = character.attacks[index];
-      const overdriveActivated = Boolean(overdriveSelections[index]);
+      const overdriveStage = attack?.overdrive ? getOverdriveStage(character) : null;
+      // Automatically apply the highest eligible Overdrive stage when affordable.
+      const overdriveActivated = Boolean(
+        overdriveStage &&
+        Number(character.health) > Math.max(0, Number(overdriveStage.healthCost) || 0)
+      );
 
       if (
         !attack ||
@@ -435,7 +439,6 @@ function AttackOptions({
     [
       character.attacks,
       opponent.attacks,
-      overdriveSelections,
       currentTurn,
       openingTurnAttackLimitReached,
       handleAttack,
@@ -481,7 +484,6 @@ function AttackOptions({
     localPvP,
     playerKey,
     canAttack,
-    overdriveSelections,
   ]);
 
   return (
@@ -531,7 +533,6 @@ function AttackOptions({
                 );
 
                 const overdriveStage = attack.overdrive ? getOverdriveStage(character) : null;
-                const overdriveSelected = Boolean(overdriveSelections[index]);
 
                 return (
                   <div className="attack-card-wrapper" key={attack.name}>
@@ -613,18 +614,6 @@ ${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
                       </div>
                     </button>
 
-                    {attack.overdrive && overdriveStage && (
-                      <label className="bakugo-overdrive-toggle" onClick={(event) => event.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={overdriveSelected}
-                          onChange={(event) => setOverdriveSelections((previous) => ({ ...previous, [index]: event.target.checked }))}
-                          disabled={(!localPvP && currentTurn !== "player") || (localPvP && !canAttack) || !isAttackAvailable(attack) || Number(character.health) <= Number(overdriveStage.healthCost)}
-                        />
-                        <span>OVERDRIVE · PAY {overdriveStage.healthCost} HP</span>
-                        <small>+{overdriveStage.damageBonus} DAMAGE · +{overdriveStage.speedBonus} SPEED</small>
-                      </label>
-                    )}
                     <AttackEffects attack={attack} />
                   </div>
                 );
@@ -641,7 +630,13 @@ ${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
             const attackIndex = pendingStunAttack;
 
             setPendingStunAttack(null);
-            handleAttack(attackIndex, selectedIds, Boolean(overdriveSelections[attackIndex]));
+            const selectedAttack = character.attacks[attackIndex];
+            const activeStage = selectedAttack?.overdrive ? getOverdriveStage(character) : null;
+            const autoOverdrive = Boolean(
+              activeStage &&
+              Number(character.health) > Math.max(0, Number(activeStage.healthCost) || 0)
+            );
+            handleAttack(attackIndex, selectedIds, autoOverdrive);
           }}
           onCancel={() => setPendingStunAttack(null)}
         />
