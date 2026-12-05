@@ -5283,3 +5283,108 @@ battlefield > .local-coop-incoming {
 .team-attack-grid {
   padding-bottom: 4px;
 }
+
+
+/* ==========================================================
+   TEAM BATTLE — STABLE VIEWPORT LAYOUT
+   Keep the attack controls in their own reserved row. The
+   battlefield uses the remaining height without compressing
+   the fighter artwork to make room for the controls.
+========================================================== */
+.team-battle {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  padding: 10px 18px 6px;
+  gap: 8px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.team-battle > .battle-header {
+  flex: 0 0 auto;
+}
+
+.team-battle > .battlefield {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto !important;
+}
+
+.team-battle > .battle-bottom {
+  flex: 0 0 300px;
+  min-height: 300px;
+  height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.team-battle .fighter-portrait-stage {
+  flex: 0 0 clamp(155px, 22vh, 235px);
+  height: clamp(155px, 22vh, 235px);
+  min-height: 155px;
+}
+
+.team-battle .fighter-portrait {
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* On short desktop/laptop viewports, compact the controls row,
+   not the fighter artwork. The attack cards remain scrollable. */
+@media (max-height: 800px) and (min-width: 621px) {
+  .team-battle {
+    padding-top: 7px;
+    padding-bottom: 5px;
+    gap: 6px;
+  }
+
+  .team-battle > .battle-bottom {
+    flex-basis: 280px;
+    min-height: 280px;
+    height: 280px;
+  }
+
+  .team-battle .fighter-portrait-stage {
+    flex-basis: 155px;
+    height: 155px;
+    min-height: 155px;
+  }
+
+  .team-battle .team-attack-grid {
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: auto;
+    padding-bottom: 3px;
+  }
+}
+
+@media (max-width: 620px) {
+  .team-battle {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+    padding: 9px;
+    gap: 8px;
+  }
+
+  .team-battle > .battlefield {
+    flex: none;
+    height: auto !important;
+  }
+
+  .team-battle > .battle-bottom {
+    flex: none;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .team-battle .fighter-portrait-stage {
+    flex-basis: 145px;
+    height: 145px;
+    min-height: 145px;
+  }
+}
