@@ -901,6 +901,7 @@ export {
   tickRegenerationEffects,
   consumeAttack,
   canUseAttack,
+  getOverdriveStage,
   canFighterUseAttack,
   getEligibleStunTargets,
   canApplyStun,
