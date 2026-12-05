@@ -4,6 +4,7 @@ import { roster } from "./Main Page/CharacterSelection.jsx";
 import { getUnlockedCharacters, addCoins } from "./Currency.js";
 import { createWatchBattle, nextWatchAction } from "./WatchBattle.js";
 import { getCharacterImage } from "./SkinManager.js";
+import { unlockAchievement } from "./Main Page/Achievements.js";
 import { playGameSound, playUISound } from "../audio/audioManager.js";
 import TournamentCpuMatch from "./TournamentCpuMatch.jsx";
 import "./Tournament.css";
@@ -1672,12 +1673,20 @@ export default function Tournament() {
       playGameSound("purchase");
       const updated = { ...tournament, rewardClaimed: true };
       setTournament(updated);
-      navigate("/tournament", {
-        replace: true,
-        state: { tournament: updated, showResults: true },
-      });
+      navigate("/tournament", { replace: true, state: { tournament: updated, showResults: true } });
     }
   }
+
+  useEffect(() => {
+    if (!tournament?.complete || tournament.rewardClaimed) return;
+    const amount = getRewardAmount(tournament.size, tournament.humanPlacement);
+    if (amount > 0) addCoins(amount);
+    if (tournament.humanPlacement === 1) unlockAchievement("bracket-champion");
+    playGameSound("purchase");
+    const updated = { ...tournament, rewardClaimed: true, rewardAutoAwarded: true };
+    setTournament(updated);
+    navigate("/tournament", { replace: true, state: { tournament: updated, showResults: true } });
+  }, [tournament?.complete, tournament?.rewardClaimed]);
 
   if (activeCpuMatch && tournament) {
     const roundLabels = tournament.size === 4
@@ -1756,13 +1765,11 @@ export default function Tournament() {
           )}
         </section>
         {reward > 0 && (
-          <button
-            className="wc-tourney-primary-action"
-            onClick={claimReward}
-            disabled={tournament.rewardClaimed}
-          >
-            {tournament.rewardClaimed ? "REWARD CLAIMED ✓" : "CLAIM YOUR REWARD"}
-          </button>
+          <div className="wc-tourney-reward-auto" role="status">
+            <span>✦ COIN REWARD {tournament.rewardClaimed ? "RECEIVED" : "PROCESSING"}</span>
+            <strong>+{reward.toLocaleString()} COINS</strong>
+            <small>{tournament.rewardClaimed ? "AUTOMATICALLY ADDED TO YOUR WALLET" : "YOUR REWARD IS BEING ADDED"}</small>
+          </div>
         )}
         <button className="wc-tourney-new-run" onClick={restartTournament}>
           START A NEW TOURNAMENT <span>↻</span>
