@@ -687,7 +687,13 @@ export default function LeaderboardTournament() {
     const finalStandings = getLeaderboardStandings(tournament.participants);
     const place = finalStandings.findIndex((fighter) => fighter.isPlayer) + 1;
     const reward = LEADERBOARD_TOURNAMENT_REWARDS[place] || 0;
-    if (reward > 0) addCoins(reward);
+    const rewardKey = `wildCardsLeaderboardReward_${tournament.id}`;
+    let alreadyPaid = false;
+    try { alreadyPaid = localStorage.getItem(rewardKey) === "true"; } catch {}
+    if (reward > 0 && !alreadyPaid) {
+      addCoins(reward);
+      try { localStorage.setItem(rewardKey, "true"); } catch {}
+    }
     if (place === 1) unlockAchievement("ranking-champion");
     setTournament({ ...tournament, rewardClaimed: true, playerPlacement: place, playerReward: reward });
     setMessage(reward ? `You automatically received ${reward.toLocaleString()} coins for ${place}${place === 1 ? "st" : place === 2 ? "nd" : place === 3 ? "rd" : "th"} place.` : "Tournament complete. 16th place receives 0 coins.");
@@ -710,8 +716,7 @@ export default function LeaderboardTournament() {
       !showYoruichiInvite
     ) {
       const updated = { ...tournament, yoruichiInviteSeen: true };
-      saveLeaderboardTournament(updated);
-      setTournament(updated);
+      setTournament((current) => current ? { ...current, yoruichiInviteSeen: true } : current);
       setShowYoruichiInvite(true);
     }
   }, [isFinished, standings, tournament, finalResultsReveal, challengeResultReveal, showYoruichiInvite, unlocked]);
