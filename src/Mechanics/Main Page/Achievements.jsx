@@ -1,19 +1,19 @@
 
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ACHIEVEMENTS, getUnlockedAchievements, } from "./Achievements";
+import { ACHIEVEMENTS, getUnlockedAchievements, getClaimedAchievementRewards, claimAchievementReward } from "./Achievements.js";
 import "./Achievements.css";
 
 function Achievements() {
   const navigate = useNavigate();
 
-  const [unlocked, setUnlocked] = useState(() =>
-    getUnlockedAchievements()
-  );
+  const [unlocked, setUnlocked] = useState(() => getUnlockedAchievements());
+  const [claimed, setClaimed] = useState(() => getClaimedAchievementRewards());
 
   useEffect(() => {
     const updateAchievements = () => {
       setUnlocked(getUnlockedAchievements());
+      setClaimed(getClaimedAchievementRewards());
     };
 
     window.addEventListener("achievementsUpdated", updateAchievements);
@@ -120,13 +120,27 @@ function Achievements() {
                     <span>{achievement.requirement}</span>
                   </div>
 
-                  <div
-                    className={`achievement-status ${
-                      isUnlocked ? "earned" : "not-earned"
-                    }`}
-                  >
+                  {Number(achievement.reward) > 0 && (
+                    <div className="achievement-reward">
+                      <strong>REWARD</strong>
+                      <span>{Number(achievement.reward).toLocaleString()} COINS</span>
+                    </div>
+                  )}
+                  <div className={`achievement-status ${isUnlocked ? "earned" : "not-earned"}`}>
                     {isUnlocked ? "✓ ACHIEVEMENT EARNED" : "NOT YET EARNED"}
                   </div>
+                  {isUnlocked && Number(achievement.reward) > 0 && (
+                    <button
+                      type="button"
+                      className="achievement-claim-button"
+                      disabled={claimed.includes(achievement.id)}
+                      onClick={() => {
+                        if (claimAchievementReward(achievement.id)) setClaimed(getClaimedAchievementRewards());
+                      }}
+                    >
+                      {claimed.includes(achievement.id) ? "REWARD CLAIMED ✓" : "CLAIM COINS"}
+                    </button>
+                  )}
                 </div>
               </article>
             );
