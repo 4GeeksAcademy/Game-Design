@@ -23,7 +23,7 @@ export default function BattleResultScreen({
     if (achievementsRecorded.current || draw) return;
     achievementsRecorded.current = true;
     if (won) recordAchievementStat("wins", 1);
-    if (Number(combatDefense) > 0) recordAchievementStat("defenses", 1);
+    if (Number(combatDefense) > 0) recordAchievementStat("defenses", Number(combatDefense));
   }, [won, draw, combatDefense]);
   const multiplier = ({ Easy: 1, Normal: 2, Hard: 3 })[difficulty] ?? 1;
   const combo = Math.max(1, Number(comboMultiplier) || 1);
