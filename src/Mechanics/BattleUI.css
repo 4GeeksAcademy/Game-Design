@@ -3518,3 +3518,41 @@ body {
   .stun-selector-attack img { height: 36px; }
   .stun-selector-footer { padding-top: 7px; padding-bottom: 7px; }
 }
+
+
+/* Bakugo: Explosive Adrenaline and optional Overdrive controls */
+.bakugo-passive-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+  padding: 9px 13px;
+  border: 1px solid rgba(255, 115, 35, 0.65);
+  border-left: 4px solid #ff6a22;
+  border-radius: 8px;
+  background: linear-gradient(100deg, rgba(90, 31, 8, 0.92), rgba(35, 25, 25, 0.94));
+  color: #ffe4cf;
+  font-size: 0.76rem;
+  letter-spacing: 0.045em;
+}
+.bakugo-passive-status strong { color: #ff9b4a; }
+.bakugo-passive-status span { color: #fff; }
+.bakugo-overdrive-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 7px 0 9px;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 79, 31, 0.72);
+  border-radius: 7px;
+  background: linear-gradient(115deg, rgba(83, 22, 8, 0.96), rgba(34, 22, 19, 0.96));
+  color: #ffe6d7;
+  cursor: pointer;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.bakugo-overdrive-toggle input { accent-color: #ff572b; margin-right: 5px; }
+.bakugo-overdrive-toggle small { color: #ffb18d; font-size: 0.62rem; }
+.bakugo-overdrive-toggle:has(input:disabled) { opacity: 0.48; cursor: not-allowed; }
