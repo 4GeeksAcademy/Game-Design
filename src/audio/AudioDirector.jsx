@@ -1,5 +1,4 @@
 import React, { useEffect } from "react";
-import { useLocation } from "react-router-dom";
 import { initializeAudio, playUISound, startMusic, startMusicById, getMusicBeatInfo, resumeMusic } from "./audioManager.js";
 
 function getTrack(pathname, routeState) {
@@ -48,8 +47,7 @@ function getTrack(pathname, routeState) {
   return "menu";
 }
 
-export default function AudioDirector() {
-  const location = useLocation();
+export default function AudioDirector({ location }) {
   const musicCategory = getTrack(location.pathname, location.state);
 
   useEffect(() => {
