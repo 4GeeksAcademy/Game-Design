@@ -111,6 +111,8 @@ export default function LeaderboardTournament() {
   const [eliminationReveal, setEliminationReveal] = useState(null);
   const [nextPhaseReveal, setNextPhaseReveal] = useState(null);
   const [finalResultsReveal, setFinalResultsReveal] = useState(null);
+  const [showYoruichiInvite, setShowYoruichiInvite] = useState(false);
+  const [showYoruichiDialogue, setShowYoruichiDialogue] = useState(false);
   const finalRevealStartedRef = useRef(false);
   const processedResultIdsRef = useRef(new Set());
   const playNextMatchLockRef = useRef(false);
@@ -658,9 +660,33 @@ export default function LeaderboardTournament() {
     const place = finalStandings.findIndex((fighter) => fighter.isPlayer) + 1;
     const reward = LEADERBOARD_TOURNAMENT_REWARDS[place] || 0;
     if (reward > 0) addCoins(reward);
+    if (place === 1) unlockAchievement("ranking-champion");
     setTournament({ ...tournament, rewardClaimed: true, playerPlacement: place, playerReward: reward });
-    setMessage(reward ? `You earned ${reward.toLocaleString()} coins for ${place}${place === 1 ? "st" : place === 2 ? "nd" : place === 3 ? "rd" : "th"} place.` : "Tournament complete. Better luck next time!");
+    setMessage(reward ? `You automatically received ${reward.toLocaleString()} coins for ${place}${place === 1 ? "st" : place === 2 ? "nd" : place === 3 ? "rd" : "th"} place.` : "Tournament complete. 16th place receives 0 coins.");
   };
+
+  useEffect(() => {
+    if (isFinished && !tournament.rewardClaimed) finishRewards();
+  }, [isFinished, tournament?.rewardClaimed]);
+
+  useEffect(() => {
+    const playerPlace = standings.findIndex((fighter) => fighter.isPlayer) + 1;
+    if (
+      isFinished &&
+      playerPlace === 1 &&
+      !unlocked.has("yoruichi") &&
+      tournament.yoruichiInviteSeen !== true &&
+      finalRevealStartedRef.current &&
+      !finalResultsReveal &&
+      !challengeResultReveal &&
+      !showYoruichiInvite
+    ) {
+      const updated = { ...tournament, yoruichiInviteSeen: true };
+      saveLeaderboardTournament(updated);
+      setTournament(updated);
+      setShowYoruichiInvite(true);
+    }
+  }, [isFinished, standings, tournament, finalResultsReveal, challengeResultReveal, showYoruichiInvite, unlocked]);
 
   const resetTournament = () => {
     saveLeaderboardTournament(null);
