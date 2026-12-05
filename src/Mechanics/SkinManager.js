@@ -1,5 +1,6 @@
 
 import { skins } from "./Skins.js";
+import { recordAchievementStat } from "./Main Page/Achievements.js";
 
 const OWNED_SKINS_KEY = "fightersArenaOwnedSkins";
 const EQUIPPED_SKINS_KEY = "fightersArenaEquippedSkins";
@@ -34,6 +35,7 @@ export function unlockSkin(skinId) {
   );
 
   window.dispatchEvent(new Event("skinsUpdated"));
+  recordAchievementStat("skinsOwned", 1);
 
   return true;
 }
