@@ -1,5 +1,10 @@
 export const LEADERBOARD_TOURNAMENT_KEY = "wildCardsLeaderboardTournament";
-export const LEADERBOARD_TOURNAMENT_REWARDS = { 1: 250000, 2: 175000, 3: 125000, 4: 75000, 5: 25000 };
+export const LEADERBOARD_TOURNAMENT_REWARDS = {
+  1: 250000, 2: 175000, 3: 125000, 4: 100000,
+  5: 80000, 6: 65000, 7: 50000, 8: 40000,
+  9: 30000, 10: 25000, 11: 20000, 12: 15000,
+  13: 10000, 14: 7500, 15: 5000, 16: 0,
+};
 export const LEADERBOARD_CHALLENGE_BONUS = 3;
 
 export function awardLeaderboardChallengeBonus(participants, winnerId) {
