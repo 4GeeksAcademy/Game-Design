@@ -2,6 +2,7 @@
 import RockLeeArena from "../../assets/img/RockLeeArena.jpg";
 import YoruichiArenaImage from "../../assets/img/Yoruichi.png";
 import { addCoins } from "../Currency.js";
+import { skins } from "../Skins.js";
 
 const ACHIEVEMENTS_KEY = "fightersArenaAchievements";
 
@@ -49,7 +50,7 @@ export const ACHIEVEMENTS = {
     category: "COMBAT",
     description: "Win your first battle.",
     requirement: "Win a battle.",
-    reward: 100,
+    reward: 10000,
     artwork: RockLeeArena,
   },
   "first-defense": {
@@ -58,7 +59,7 @@ export const ACHIEVEMENTS = {
     category: "COMBAT",
     description: "Successfully defend against an incoming attack.",
     requirement: "Finish a battle after using a successful defense.",
-    reward: 100,
+    reward: 10000,
     artwork: YoruichiArenaImage,
   },
   "unyielding-defender": {
@@ -67,7 +68,7 @@ export const ACHIEVEMENTS = {
     category: "COMBAT",
     description: "Stand your ground through 100 successful defensive actions.",
     requirement: "Block or defend successfully 100 times.",
-    reward: 1000,
+    reward: 20000,
     artwork: YoruichiArenaImage,
   },
   "battle-veteran": {
@@ -76,8 +77,80 @@ export const ACHIEVEMENTS = {
     category: "COMBAT",
     description: "Win 25 battles.",
     requirement: "Win 25 battles.",
-    reward: 5000,
+    reward: 40000,
     artwork: RockLeeArena,
+  },
+
+  "century-club": {
+    id: "century-club",
+    title: "CENTURY CLUB",
+    category: "COMBAT",
+    description: "You've proven your skill across a hundred victories.",
+    requirement: "Win 100 battles.",
+    reward: 100000,
+    artwork: RockLeeArena,
+  },
+  "legendary-warrior": {
+    id: "legendary-warrior",
+    title: "LEGENDARY WARRIOR",
+    category: "COMBAT",
+    description: "A thousand victories. An almost unbelievable record.",
+    requirement: "Win 1,000 battles.",
+    reward: 1000000,
+    artwork: YoruichiArenaImage,
+  },
+  "fortress-1000": {
+    id: "fortress-1000",
+    title: "FORTRESS",
+    category: "COMBAT",
+    description: "A thousand successful defensive actions make you difficult to break.",
+    requirement: "Successfully defend or evade 1,000 attacks.",
+    reward: 150000,
+    artwork: YoruichiArenaImage,
+  },
+  "immovable-wall": {
+    id: "immovable-wall",
+    title: "THE IMMOVABLE WALL",
+    category: "COMBAT",
+    description: "Ten thousand successful defensive actions. Nobody gets through.",
+    requirement: "Successfully defend or evade 10,000 attacks.",
+    reward: 1500000,
+    artwork: YoruichiArenaImage,
+  },
+  "zero-damage-knockout": {
+    id: "zero-damage-knockout",
+    title: "DIDN'T EVEN GET A HIT IN",
+    category: "COMBAT",
+    description: "A truly unfortunate performance. You were knocked out without dealing any damage.",
+    requirement: "Lose a battle after dealing zero damage to the opponent.",
+    reward: 10000,
+    artwork: RockLeeArena,
+  },
+  "attack-collector": {
+    id: "attack-collector",
+    title: "NEW TRICK",
+    category: "COLLECTION",
+    description: "Add a new move to your inventory.",
+    requirement: "Purchase and permanently unlock an attack.",
+    reward: 50000,
+    artwork: RockLeeArena,
+  },
+  "first-skin": {
+    id: "first-skin",
+    title: "FRESH LOOK",
+    category: "COLLECTION",
+    description: "Your collection gets its first alternate look.",
+    requirement: "Obtain at least one skin.",
+    artwork: YoruichiArenaImage,
+  },
+  "skin-completionist": {
+    id: "skin-completionist",
+    title: "THE ULTIMATE COLLECTION",
+    category: "COLLECTION",
+    description: "Every released skin is yours. A truly complete collection.",
+    requirement: "Own every skin currently released in Wild Cards.",
+    reward: 10000000,
+    artwork: YoruichiArenaImage,
   },
 
   // Future achievements go here.
@@ -150,8 +223,15 @@ export function recordAchievementStat(stat, amount = 1) {
     localStorage.setItem(ACHIEVEMENT_STATS_KEY, JSON.stringify(next));
     if (stat === "wins" && next.wins >= 1) unlockAchievement("first-victory");
     if (stat === "wins" && next.wins >= 25) unlockAchievement("battle-veteran");
+    if (stat === "wins" && next.wins >= 100) unlockAchievement("century-club");
+    if (stat === "wins" && next.wins >= 1000) unlockAchievement("legendary-warrior");
     if (stat === "defenses" && next.defenses >= 1) unlockAchievement("first-defense");
     if (stat === "defenses" && next.defenses >= 100) unlockAchievement("unyielding-defender");
+    if (stat === "defenses" && next.defenses >= 1000) unlockAchievement("fortress-1000");
+    if (stat === "defenses" && next.defenses >= 10000) unlockAchievement("immovable-wall");
+    if (stat === "attacksPurchased" && next.attacksPurchased >= 1) unlockAchievement("attack-collector");
+    if (stat === "skinsOwned" && next.skinsOwned >= 1) unlockAchievement("first-skin");
+    if (stat === "skinsOwned" && next.skinsOwned >= skins.length) unlockAchievement("skin-completionist");
     return next[stat];
   } catch {
     return 0;
