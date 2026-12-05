@@ -36,8 +36,22 @@ function modifierTargetsAttack(modifier, attack) {
   );
 }
 
+function getBakugoPassiveStage(character) {
+  const passive = character?.passives?.explosiveAdrenaline;
+  if (!passive?.enabled) return null;
+  const maximum = Math.max(1, Number(character.maximumHealth ?? character.health) || 1);
+  const healthPercent = (Math.max(0, Number(character.health) || 0) / maximum) * 100;
+  return [...(passive.thresholds ?? [])]
+    .sort((a, b) => Number(a.healthPercent) - Number(b.healthPercent))
+    .find((stage) => healthPercent <= Number(stage.healthPercent)) ?? null;
+}
+
 function getModifiedAttackStat(attack, character, stat) {
   let value = Number(attack?.[stat]) || 0;
+  if (stat === "speed") {
+    const passiveStage = getBakugoPassiveStage(character);
+    if (passiveStage) value *= Number(passiveStage.attackSpeedMultiplier) || 1;
+  }
 
   getActiveModifiers(character).forEach((modifier) => {
     if (!modifierTargetsAttack(modifier, attack)) return;
@@ -59,6 +73,10 @@ function getModifiedCharacterStat(character, stat) {
       : character?.[stat];
 
   let value = Number(rawValue) || 0;
+  if (stat === "agility") {
+    const passiveStage = getBakugoPassiveStage(character);
+    if (passiveStage) value += Number(passiveStage.agility) || 0;
+  }
 
   getActiveModifiers(character).forEach((modifier) => {
     const statModifier = modifier.characterModifiers?.[stat];
@@ -126,4 +144,5 @@ export {
   getModifiedCharacterStat,
   activateSelfModifiers,
   tickSelfModifiers,
+  getBakugoPassiveStage,
 };
