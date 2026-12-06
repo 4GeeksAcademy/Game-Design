@@ -1,5 +1,5 @@
 import  Opponent  from "./Opponent.jsx";
-import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
+import { getModifiedCharacterStat, tickSelfModifiers, getBakugoPassiveStage } from "./Modifiers.js";
 import { roster } from "./Main Page/CharacterSelection.jsx";
 import { getCharacterImage } from "./SkinManager.js";
 import { useLocation, useNavigate } from "react-router-dom";
