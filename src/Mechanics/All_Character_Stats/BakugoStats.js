@@ -23,8 +23,8 @@ const Bakugo = {
       enabled: true,
       thresholds: [
         { healthPercent: 70, attackSpeedMultiplier: 1.10, agility: 8 },
-        { healthPercent: 45, attackSpeedMultiplier: 1.20, agility: 16 },
-        { healthPercent: 20, attackSpeedMultiplier: 1.35, agility: 25 },
+        { healthPercent: 45, attackSpeedMultiplier: 1.2, agility: 16 },
+        { healthPercent: 20, attackSpeedMultiplier: 2.1, agility: 25 },
       ],
     },
   },
@@ -33,9 +33,9 @@ const Bakugo = {
   overdrive: {
     enabled: true,
     stages: [
-      { healthPercent: 75, healthCost: 3, damageBonus: 10, speedBonus: 5 },
-      { healthPercent: 50, healthCost: 5, damageBonus: 20, speedBonus: 10 },
-      { healthPercent: 25, healthCost: 8, damageBonus: 35, speedBonus: 20 },
+      { healthPercent: 75, healthCost: 3, damageBonus: 10, speedBonus: 10 },
+      { healthPercent: 50, healthCost: 5, damageBonus: 20, speedBonus: 30 },
+      { healthPercent: 25, healthCost: 8, damageBonus: 35, speedBonus: 70 },
     ],
   },
 
@@ -96,6 +96,7 @@ const Bakugo = {
       speed: 62,
       cost: 12,
       state: true,
+      debuffRequiresHit: true,
       debuff: {
         defense: 2,
       },
@@ -112,6 +113,7 @@ const Bakugo = {
       cost: 14,
       state: true,
       overdrive: true,
+      debuffRequiresHit: true,
       debuff: {
         defense: 5,
       },
@@ -142,6 +144,10 @@ const Bakugo = {
       cost: 20,
       state: true,
       overdrive: true,
+      debuffRequiresHit: true,
+      debuff: {
+        defense: 6,
+      },
       description: "A sustained barrage of rapid explosions.",
     },
     {
@@ -165,6 +171,10 @@ const Bakugo = {
       state: true,
       overdrive: true,
       turnCooldown: 1,
+      debuffRequiresHit: true,
+      debuff: {
+        defense: 9,
+      },
       description: "Bakugo spins upward before unleashing a devastating aerial blast.",
     },
     
@@ -194,6 +204,10 @@ const Bakugo = {
       locked: true,
       unlockCost: 1200000,
       overdrive: true,
+      debuffRequiresHit: true,
+      debuff: {
+        defense: 4,
+      },
       stun: { type: "random", amount: 4, duration: 2 },
       stunRequiresHit: true,
       description: "Bakugo detonates a Stun Grenade at point-blank range, blinding and briefly immobilizing his target.",
