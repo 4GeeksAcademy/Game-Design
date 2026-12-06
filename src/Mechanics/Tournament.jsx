@@ -1387,7 +1387,8 @@ export default function Tournament() {
 
   useEffect(() => {
     if (
-      showResults && tournament?.complete && tournament.humanPlacement === 1 &&
+      showResults && tournament?.complete && tournament.size === 8 &&
+      tournament.humanPlacement === 1 &&
       !getUnlockedCharacters().includes("bakugo") &&
       tournament.bakugoInviteSeen !== true &&
       !showBakugoInvite && !showBakugoDialogue
@@ -1395,7 +1396,7 @@ export default function Tournament() {
       setTournament((current) => current ? { ...current, bakugoInviteSeen: true } : current);
       setShowBakugoInvite(true);
     }
-  }, [showResults, tournament?.complete, tournament?.humanPlacement, tournament?.bakugoInviteSeen, showBakugoInvite, showBakugoDialogue]);
+  }, [showResults, tournament?.complete, tournament?.size, tournament?.humanPlacement, tournament?.bakugoInviteSeen, showBakugoInvite, showBakugoDialogue]);
 
   useEffect(() => {
     const result = location.state?.tournamentResult;
