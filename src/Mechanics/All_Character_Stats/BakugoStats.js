@@ -1,5 +1,16 @@
 // Bakugo Katsuki — Wild Cards character configuration.
 import BakugoImage from "../../assets/img/Bakugo.png";
+import BakugoAttackImage1 from "../../assets/img/Attack_IMAGES/Cluster.jpeg";
+import BakugoAttackImage2 from "../../assets/img/Attack_IMAGES/AP Shot.jpeg";
+import BakugoAttackImage3 from "../../assets/img/Attack_IMAGES/Stun Grenade.jpeg";
+import BakugoAttackImage4 from "../../assets/img/Attack_IMAGES/Explode-A-Pult.jpeg";
+import BakugoAttackImage5 from "../../assets/img/Attack_IMAGES/AP Shot- Auto Cannon.jpeg";
+import BakugoAttackImage6 from "../../assets/img/Attack_IMAGES/Machine Gun Turret.jpeg";
+import BakugoAttackImage7 from "../../assets/img/Attack_IMAGES/Blast Rush Turbo.jpeg";
+import BakugoAttackImage8 from "../../assets/img/Attack_IMAGES/Howitzer Impact.jpeg";
+import BakugoAttackImage9 from "../../assets/img/Attack_IMAGES/Nitro Blitz.jpeg";
+import BakugoAttackImage10 from "../../assets/img/Attack_IMAGES/Point Black Stun Grenade.jpeg";
+import BakugoAttackImage11 from "../../assets/img/Attack_IMAGES/Land Mine Blast.jpeg";
 const Bakugo = {
   id: "bakugo",
   name: "Katsuki Bakugo",
@@ -43,7 +54,7 @@ const Bakugo = {
     {
       id: "bakugo-cluster",
       name: "Cluster",
-      image: null,
+      image: BakugoAttackImage1,
       damage: 0,
       speed: 0,
       cost: 10,
@@ -77,7 +88,7 @@ const Bakugo = {
     {
       id: "bakugo-ap-shot",
       name: "AP Shot",
-      image: null,
+      image: BakugoAttackImage2,
       damage: 48,
       speed: 85,
       cost: 12,
@@ -91,7 +102,7 @@ const Bakugo = {
     {
       id: "bakugo-stun-grenade",
       name: "Stun Grenade",
-      image: null,
+      image: BakugoAttackImage3,
       damage: 23,
       speed: 62,
       cost: 12,
@@ -107,7 +118,7 @@ const Bakugo = {
     {
       id: "bakugo-explode-a-pult",
       name: "Explode-A-Pult",
-      image: null,
+      image: BakugoAttackImage4,
       damage: 35,
       speed: 65,
       cost: 14,
@@ -122,7 +133,7 @@ const Bakugo = {
     {
       id: "bakugo-ap-shot-auto-cannon",
       name: "AP Shot: Auto-Cannon",
-      image: null,
+      image: BakugoAttackImage5,
       damage: 51,
       speed: 95,
       cost: 17,
@@ -138,7 +149,7 @@ const Bakugo = {
     {
       id: "bakugo-machine-gun-turret",
       name: "Machine Gun Turret",
-      image: null,
+      image: BakugoAttackImage6,
       damage: 55,
       speed: 55,
       cost: 20,
@@ -153,7 +164,7 @@ const Bakugo = {
     {
       id: "bakugo-blast-rush-turbo",
       name: "Blast Rush Turbo",
-      image: null,
+      image: BakugoAttackImage7,
       damage: 32,
       speed: 85,
       cost: 30,
@@ -164,7 +175,7 @@ const Bakugo = {
     {
       id: "bakugo-howitzer-impact",
       name: "Howitzer Impact",
-      image: null,
+      image: BakugoAttackImage8,
       damage: 78,
       speed: 78,
       cost: 31,
@@ -182,7 +193,7 @@ const Bakugo = {
     {
       id: "bakugo-nitro-blitz",
       name: "Nitro Blitz",
-      image: null,
+      image: BakugoAttackImage9,
       damage: 68,
       speed: 116,
       cost: 52,
@@ -196,7 +207,7 @@ const Bakugo = {
     {
       id: "bakugo-point-blank-stun-grenade",
       name: "Point-Blank Stun Grenade",
-      image: null,
+      image: BakugoAttackImage10,
       damage: 35,
       speed: 90,
       cost: 59,
@@ -215,7 +226,7 @@ const Bakugo = {
     {
       id: "bakugo-land-mine-blast",
       name: "Land Mine Blast",
-      image: null,
+      image: BakugoAttackImage11,
       damage: 76,
       speed: 58,
       cost: 61,
