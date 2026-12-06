@@ -97,6 +97,9 @@ const Bakugo = {
       debuff: {
        health: 7,
       },
+      sacrifice: {
+        health: 1,
+      },
       description: "A focused explosive blast fired from Bakugo's palm.",
     },
     {
@@ -146,6 +149,9 @@ const Bakugo = {
        health: 9,
        defense: 3,
       },
+      sacrifice: {
+        health: 11,
+      },
       description: "A rapid sequence of concentrated piercing blasts.",
     },
     {
@@ -161,6 +167,9 @@ const Bakugo = {
       debuff: {
         defense: 6,
       },
+      sacrifice: {
+        health: 6,
+      },
       description: "A sustained barrage of rapid explosions.",
     },
     {
@@ -171,6 +180,7 @@ const Bakugo = {
       speed: 87,
       cost: 30,
       state: true,
+      sacrifice: { health: 3,},
       overdrive: true,
       description: "A high-speed chain of explosive propulsion attacks.",
     },
@@ -188,6 +198,7 @@ const Bakugo = {
       debuff: {
         defense: 9,
       },
+      sacrifice: {health: 9,},
       description: "Bakugo spins upward before unleashing a devastating aerial blast.",
     },
     
@@ -204,6 +215,7 @@ const Bakugo = {
       unlockCost: 650000,
       uses: 1,
       overdrive: true,
+      sacrifice: {health: 20},
       description: "Bakugo propels himself forward with successive high-speed explosions before landing a devastating finishing blast.",
     },
     {
@@ -222,6 +234,7 @@ const Bakugo = {
       debuff: {
         defense: 4,
       },
+      sacrifice: { health: 13,},
       stun: { type: "random", amount: 4, duration: 2 },
       stunRequiresHit: true,
       description: "Bakugo detonates a Stun Grenade at point-blank range, blinding and briefly immobilizing his target.",
