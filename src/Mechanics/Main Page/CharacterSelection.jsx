@@ -55,6 +55,7 @@ export const roster = [
     data: Bakugo,
     color: "bakugo",
     description: "THE EXPLOSION HERO",
+    isSecretUnlock: true,
   },
   {
     id: "luffy",
