@@ -501,7 +501,7 @@ function AttackOptions({
             {character.passives?.explosiveAdrenaline?.enabled && (() => {
               const passiveStage = getBakugoPassiveStage(character);
               return (
-                <div className="bakugo-passive-status" role="status">
+                <div className={`bakugo-passive-status ${passiveStage ? "is-active" : "is-dormant"} ${passiveStage && Number(passiveStage.healthPercent) <= 20 ? "stage-3" : passiveStage && Number(passiveStage.healthPercent) <= 45 ? "stage-2" : passiveStage ? "stage-1" : ""}`} role="status">
                   <strong>💥 EXPLOSIVE ADRENALINE</strong>
                   <span>{passiveStage
                     ? `ACTIVE · +${Math.round((passiveStage.attackSpeedMultiplier - 1) * 100)}% ATTACK SPEED · +${passiveStage.agility} AGILITY`
@@ -544,7 +544,9 @@ function AttackOptions({
                           ? "attack-sacrifice"
                           : ""
                       } ${!isAttackAvailable(attack) ? "attack-unavailable" : ""}
-${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}`}
+${(attack.stunned?.remainingRounds ?? 0) > 0 ? "attack-stunned" : ""}
+${character.id === "bakugo" && getBakugoPassiveStage(character) ? "bakugo-adrenaline-attack" : ""}
+${character.id === "bakugo" && getBakugoPassiveStage(character) && Number(getBakugoPassiveStage(character).healthPercent) <= 20 ? "bakugo-adrenaline-attack-stage-3" : character.id === "bakugo" && getBakugoPassiveStage(character) && Number(getBakugoPassiveStage(character).healthPercent) <= 45 ? "bakugo-adrenaline-attack-stage-2" : ""}`}
                       style={{ minWidth: "158px" }}
                       disabled={
                         (!localPvP && currentTurn !== "player") ||
