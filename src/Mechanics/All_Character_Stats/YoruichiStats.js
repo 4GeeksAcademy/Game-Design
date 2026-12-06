@@ -15,8 +15,8 @@ const Yoruichi = {
   health: 70,
   maximumHealth: 70,
 
-  mana: 68,
-  maximumMana: 68,
+  mana: 88,
+  maximumMana: 88,
   manaRegen: 36,
 
   cooldown: 5,
@@ -63,8 +63,8 @@ const Yoruichi = {
       buffRequiresHit: true,
       buff: {
         agility: 4,
-        mana: 4,
-        manaRegen: 4,
+        mana: 34,
+        manaRegen: 14,
         cooldown: 1,
       },
     },
@@ -77,10 +77,10 @@ const Yoruichi = {
       speed: 70,
       state: true,
       buff: {
-        agility: 3,
+        agility: 7,
         defense: 3,
-        mana: 5,
-        manaRegen: 3,
+        mana: 50,
+        manaRegen: 13,
         cooldown: 1,
       },
 
@@ -101,6 +101,8 @@ const Yoruichi = {
       buff: {
         agility: 2,
         cooldown: 1,
+        maximumMana: 21,
+        Mana: 30,
       },
     },
     {
@@ -118,6 +120,8 @@ const Yoruichi = {
 
       buff: {
         recovery: 1,
+        maximumMana: 21,
+        Mana: 20,
       },
     },
 
