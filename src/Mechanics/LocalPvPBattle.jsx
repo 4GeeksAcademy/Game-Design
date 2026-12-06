@@ -661,14 +661,18 @@ function FighterStatus({ fighter, pendingAttack, defenseTime, onResolve }) {
   const mp = Math.max(0, fighter.mana);
   return (
     <article className={`local-pvp-fighter ${hp <= 0 ? "is-ko" : ""}`}>
-      {fighter.image && <img src={fighter.image} alt="" />}
       <div className="local-pvp-fighter-info">
         <strong>{fighter.name}</strong>
-        <span>HP {hp}/{fighter.maximumHealth}</span>
-        <div className="local-pvp-meter"><i style={{ width: `${Math.max(0, hp / fighter.maximumHealth * 100)}%` }} /></div>
-        <span>MP {mp}/{fighter.maximumMana}</span>
-        <div className="local-pvp-meter mana"><i style={{ width: `${Math.max(0, mp / fighter.maximumMana * 100)}%` }} /></div>
+        <div className="local-pvp-fighter-stat-line"><span>HP</span><i className="local-pvp-meter"><b style={{ width: `${Math.max(0, hp / fighter.maximumHealth * 100)}%` }} /></i><em>{hp}/{fighter.maximumHealth}</em></div>
+        <div className="local-pvp-fighter-stat-line"><span>MP</span><i className="local-pvp-meter mana"><b style={{ width: `${Math.max(0, mp / fighter.maximumMana * 100)}%` }} /></i><em>{mp}/{fighter.maximumMana}</em></div>
+        <div className="local-pvp-fighter-mini-stats">
+          <span>DEF {fighter.defense?.amount ?? fighter.defense ?? 0}</span>
+          <span>AGI {fighter.agility ?? 0}</span>
+          <span>CD {fighter.cooldown ?? 0}</span>
+          <span>REC {fighter.recovery ?? 0}</span>
+        </div>
       </div>
+      {fighter.image && <img src={fighter.image} alt={fighter.name} />}
       {pendingAttack?.targetId === fighter.id && (
         <div className="local-pvp-fighter-defense" role="dialog" aria-live="assertive">
           <strong>⚠ INCOMING ATTACK · {defenseTime}s</strong>
