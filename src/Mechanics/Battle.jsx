@@ -1400,7 +1400,9 @@ const stunOptions = {
         onResume={() => setIsPaused(false)}
         onRestart={resetBattle}
         onCharacterSelect={() => navigate("/character-select", { state: location.state })}
-        onMainMenu={() => levelConfig.tournament
+        onMainMenu={() => levelConfig.bracketBakugoChallenge
+          ? navigate("/tournament", { state: { bracketBakugoTournament: levelConfig.bracketBakugoTournament, bracketBakugoResult: { won: false } } })
+          : levelConfig.tournament
           ? navigate("/tournament", {
               state: {
                 tournament: levelConfig.tournament,
@@ -1555,6 +1557,8 @@ const stunOptions = {
                   },
                 });
                 }
+              : levelConfig.bracketBakugoChallenge
+                ? () => navigate("/tournament", { state: { bracketBakugoTournament: levelConfig.bracketBakugoTournament, bracketBakugoResult: { won: knockout.defeatedTeam === "opponent" } } })
               : levelConfig.tournament
                 ? () => navigate("/tournament", {
             state: {
@@ -1580,7 +1584,7 @@ const stunOptions = {
             {aiAttack && showIncomingAttack && (
               <div
                 id="aiAttackSection"
-                className="incoming-attack-card"
+                className={`incoming-attack-card ${opponent?.id === "bakugo" && getBakugoPassiveStage(opponent) ? "bakugo-adrenaline-incoming" : ""} ${opponent?.id === "bakugo" && getBakugoPassiveStage(opponent) && Number(getBakugoPassiveStage(opponent).healthPercent) <= 20 ? "stage-3" : opponent?.id === "bakugo" && getBakugoPassiveStage(opponent) && Number(getBakugoPassiveStage(opponent).healthPercent) <= 45 ? "stage-2" : ""}`}
                 key={aiAttack.id ?? aiAttack.name}
               >
                 {/*
