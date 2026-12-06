@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { roster } from "./Main Page/CharacterSelection.jsx";
-import { getUnlockedCharacters, addCoins } from "./Currency.js";
+import { getUnlockedCharacters, addCoins, unlockCharacter } from "./Currency.js";
 import { createWatchBattle, nextWatchAction } from "./WatchBattle.js";
 import { getCharacterImage } from "./SkinManager.js";
 import { unlockAchievement } from "./Main Page/Achievements.js";
@@ -880,12 +880,15 @@ export default function Tournament() {
   const [size, setSize] = useState(4);
   const [showFormatPicker, setShowFormatPicker] = useState(false);
   const [selectedId, setSelectedId] = useState("");
-  const [tournament, setTournament] = useState(location.state?.tournament || null);
+  const [tournament, setTournament] = useState(location.state?.tournament || location.state?.bracketBakugoTournament || null);
   const [revealing, setRevealing] = useState(false);
   const [revealPreview, setRevealPreview] = useState(null);
   const [drawParticipants, setDrawParticipants] = useState(null);
   const [drawComplete, setDrawComplete] = useState(false);
   const [showResults, setShowResults] = useState(Boolean(location.state?.showResults));
+  const [showBakugoInvite, setShowBakugoInvite] = useState(false);
+  const [showBakugoDialogue, setShowBakugoDialogue] = useState(false);
+  const [bakugoChallengeMessage, setBakugoChallengeMessage] = useState(location.state?.bakugoChallengeMessage || "");
   const [showEliminationScreen, setShowEliminationScreen] = useState(false);
   const [showEliminationPopup, setShowEliminationPopup] = useState(false);
   const [activeCpuMatch, setActiveCpuMatch] = useState(null);
@@ -906,7 +909,8 @@ export default function Tournament() {
   );
   const cpuPool = useMemo(
     () => roster.filter((fighter) =>
-      !fighter.isFestivalSecret || unlockedIds.includes(fighter.id)
+      (!fighter.isFestivalSecret || unlockedIds.includes(fighter.id)) &&
+      (!fighter.isSecretUnlock || unlockedIds.includes(fighter.id))
     ),
     [unlockedKey],
   );
@@ -1358,6 +1362,42 @@ export default function Tournament() {
   ]);
 
   useEffect(() => {
+    const secretResult = location.state?.bracketBakugoResult;
+    if (!secretResult) return;
+    const updatedTournament = location.state?.bracketBakugoTournament || tournament;
+    if (secretResult.won) {
+      unlockCharacter("bakugo");
+      unlockAchievement("bakugo-secret-conqueror");
+      setBakugoChallengeMessage("Bakugo has joined your roster! Secret achievement unlocked.");
+    } else {
+      setBakugoChallengeMessage("Bakugo defeated you. His secret challenge remains available.");
+      setShowBakugoInvite(true);
+    }
+    setTournament(updatedTournament);
+    setShowResults(true);
+    navigate("/tournament", { replace: true, state: { tournament: updatedTournament, showResults: true, bakugoChallengeMessage: secretResult.won ? "Bakugo has joined your roster! Secret achievement unlocked." : "Bakugo defeated you. His secret challenge remains available." } });
+  }, [location.state?.bracketBakugoResult]);
+
+  useEffect(() => {
+    if (location.state?.bakugoChallengeMessage) {
+      setBakugoChallengeMessage(location.state.bakugoChallengeMessage);
+      navigate(location.pathname, { replace: true, state: { tournament: location.state?.tournament || tournament, showResults: true } });
+    }
+  }, [location.state?.bakugoChallengeMessage]);
+
+  useEffect(() => {
+    if (
+      showResults && tournament?.complete && tournament.humanPlacement === 1 &&
+      !getUnlockedCharacters().includes("bakugo") &&
+      tournament.bakugoInviteSeen !== true &&
+      !showBakugoInvite && !showBakugoDialogue
+    ) {
+      setTournament((current) => current ? { ...current, bakugoInviteSeen: true } : current);
+      setShowBakugoInvite(true);
+    }
+  }, [showResults, tournament?.complete, tournament?.humanPlacement, tournament?.bakugoInviteSeen, showBakugoInvite, showBakugoDialogue]);
+
+  useEffect(() => {
     const result = location.state?.tournamentResult;
     const incomingTournament = location.state?.tournament;
     const resultKey = result && incomingTournament
@@ -1719,6 +1759,42 @@ export default function Tournament() {
 
     return (
       <main className={"wc-tournament wc-tournament-results" + (restarting ? " is-restarting" : "")}>
+        {bakugoChallengeMessage && <div className="wc-bakugo-unlock-toast" role="status">{bakugoChallengeMessage}</div>}
+        {showBakugoInvite && (
+          <div className="wc-bakugo-secret-overlay" role="dialog" aria-modal="true" aria-labelledby="wc-bakugo-invite-title">
+            <section className="wc-bakugo-secret-card">
+              <span>💥 ✦ 💥</span>
+              <p>YOUR BRACKET VICTORY HAS DRAWN A RIVAL</p>
+              <img src={fighterImage(roster.find((fighter) => fighter.id === "bakugo"))} alt="Katsuki Bakugo" />
+              <h2 id="wc-bakugo-invite-title">A SECRET CHALLENGER APPEARS</h2>
+              <strong>Katsuki Bakugo refuses to let you claim the crown unchallenged.</strong>
+              <p>Defeat the Explosion Hero to earn him as a permanent fighter.</p>
+              <button type="button" onClick={() => setShowBakugoDialogue(true)}>VIEW HIS CHALLENGE ▶</button>
+              <button type="button" className="secondary" onClick={() => setShowBakugoInvite(false)}>MAYBE LATER</button>
+            </section>
+          </div>
+        )}
+        {showBakugoDialogue && (
+          <div className="wc-bakugo-secret-overlay" role="dialog" aria-modal="true" aria-labelledby="wc-bakugo-dialogue-title">
+            <section className="wc-bakugo-secret-card wc-bakugo-dialogue-card">
+              <div className="wc-bakugo-dialogue-art"><img src={fighterImage(roster.find((fighter) => fighter.id === "bakugo"))} alt="Katsuki Bakugo" /></div>
+              <p>KATSUKI BAKUGO · THE EXPLOSION HERO</p>
+              <h2 id="wc-bakugo-dialogue-title">"YOU THINK YOU'RE THE BEST? I'LL BLAST THAT TITLE RIGHT OFF YOU!"</h2>
+              <blockquote>"Don't get comfortable with that bracket win. Face me at full power and show me what you've got!"</blockquote>
+              <span>EXPLOSIVE ADRENALINE · MAXIMUM OUTPUT</span>
+              <button type="button" onClick={() => {
+                setShowBakugoDialogue(false); setShowBakugoInvite(false);
+                navigate("/battle", { state: {
+                  gameMode: "quick", playerId: tournament.player.id, opponentId: "bakugo",
+                  difficulty: "Hard", opponentDifficulty: "Hard",
+                  bracketBakugoChallenge: true, bracketBakugoTournament: tournament,
+                }});
+              }}>ACCEPT THE CHALLENGE ▶</button>
+              <button type="button" className="secondary" onClick={() => setShowBakugoDialogue(false)}>NOT YET</button>
+            </section>
+          </div>
+        )}
+
         <div className="wc-tourney-confetti" aria-hidden="true">
           {Array.from({ length: 24 }, (_, index) => (
             <i
