@@ -3556,3 +3556,45 @@ body {
 .bakugo-overdrive-toggle input { accent-color: #ff572b; margin-right: 5px; }
 .bakugo-overdrive-toggle small { color: #ffb18d; font-size: 0.62rem; }
 .bakugo-overdrive-toggle:has(input:disabled) { opacity: 0.48; cursor: not-allowed; }
+
+
+/* Desktop 1v1: give the attack shelf enough vertical room to show mana cost,
+   uses, and cooldown without clipping the lower half of each card. */
+@media (min-width:701px) and (min-height:721px) {
+  #battleLayout {
+    grid-template-rows:clamp(36px,5dvh,42px) minmax(0,1fr) clamp(360px,36dvh,390px) !important;
+  }
+  #battleLayout > #battleAttackPanel {
+    min-height:360px !important;
+    overflow:visible;
+  }
+  #battleLayout #attackSection,
+  #battleLayout #attack,
+  #battleLayout #attackBody {
+    min-height:0;
+    overflow:visible;
+  }
+  #battleLayout #attackBody {
+    padding:7px 10px 10px;
+  }
+  #battleLayout #attackList {
+    min-height:270px;
+    padding:5px 5px 12px;
+    overflow-x:auto;
+    overflow-y:visible;
+  }
+  #battleLayout .attack-card-wrapper {
+    height:260px;
+    min-height:260px;
+  }
+  #battleLayout .attack-card {
+    height:260px;
+    min-height:260px;
+    overflow:visible;
+  }
+  #battleLayout .attack-card .attack-image {
+    flex-basis:66px;
+    height:66px;
+    min-height:66px;
+  }
+}
