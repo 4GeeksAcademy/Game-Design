@@ -591,7 +591,8 @@ export default function LocalPvPBattle() {
         {showRoundIntro && <div className="local-pvp-round-intro">ROUND {round}<span>PLAYER 1 VS PLAYER 2</span></div>}
 
         {isPaused && !isFinal && <section className="local-pvp-pause-overlay" role="dialog" aria-modal="true"><div className="local-pvp-pause-panel"><span>WILD CARDS</span><h2>PAUSED</h2><button onClick={() => setIsPaused(false)}>RESUME MATCH</button><button onClick={resetMatch}>RESTART MATCH</button><button onClick={() => navigate("/character-select")}>CHARACTER SELECT</button><button onClick={() => navigate("/")}>MAIN MENU</button></div></section>}
-        {isFinal && <div className="local-pvp-result"><p>{phase === "victory" ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!"}</p><button onClick={resetMatch}>REMATCH</button><button onClick={() => navigate("/")}>MAIN MENU</button></div>}
+        {isPaused && !isFinal && <section className="local-pvp-pause-overlay" role="dialog" aria-modal="true"><div className="local-pvp-pause-panel"><span>WILD CARDS</span><h2>PAUSED</h2><button onClick={() => setIsPaused(false)}>RESUME MATCH</button><button onClick={resetMatch}>RESTART MATCH</button><button onClick={() => navigate("/character-select")}>CHARACTER SELECT</button><button onClick={() => navigate("/")}>MAIN MENU</button></div></section>}
+      {isFinal && <div className="local-pvp-result"><p>{phase === "victory" ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!"}</p><button onClick={resetMatch}>REMATCH</button><button onClick={() => navigate("/")}>MAIN MENU</button></div>}
       </main>
     );
   }
@@ -600,7 +601,7 @@ export default function LocalPvPBattle() {
     <main className="team-battle local-pvp-screen">
       <FestivalChallengePopup />
       <header className="local-pvp-header">
-        <button onClick={() => navigate("/character-select")}>← CHARACTER SELECT</button>
+        <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ PAUSE</button>
         <div><strong>ROUND {round}</strong><span>{isTeamMatch ? "2 VS 2 LOCAL PVP" : "1 VS 1 LOCAL PVP"}</span></div>
         <div className={turnTime <= 5 ? "timer-danger" : ""}><small>{activeSide === "player" ? "PLAYER 1" : "PLAYER 2"} TURN</small><strong>{turnTime}s</strong></div>
       </header>
