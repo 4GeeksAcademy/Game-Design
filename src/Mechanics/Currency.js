@@ -1,6 +1,7 @@
 const CURRENCY_KEY = "fightersArenaCoins";
 const UNLOCKED_KEY = "fightersArenaUnlockedCharacters";
 const YORUICHI_SECRET_KEY = "wildCardsYoruichiSecretUnlocked";
+const BAKUGO_SECRET_KEY = "wildCardsBakugoBracketSecretUnlocked";
 
 
 
@@ -50,8 +51,8 @@ export function getUnlockedCharacters() {
       if (Array.isArray(parsed)) {
         return [...new Set(parsed)].filter(
           (characterId) =>
-            characterId !== "yoruichi" ||
-            localStorage.getItem(YORUICHI_SECRET_KEY) === "true",
+            (characterId !== "yoruichi" || localStorage.getItem(YORUICHI_SECRET_KEY) === "true") &&
+            (characterId !== "bakugo" || localStorage.getItem(BAKUGO_SECRET_KEY) === "true"),
         );
       }
     }
@@ -63,9 +64,8 @@ export function getUnlockedCharacters() {
 }
 
 export function unlockCharacter(characterId) {
-  if (characterId === "yoruichi") {
-    localStorage.setItem(YORUICHI_SECRET_KEY, "true");
-  }
+  if (characterId === "yoruichi") localStorage.setItem(YORUICHI_SECRET_KEY, "true");
+  if (characterId === "bakugo") localStorage.setItem(BAKUGO_SECRET_KEY, "true");
   const unlocked = getUnlockedCharacters();
 
   if (unlocked.includes(characterId)) {
