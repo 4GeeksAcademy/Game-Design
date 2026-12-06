@@ -117,7 +117,6 @@ export default function LocalPvPBattle() {
   const [turnTime, setTurnTime] = useState(TURN_SECONDS);
   const [defenseTime, setDefenseTime] = useState(DEFENSE_SECONDS);
   const [pendingAttack, setPendingAttack] = useState(null);
-  const [attackQueue, setAttackQueue] = useState([]);
   const [attackPhaseComplete, setAttackPhaseComplete] = useState(false);
   const [combatLog, setCombatLog] = useState(["ROUND 1 — PLAYER 1'S TURN"]);
   const [targetIds, setTargetIds] = useState({});
@@ -125,7 +124,6 @@ export default function LocalPvPBattle() {
   const [showRoundIntro, setShowRoundIntro] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
   const resolvedRef = useRef(false);
-  const attackQueueRef = useRef([]);
   const turnTimeRef = useRef(TURN_SECONDS);
   const defenseTimeRef = useRef(DEFENSE_SECONDS);
 
@@ -315,8 +313,6 @@ export default function LocalPvPBattle() {
     }
     setActiveSide(nextSide);
     resolvedRef.current = false;
-    attackQueueRef.current = [];
-    setAttackQueue([]);
     setPendingAttack(null);
     setAttackPhaseComplete(false);
     setPhase("fighting");
@@ -333,14 +329,7 @@ export default function LocalPvPBattle() {
       ),
     }));
     setAttackPhaseComplete(true);
-    if (attackQueueRef.current.length > 0) {
-      setPendingAttack(attackQueueRef.current[0]);
-      setPhase("defending");
-      defenseTimeRef.current = DEFENSE_SECONDS;
-      setDefenseTime(DEFENSE_SECONDS);
-    } else {
-      advanceTeamTurn();
-    }
+    advanceTeamTurn();
   };
 
   const chooseTarget = (fighterId, targetId) => {
@@ -355,15 +344,13 @@ export default function LocalPvPBattle() {
         !attack || !canUseAttack(attack)) return;
     const attacksUsedThisRound = attacker.attacks.filter(
       (move) => move.state === false,
-    ).length + attackQueueRef.current.filter((entry) => entry.attackerId === fighterId).length;
+    ).length;
     if (round === 1 && attacksUsedThisRound >= 4) {
       addLog(`${attacker.name} has reached the 4-attack opening limit.`);
       return;
     }
     const cost = getModifiedAttackStat(attack, attacker, "cost");
-    const queuedForFighter = attackQueueRef.current.filter((entry) => entry.attackerId === fighterId);
-    const reservedMana = queuedForFighter.reduce((total, entry) => total + entry.cost, 0);
-    if (attacker.mana - reservedMana < cost) {
+    if (attacker.mana < cost) {
       addLog(`${attacker.name} does not have enough mana.`);
       return;
     }
@@ -408,11 +395,7 @@ export default function LocalPvPBattle() {
       addLog("Choose a living opponent first.");
       return;
     }
-    if (queuedForFighter.some((entry) => entry.attackIndex === attackIndex)) {
-      addLog("That attack is already in your queue.");
-      return;
-    }
-    const queued = {
+    const incoming = {
       attackerId: fighterId,
       targetId,
       attackIndex,
@@ -424,10 +407,12 @@ export default function LocalPvPBattle() {
       hasHeal: Boolean(attack.heal),
       selectedAttackIds,
     };
-    const nextQueue = [...attackQueueRef.current, queued];
-    attackQueueRef.current = nextQueue;
-    setAttackQueue(nextQueue);
-    addLog(`${attacker.name} queued ${attack.name} against ${target.name}.`);
+    resolvedRef.current = false;
+    defenseTimeRef.current = DEFENSE_SECONDS;
+    setDefenseTime(DEFENSE_SECONDS);
+    setPendingAttack(incoming);
+    setPhase("defending");
+    addLog(`${attacker.name} used ${attack.name}. ${target.name}, defend!`);
   };
 
   const resolveAttack = (choice) => {
@@ -444,18 +429,9 @@ export default function LocalPvPBattle() {
     const attack = attacker?.attacks?.[pendingAttack.attackIndex];
     if (!attacker || !defender || !attack || !canUseAttack(attack) ||
         (choice === "defend" && getModifiedCharacterStat(defender, "cooldown") <= 0)) {
-      const remainingQueue = attackQueueRef.current.slice(1);
-      attackQueueRef.current = remainingQueue;
-      setAttackQueue(remainingQueue);
-      if (remainingQueue.length) {
-        setPendingAttack(remainingQueue[0]);
-        resolvedRef.current = false;
-        defenseTimeRef.current = DEFENSE_SECONDS;
-        setDefenseTime(DEFENSE_SECONDS);
-      } else {
-        setPendingAttack(null);
-        advanceTeamTurn();
-      }
+      setPendingAttack(null);
+      setPhase("fighting");
+      resolvedRef.current = false;
       return;
     }
     const allFighters = [...next.player, ...next.opponent];
@@ -508,28 +484,16 @@ export default function LocalPvPBattle() {
           : `${attack.name} dealt ${damage} damage.`);
       if (defender.health <= 0) addLog(`${defender.name} is K.O.!`);
     }
-    const remainingQueue = attackQueueRef.current.slice(1);
-    attackQueueRef.current = remainingQueue;
-    setAttackQueue(remainingQueue);
     const playerAlive = next.player.some((fighter) => fighter?.health > 0);
     const opponentAlive = next.opponent.some((fighter) => fighter?.health > 0);
     if (!playerAlive || !opponentAlive) {
       setPendingAttack(null);
-      attackQueueRef.current = [];
-      setAttackQueue([]);
       setPhase(playerAlive ? "victory" : "defeat");
       return;
     }
-    if (remainingQueue.length > 0) {
-      setPendingAttack(remainingQueue[0]);
-      resolvedRef.current = false;
-      defenseTimeRef.current = DEFENSE_SECONDS;
-      setDefenseTime(DEFENSE_SECONDS);
-      setPhase("defending");
-    } else {
-      setPendingAttack(null);
-      advanceTeamTurn();
-    }
+    setPendingAttack(null);
+    resolvedRef.current = false;
+    setPhase("fighting");
   };
 
   const resetMatch = () => {
@@ -544,8 +508,6 @@ export default function LocalPvPBattle() {
     setTurnTime(TURN_SECONDS);
     setPendingAttack(null);
     resolvedRef.current = false;
-    attackQueueRef.current = [];
-    setAttackQueue([]);
     setAttackPhaseComplete(false);
     setPhase("fighting");
     setIsPaused(false);
@@ -619,7 +581,7 @@ export default function LocalPvPBattle() {
         <header className="local-pvp-header local-pvp-match-header">
           <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ</button>
           <div><strong>ROUND {round}</strong><span>1 VS 1 LOCAL PVP</span></div>
-          <div className="local-pvp-active-clock"><small>{activeSide === "player" ? "PLAYER 1 TURN" : "PLAYER 2 TURN"}</small><strong>{turnTime}s</strong></div><div className="local-pvp-queue-counter"><strong>{attackQueue.length}</strong><span>QUEUED</span></div>
+          <div className="local-pvp-active-clock"><small>{activeSide === "player" ? "PLAYER 1 TURN" : "PLAYER 2 TURN"}</small><strong>{turnTime}s</strong></div>
         </header>
         <div className="local-pvp-split-screen">
           {renderPlayerPane(playerTwo, playerOne, "player2", playerTwoActive, "local-pvp-player-two")}
