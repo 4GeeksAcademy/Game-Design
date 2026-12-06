@@ -3726,3 +3726,50 @@ body {
 }
 @keyframes bakugo-overdrive-readout {from{filter:brightness(.92);box-shadow:0 0 7px #ff6b2870}to{filter:brightness(1.18);box-shadow:0 0 16px #ff9b35,0 0 24px #ff4a1e66}}
 @media(prefers-reduced-motion:reduce){#battleLayout .bakugo-overdrive-card-info.is-ready{animation:none}}
+
+
+/* Keep Bakugo's passive banner from being flex-shrunk by the attack carousel. */
+#battleLayout #attackBody > .bakugo-passive-status {
+  box-sizing:border-box;
+  display:flex;
+  flex:0 0 auto !important;
+  flex-shrink:0 !important;
+  width:100%;
+  min-height:42px;
+  height:auto;
+  max-height:none;
+  align-items:center;
+  justify-content:center;
+  gap:4px 12px;
+  margin:0 0 9px;
+  padding:7px 12px;
+  overflow:visible;
+  line-height:1.35;
+  white-space:normal;
+  text-align:center;
+}
+#battleLayout #attackBody > .bakugo-passive-status strong,
+#battleLayout #attackBody > .bakugo-passive-status span {
+  display:inline-block;
+  flex:0 1 auto;
+  min-width:0;
+  line-height:1.35;
+  overflow:visible;
+  white-space:normal;
+  text-overflow:clip;
+}
+#battleLayout #attackBody > #attackList {
+  flex:1 1 0%;
+  min-height:0;
+}
+@media (max-width:700px) {
+  #battleLayout #attackBody > .bakugo-passive-status {
+    min-height:46px;
+    padding:7px 8px;
+    gap:3px 7px;
+    font-size:clamp(9px,2.4vw,11px);
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  #battleLayout #attackBody > .bakugo-passive-status::after { animation:none; }
+}
