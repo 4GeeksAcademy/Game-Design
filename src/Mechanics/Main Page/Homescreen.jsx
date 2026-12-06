@@ -30,7 +30,7 @@ const STARTER_OPTIONS = [
 // TEMPORARY FEATURE SWITCH:
 // Set to true to show the LOCAL 2 PLAYERS button in the Multiplayer menu.
 // Set to false to hide it while the local PvP interface is being polished.
-const ENABLE_LOCAL_MULTIPLAYER = true;
+const ENABLE_LOCAL_MULTIPLAYER = false;
 
 function Homescreen() {
   const navigate = useNavigate();

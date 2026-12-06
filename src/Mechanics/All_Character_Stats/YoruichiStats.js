@@ -108,7 +108,7 @@ const Yoruichi = {
     {
       name: "Shunko: Raiju Senkei",
       locked: true,
-      unlockCost: 5000,
+      unlockCost: 500000,
       image: Attack6,
       damage: 35,
       cost: 30,
@@ -128,7 +128,7 @@ const Yoruichi = {
     {
       name: "Shunko: Lightning Release",
       locked: true,
-      unlockCost: 10000,
+      unlockCost: 1000000,
       image: Attack3,
       damage: 12,
       cost: 37,
@@ -136,10 +136,7 @@ const Yoruichi = {
       state: true,
       buffRequiresHit: true,
       buff: {
-        agility: 3,
-        defense: 3,
-        mana: 2,
-        manaRegen: 3,
+        cooldown: 1,
       },
       // STUN CONFIGURATION
       stun: {
