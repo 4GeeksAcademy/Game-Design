@@ -107,6 +107,7 @@ const Bakugo = {
       speed: 62,
       cost: 12,
       state: true,
+      turnCooldown: 2,
       debuffRequiresHit: true,
       debuff: {
         defense: 2,
@@ -139,6 +140,7 @@ const Bakugo = {
       cost: 17,
       state: true,
       overdrive: true,
+      turnCooldown: 3,
       debuffRequiresHit: true,
       debuff: {
        health: 9,
@@ -166,7 +168,7 @@ const Bakugo = {
       name: "Blast Rush Turbo",
       image: BakugoAttackImage7,
       damage: 32,
-      speed: 85,
+      speed: 87,
       cost: 30,
       state: true,
       overdrive: true,
@@ -181,7 +183,7 @@ const Bakugo = {
       cost: 31,
       state: true,
       overdrive: true,
-      turnCooldown: 1,
+      turnCooldown: 3,
       debuffRequiresHit: true,
       debuff: {
         defense: 9,
@@ -214,6 +216,7 @@ const Bakugo = {
       state: true,
       locked: true,
       unlockCost: 1200000,
+      uses:2,
       overdrive: true,
       debuffRequiresHit: true,
       debuff: {
@@ -233,7 +236,7 @@ const Bakugo = {
       state: true,
       locked: true,
       unlockCost: 500000,
-      uses: 1,
+      uses: 3,
       overdrive: true,
       debuff: {health: 30,},
       description: "Bakugo plants his Grenadier Bracer against the ground and releases a massive explosion that blasts away nearby obstacles.",
