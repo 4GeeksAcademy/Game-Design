@@ -44,9 +44,9 @@ const Bakugo = {
   overdrive: {
     enabled: true,
     stages: [
-      { healthPercent: 75, healthCost: 3, damageBonus: 10, speedBonus: 10 },
-      { healthPercent: 50, healthCost: 5, damageBonus: 20, speedBonus: 30 },
-      { healthPercent: 25, healthCost: 8, damageBonus: 35, speedBonus: 70 },
+      { healthPercent: 75, healthCost: 3, damageBonus: 10, speedBonus: 5 },
+      { healthPercent: 50, healthCost: 5, damageBonus: 20, speedBonus: 10 },
+      { healthPercent: 25, healthCost: 8, damageBonus: 35, speedBonus: 20 },
     ],
   },
 
