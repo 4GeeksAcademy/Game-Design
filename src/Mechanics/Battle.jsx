@@ -1597,6 +1597,11 @@ const stunOptions = {
                     <span className="attack-warning-dot" />
                   </div>
 
+                  {opponent?.id === "bakugo" && opponent.passives?.explosiveAdrenaline?.enabled && (
+                    <div className={`bakugo-cpu-attack-status ${getBakugoPassiveStage(opponent) ? "is-active" : "is-dormant"}`}>
+                      💥 EXPLOSIVE ADRENALINE {getBakugoPassiveStage(opponent) ? `· STAGE ${Number(getBakugoPassiveStage(opponent).healthPercent) <= 20 ? 3 : Number(getBakugoPassiveStage(opponent).healthPercent) <= 45 ? 2 : 1} ACTIVE` : "· DORMANT"}
+                    </div>
+                  )}
                   <div
                     id="defenseTimer"
                     className={
