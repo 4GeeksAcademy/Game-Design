@@ -613,3 +613,7 @@
 .wcl-coin-reward-card p{font-size:11px;letter-spacing:.17em;color:#ffe2a0}.wcl-coin-reward-card h2{font-size:clamp(24px,5vw,34px);color:#fff}.wcl-coin-reward-card>strong{display:block;margin:12px 0;color:#ffdc72;font-size:clamp(34px,7vw,52px);text-shadow:0 0 18px rgba(255,211,100,.5)}.wcl-coin-reward-card>span:not(.wcl-coin-reward-symbol){display:block;margin-bottom:20px;font-size:10px;letter-spacing:.12em;color:#c9eaff}
 @keyframes wclRewardPop{from{opacity:0;transform:scale(.82) translateY(24px)}to{opacity:1;transform:scale(1) translateY(0)}}
 @keyframes wclCoinSpin{from{transform:rotateY(180deg) scale(.4)}to{transform:rotateY(0) scale(1)}}
+
+.wcl-message{position:relative;overflow:hidden;border:1px solid #f6bd62;border-left:4px solid #ffd36f;border-radius:9px;background:linear-gradient(110deg,#38200e,#142033);color:#ffe7b0;padding:14px 18px;font-weight:900;box-shadow:0 0 20px #ffb84b44;animation:wcSecretUnlockAnnouncement .75s cubic-bezier(.16,1,.3,1) both}
+.wcl-message:after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(100deg,transparent,#fff6 50%,transparent);animation:wcSecretUnlockShine 1.3s .25s ease-out both}
+@keyframes wcSecretUnlockAnnouncement{from{opacity:0;transform:translateY(20px) scale(.94);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}@keyframes wcSecretUnlockShine{to{transform:translateX(120%)}}

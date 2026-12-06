@@ -397,7 +397,18 @@ function BattleMatch() {
 
   const [knockout, setKnockout] = useState(() => savedCompletedBattle?.knockout ?? null);
   const [showResults, setShowResults] = useState(() => Boolean(savedCompletedBattle));
+  const isBakugoSecretChallenge = Boolean(levelConfig.bracketBakugoChallenge);
+  const isYoruichiSecretChallenge = Boolean(levelConfig.leaderboardYoruichiChallenge);
+  const isSecretCharacterChallenge = isBakugoSecretChallenge || isYoruichiSecretChallenge;
+  const [showSecretEnding, setShowSecretEnding] = useState(false);
+  const [secretEndingDismissed, setSecretEndingDismissed] = useState(false);
   const [isKnockoutFadingOut, setIsKnockoutFadingOut] = useState(false);
+  useEffect(() => {
+    if (isSecretCharacterChallenge && knockout && showResults && !secretEndingDismissed) {
+      setShowSecretEnding(true);
+    }
+  }, [isSecretCharacterChallenge, knockout, showResults, secretEndingDismissed]);
+
 
   const [isRoundIntroFadingOut, setIsRoundIntroFadingOut] = useState(false);
 
@@ -1511,6 +1522,29 @@ const stunOptions = {
           </div>
 
           <p className="battle-finish-footer">MATCH COMPLETE</p>
+        </div>
+      )}
+
+      {showSecretEnding && knockout && isSecretCharacterChallenge && (
+        <div className={`wc-secret-ending-overlay ${knockout.defeatedTeam === "opponent" ? "is-victory" : "is-defeat"}`} role="dialog" aria-modal="true" aria-live="assertive">
+          <div className="wc-secret-ending-lightning" aria-hidden="true" />
+          <div className="wc-secret-ending-particles" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/></div>
+          <div className="wc-secret-ending-content">
+            <p className="wc-secret-ending-eyebrow">{isBakugoSecretChallenge ? "THE EXPLOSION HERO" : "THE SECRET CHAMPION"}</p>
+            <div className="wc-secret-ending-portrait-wrap">
+              <img src={opponent.image} alt={opponent.name} />
+              <span>{knockout.defeatedTeam === "opponent" ? "✦" : "⚡"}</span>
+            </div>
+            <h1>{knockout.defeatedTeam === "opponent" ? "A NEW LEGEND RISES" : "THE CHALLENGE ENDS"}</h1>
+            <h2>{knockout.defeatedTeam === "opponent" ? "CHARACTER OBTAINED" : "CHALLENGE FAILED"}</h2>
+            <p>{knockout.defeatedTeam === "opponent"
+              ? `${opponent.name} has joined your Wild Cards roster!`
+              : `${opponent.name} remains a secret fighter. Return when you're ready to challenge them again.`}</p>
+            <div className="wc-secret-ending-divider" />
+            <button type="button" onClick={() => { setShowSecretEnding(false); setSecretEndingDismissed(true); }}>
+              CONTINUE <span aria-hidden="true">▶</span>
+            </button>
+          </div>
         </div>
       )}
 

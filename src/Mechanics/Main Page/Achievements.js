@@ -1,5 +1,6 @@
 import RockLeeArena from "../../assets/img/RockLeeArena.jpg";
 import YoruichiArenaImage from "../../assets/img/Yoruichi.png";
+import BakugoAchievementImage from "../../assets/img/Bakugo.png";
 import MinaMaidSkin from "../../assets/Skins/Animated/Mina Ashido’s Playful Maid Card.gif";
 import UsoppGangstaSkin from "../../assets/Skins/Animated/Usopp in a Golden Graffiti Alley.gif";
 import { addCoins } from "../Currency.js";
@@ -75,7 +76,7 @@ export const ACHIEVEMENTS = {
     category: "BRACKET TOURNAMENT",
     description: "You survived the explosive challenge and earned Bakugo respect.",
     requirement: "Win the hidden Bakugo challenge on HARD difficulty after winning a Bracket Tournament.",
-    artwork: achievementArt("💥", "#ff8738", "#45190c"),
+    artwork: BakugoAchievementImage,
   },
   "first-victory": {
     id: "first-victory",
