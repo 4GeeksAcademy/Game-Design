@@ -1394,8 +1394,8 @@ const stunOptions = {
       )}
       {!knockout && <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>}
       {isPaused && <BattlePauseMenu
-        tournamentMode={Boolean(levelConfig.tournament || levelConfig.leaderboardTournament || levelConfig.leaderboardYoruichiChallenge)}
-        showRematch={!isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament && !levelConfig.leaderboardYoruichiChallenge && !levelConfig.localPvP && !levelConfig.localCoop && !levelConfig.watchMode}
+        tournamentMode={Boolean(levelConfig.tournament || levelConfig.leaderboardTournament || levelConfig.leaderboardYoruichiChallenge || levelConfig.bracketBakugoChallenge)}
+        showRematch={!isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament && !levelConfig.leaderboardYoruichiChallenge && !levelConfig.bracketBakugoChallenge && !levelConfig.localPvP && !levelConfig.localCoop && !levelConfig.watchMode}
         onSettingsChange={setDisplaySettings}
         onResume={() => setIsPaused(false)}
         onRestart={resetBattle}
