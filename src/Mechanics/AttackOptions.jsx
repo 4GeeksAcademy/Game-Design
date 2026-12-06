@@ -402,6 +402,7 @@ function AttackOptions({
       const overdriveStage = attack?.overdrive ? getOverdriveStage(character) : null;
       // Automatically apply the highest eligible Overdrive stage when affordable.
       const overdriveActivated = Boolean(
+        attack?.overdrive &&
         overdriveStage &&
         Number(character.health) > Math.max(0, Number(overdriveStage.healthCost) || 0)
       );
@@ -437,7 +438,7 @@ function AttackOptions({
       handleAttack(index, [], overdriveActivated);
     },
     [
-      character.attacks,
+      character,
       opponent.attacks,
       currentTurn,
       openingTurnAttackLimitReached,
@@ -588,6 +589,22 @@ ${character.id === "bakugo" && getBakugoPassiveStage(character) && Number(getBak
                         </span>
                       </div>
 
+                      {attack.overdrive && character.id === "bakugo" && (
+                        <div className={`bakugo-overdrive-card-info ${overdriveStage ? "is-ready" : "is-locked"}`}>
+                          {overdriveStage ? (
+                            <>
+                              <strong>💥 OVERDRIVE ACTIVE</strong>
+                              <span>HP SACRIFICE: −{overdriveStage.healthCost}</span>
+                              <span>+{overdriveStage.damageBonus} DAMAGE · +{overdriveStage.speedBonus} SPEED</span>
+                            </>
+                          ) : (
+                            <>
+                              <strong>⚡ OVERDRIVE</strong>
+                              <span>ACTIVATES AT {Math.max(...(character.overdrive?.stages ?? []).map((stage) => Number(stage.healthPercent) || 0))}% HP OR LOWER</span>
+                            </>
+                          )}
+                        </div>
+                      )}
                       <div className="attack-cost attack-resource-details">
                         <span className="attack-mana-cost">
                           COST: {modifiedCost} MANA
@@ -635,6 +652,7 @@ ${character.id === "bakugo" && getBakugoPassiveStage(character) && Number(getBak
             const selectedAttack = character.attacks[attackIndex];
             const activeStage = selectedAttack?.overdrive ? getOverdriveStage(character) : null;
             const autoOverdrive = Boolean(
+              selectedAttack?.overdrive &&
               activeStage &&
               Number(character.health) > Math.max(0, Number(activeStage.healthCost) || 0)
             );

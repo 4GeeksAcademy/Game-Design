@@ -3701,3 +3701,28 @@ body {
     animation:none !important;
   }
 }
+
+
+/* Explicit Overdrive availability and sacrifice readout on eligible Bakugo cards. */
+#battleLayout .bakugo-overdrive-card-info {
+  position:relative;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;
+  width:100%;margin:3px 0 5px;padding:5px 4px;border-radius:6px;
+  font-family:Oxanium,Arial,sans-serif;font-size:9px;font-weight:900;line-height:1.25;
+  letter-spacing:.045em;text-align:center;
+}
+#battleLayout .bakugo-overdrive-card-info strong {font-size:10px;letter-spacing:.09em;}
+#battleLayout .bakugo-overdrive-card-info.is-locked {
+  color:#ffcf9b;background:linear-gradient(100deg,#35190fdd,#6d3218dd,#35190fdd);
+  border:1px solid #a95b32;opacity:.82;
+}
+#battleLayout .bakugo-overdrive-card-info.is-ready {
+  color:#fff0bd;background:linear-gradient(100deg,#4b1608,#a83b12,#4b1608);
+  border:1px solid #ffca69;
+  box-shadow:0 0 10px #ff6b28a6,inset 0 0 10px #ffad382d;
+  animation:bakugo-overdrive-readout 1s ease-in-out infinite alternate;
+}
+#battleLayout .bakugo-overdrive-card-info.is-ready span:first-of-type {
+  color:#ff9c82;font-size:10px;text-shadow:0 0 7px #ff3b1b;
+}
+@keyframes bakugo-overdrive-readout {from{filter:brightness(.92);box-shadow:0 0 7px #ff6b2870}to{filter:brightness(1.18);box-shadow:0 0 16px #ff9b35,0 0 24px #ff4a1e66}}
+@media(prefers-reduced-motion:reduce){#battleLayout .bakugo-overdrive-card-info.is-ready{animation:none}}
