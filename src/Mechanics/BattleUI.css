@@ -3773,3 +3773,16 @@ body {
 @media(prefers-reduced-motion:reduce) {
   #battleLayout #attackBody > .bakugo-passive-status::after { animation:none; }
 }
+
+/* CPU-controlled Bakugo: mirrored portrait aura and incoming attack-option surge. */
+#battleLayout .opponent-fighter-section .bakugo-adrenaline-portrait{border-color:#ff8a32!important;}
+#battleLayout .bakugo-adrenaline-incoming{border:1px solid #ff963b!important;box-shadow:0 0 14px #ff642e88,inset 0 0 18px #ff642e30!important;background:linear-gradient(110deg,#301006,#77240d 48%,#301006)!important;}
+#battleLayout .bakugo-adrenaline-incoming.stage-2{animation:bakugo-overdrive-readout 1s ease-in-out infinite alternate;}
+#battleLayout .bakugo-adrenaline-incoming.stage-3{border-color:#ffe39a!important;animation:bakugo-adrenaline-card-pulse .7s ease-in-out infinite alternate;}
+#battleLayout .bakugo-cpu-attack-status{margin:5px 0;padding:7px 10px;border:1px solid #ff963b;border-radius:6px;background:linear-gradient(100deg,#321006,#84290d,#321006);color:#ffe2ac;text-align:center;font-size:11px;font-weight:1000;letter-spacing:.1em;text-shadow:0 0 8px #ff6a28;box-shadow:0 0 12px #ff642e66;}
+#battleLayout .bakugo-cpu-attack-status.is-active{animation:bakugo-adrenaline-badge .8s ease-in-out infinite alternate;}
+#battleLayout .bakugo-cpu-attack-status.is-dormant{opacity:.65;}
+@media(prefers-reduced-motion:reduce){#battleLayout .bakugo-cpu-attack-status{animation:none!important}}
+.wc-bakugo-secret-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 42%,#a43b1690,#080a12ed 65%);backdrop-filter:blur(8px)}
+.wc-bakugo-secret-card{width:min(560px,100%);max-height:92vh;overflow:auto;padding:28px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:#fff3df;background:linear-gradient(150deg,#28140f,#101722 62%,#2b1009);border:1px solid #ff9b43;border-radius:18px;box-shadow:0 0 24px #ff6a28aa,0 0 70px #ff3c1d55}
+.wc-bakugo-secret-card>p{margin:0;color:#ffc18b;font-weight:800;letter-spacing:.09em}.wc-bakugo-secret-card>img{width:116px;height:160px;object-fit:cover;border:2px solid #ff9b43;border-radius:10px;box-shadow:0 0 22px #ff6a28}.wc-bakugo-secret-card h2{margin:0;color:#ffe0a6;text-shadow:0 0 12px #ff5a1f;font-weight:1000}.wc-bakugo-secret-card strong{color:#fff}.wc-bakugo-secret-card button{width:min(360px,100%);padding:12px 18px;border:1px solid #ffb14d;border-radius:8px;color:#211006;background:linear-gradient(100deg,#ffcf69,#ff7c26);font-weight:1000}.wc-bakugo-secret-card button.secondary{color:#ffd4b0;background:#27140f;border-color:#96502e}.wc-bakugo-dialogue-card blockquote{margin:0;padding:12px;border-left:3px solid #ff8738;background:#ff8b2414;color:#fff0dc}.wc-bakugo-dialogue-art img{width:150px;height:180px;object-fit:cover;border-radius:10px;border:2px solid #ff8738;box-shadow:0 0 24px #ff6a28}.wc-bakugo-unlock-toast{position:fixed;z-index:10051;top:18px;left:50%;transform:translateX(-50%);padding:12px 20px;border:1px solid #ffad54;border-radius:10px;background:#35170f;color:#ffe4b5;box-shadow:0 0 20px #ff6a28;font-weight:900;text-align:center}
