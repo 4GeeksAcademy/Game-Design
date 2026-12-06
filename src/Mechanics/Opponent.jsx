@@ -1,5 +1,5 @@
 import React from "react";
-import { getModifiedCharacterStat } from "./Modifiers.js";
+import { getModifiedCharacterStat, getBakugoPassiveStage } from "./Modifiers.js";
 import "./BattleUI.css";
 import PoisonHUD from "./PoisonHUD.jsx";
 
@@ -47,6 +47,9 @@ function FighterInfo({ fighter }) {
 function Opponent({ opponent, setOpponent, combatEffect = null, isAttacking = false }) {
   const stunnedAttackCount = opponent.attacks.filter((attack) => (attack.stunned?.remainingRounds ?? 0) > 0).length;
   const hasStun = stunnedAttackCount > 0;
+  const adrenalineStage = getBakugoPassiveStage(opponent);
+  const adrenalineTier = !adrenalineStage ? 0 : Number(adrenalineStage.healthPercent) <= 20 ? 3 : Number(adrenalineStage.healthPercent) <= 45 ? 2 : 1;
+  const hasExplosiveAdrenaline = Boolean(opponent.passives?.explosiveAdrenaline?.enabled);
   return (
     <div id="opponentSection" className={`solo-fighter-section opponent-fighter-section ${isAttacking ? "opponent-is-attacking" : ""}`}>
       <div id="opponent" className="solo-fighter-unit battle-status-panel">
@@ -61,8 +64,9 @@ function Opponent({ opponent, setOpponent, combatEffect = null, isAttacking = fa
         </div>
         <div className="solo-hud-pointer" aria-hidden="true" />
         <div role="group" tabIndex={0} className={`solo-fighter-art ${combatEffect?.type ? `combat-effect-${combatEffect.type}` : ""}`} aria-label={`${opponent.name} fighter artwork. Hover or focus to view stats.`}>
-          <div className={`solo-portrait-wrapper ${hasStun ? "fighter-stunned" : ""}`}>
+          <div className={`solo-portrait-wrapper ${hasStun ? "fighter-stunned" : ""} ${hasExplosiveAdrenaline ? "bakugo-adrenaline-portrait" : ""} ${adrenalineTier ? `bakugo-adrenaline-tier-${adrenalineTier}` : "bakugo-adrenaline-dormant"}`}>
             <img id="opponentImage" src={opponent.image} alt={opponent.name} />
+            {hasExplosiveAdrenaline && <span className={`bakugo-adrenaline-aura ${adrenalineTier ? `active tier-${adrenalineTier}` : "dormant"}`}><b>💥 EXPLOSIVE ADRENALINE</b><small>{adrenalineTier ? `STAGE ${adrenalineTier} · POWER SURGING` : "AWAKENS BELOW 70% HP"}</small></span>}
             <PoisonHUD fighter={opponent} />
             {hasStun && <span className="solo-stun-status"><strong>STUNNED!</strong><small key={stunnedAttackCount}>{stunnedAttackCount} ATTACK{stunnedAttackCount === 1 ? "" : "S"} DISABLED</small></span>}
             {combatEffect?.target === "opponent" && ["debuff-drain", "damage"].includes(combatEffect.type) && <span key={combatEffect.id} className="durability-drain-visual" aria-hidden="true"><i /><i /><i /></span>}

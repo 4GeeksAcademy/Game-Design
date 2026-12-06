@@ -1,5 +1,5 @@
 import  Opponent  from "./Opponent.jsx";
-import { getModifiedCharacterStat, tickSelfModifiers } from "./Modifiers.js";
+import { getModifiedCharacterStat, tickSelfModifiers, getBakugoPassiveStage } from "./Modifiers.js";
 import { roster } from "./Main Page/CharacterSelection.jsx";
 import { getCharacterImage } from "./SkinManager.js";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -1394,13 +1394,15 @@ const stunOptions = {
       )}
       {!knockout && <button type="button" className="battle-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match"><span className="battle-pause-icon">Ⅱ</span><span>PAUSE</span></button>}
       {isPaused && <BattlePauseMenu
-        tournamentMode={Boolean(levelConfig.tournament || levelConfig.leaderboardTournament || levelConfig.leaderboardYoruichiChallenge)}
-        showRematch={!isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament && !levelConfig.leaderboardYoruichiChallenge && !levelConfig.localPvP && !levelConfig.localCoop && !levelConfig.watchMode}
+        tournamentMode={Boolean(levelConfig.tournament || levelConfig.leaderboardTournament || levelConfig.leaderboardYoruichiChallenge || levelConfig.bracketBakugoChallenge)}
+        showRematch={!isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament && !levelConfig.leaderboardYoruichiChallenge && !levelConfig.bracketBakugoChallenge && !levelConfig.localPvP && !levelConfig.localCoop && !levelConfig.watchMode}
         onSettingsChange={setDisplaySettings}
         onResume={() => setIsPaused(false)}
         onRestart={resetBattle}
         onCharacterSelect={() => navigate("/character-select", { state: location.state })}
-        onMainMenu={() => levelConfig.tournament
+        onMainMenu={() => levelConfig.bracketBakugoChallenge
+          ? navigate("/tournament", { state: { bracketBakugoTournament: levelConfig.bracketBakugoTournament, bracketBakugoResult: { won: false } } })
+          : levelConfig.tournament
           ? navigate("/tournament", {
               state: {
                 tournament: levelConfig.tournament,
@@ -1555,6 +1557,8 @@ const stunOptions = {
                   },
                 });
                 }
+              : levelConfig.bracketBakugoChallenge
+                ? () => navigate("/tournament", { state: { bracketBakugoTournament: levelConfig.bracketBakugoTournament, bracketBakugoResult: { won: knockout.defeatedTeam === "opponent" } } })
               : levelConfig.tournament
                 ? () => navigate("/tournament", {
             state: {
@@ -1580,7 +1584,7 @@ const stunOptions = {
             {aiAttack && showIncomingAttack && (
               <div
                 id="aiAttackSection"
-                className="incoming-attack-card"
+                className={`incoming-attack-card ${opponent?.id === "bakugo" && getBakugoPassiveStage(opponent) ? "bakugo-adrenaline-incoming" : ""} ${opponent?.id === "bakugo" && getBakugoPassiveStage(opponent) && Number(getBakugoPassiveStage(opponent).healthPercent) <= 20 ? "stage-3" : opponent?.id === "bakugo" && getBakugoPassiveStage(opponent) && Number(getBakugoPassiveStage(opponent).healthPercent) <= 45 ? "stage-2" : ""}`}
                 key={aiAttack.id ?? aiAttack.name}
               >
                 {/*
@@ -1593,6 +1597,11 @@ const stunOptions = {
                     <span className="attack-warning-dot" />
                   </div>
 
+                  {opponent?.id === "bakugo" && opponent.passives?.explosiveAdrenaline?.enabled && (
+                    <div className={`bakugo-cpu-attack-status ${getBakugoPassiveStage(opponent) ? "is-active" : "is-dormant"}`}>
+                      💥 EXPLOSIVE ADRENALINE {getBakugoPassiveStage(opponent) ? `· STAGE ${Number(getBakugoPassiveStage(opponent).healthPercent) <= 20 ? 3 : Number(getBakugoPassiveStage(opponent).healthPercent) <= 45 ? 2 : 1} ACTIVE` : "· DORMANT"}
+                    </div>
+                  )}
                   <div
                     id="defenseTimer"
                     className={

@@ -69,6 +69,14 @@ export const ACHIEVEMENTS = {
     reward: 100000,
     artwork: achievementArt("Ⅱ", "#ff8c55", "#402018"),
   },
+  "bakugo-secret-conqueror": {
+    id: "bakugo-secret-conqueror",
+    title: "THE EXPLOSION CHAMPION",
+    category: "BRACKET TOURNAMENT",
+    description: "You survived the explosive challenge and earned Bakugo respect.",
+    requirement: "Win the hidden Bakugo challenge on HARD difficulty after winning a Bracket Tournament.",
+    artwork: achievementArt("💥", "#ff8738", "#45190c"),
+  },
   "first-victory": {
     id: "first-victory",
     title: "FIRST BLOOD",
