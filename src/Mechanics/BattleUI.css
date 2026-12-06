@@ -3598,3 +3598,106 @@ body {
     min-height:66px;
   }
 }
+
+
+/* Bakugo — Explosive Adrenaline visual progression.
+   These effects are scoped to Bakugo and never alter combat values. */
+#battleLayout .bakugo-adrenaline-portrait {
+  isolation:isolate;
+  border-color:#ff8a32 !important;
+  box-shadow:0 0 0 1px #ff6b24aa,0 0 18px #ff5a1f88,0 0 38px #ff3b1680,inset 0 0 22px #ff5a1f30 !important;
+}
+#battleLayout .bakugo-adrenaline-portrait::before,
+#battleLayout .bakugo-adrenaline-portrait::after {
+  content:"";position:absolute;inset:-3px;z-index:4;border-radius:inherit;pointer-events:none;
+}
+#battleLayout .bakugo-adrenaline-portrait::before {
+  border:2px solid #ff9a43;opacity:.72;
+  box-shadow:0 0 9px #ff7b27,0 0 22px #ff4d1b;
+  animation:bakugo-adrenaline-ring 1.8s ease-in-out infinite;
+}
+#battleLayout .bakugo-adrenaline-portrait::after {
+  inset:0;z-index:2;
+  background:linear-gradient(115deg,transparent 12%,#ffb34a16 31%,#fff0 42%,#ff5b241f 57%,transparent 76%);
+  background-size:230% 100%;
+  animation:bakugo-adrenaline-heatwave 2.1s linear infinite;
+}
+#battleLayout .bakugo-adrenaline-portrait > img {
+  filter:drop-shadow(0 0 7px #ff6a28a8);
+  animation:bakugo-adrenaline-idle 2.8s ease-in-out infinite !important;
+}
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-dormant {
+  border-color:#a95b32 !important;
+  box-shadow:0 0 9px #ff6a282c !important;
+}
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-dormant::before,
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-dormant::after { animation:none;opacity:.22; }
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-tier-1 { --adrenaline-glow:14px; }
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-tier-2 { --adrenaline-glow:25px; }
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-tier-3 { --adrenaline-glow:38px; }
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-tier-2::before { border-width:3px;animation-duration:1.2s; }
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-tier-3::before { border-width:3px;animation-duration:.72s;opacity:1; }
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-tier-2 > img { filter:drop-shadow(0 0 10px #ff782d) drop-shadow(0 0 18px #ff401e); }
+#battleLayout .bakugo-adrenaline-portrait.bakugo-adrenaline-tier-3 > img { filter:drop-shadow(0 0 13px #ff9a35) drop-shadow(0 0 28px #ff401e); }
+#battleLayout .bakugo-adrenaline-aura {
+  position:absolute;z-index:6;top:8px;left:50%;display:flex;flex-direction:column;align-items:center;gap:2px;
+  width:max-content;max-width:calc(100% - 14px);padding:5px 10px;transform:translateX(-50%);
+  border:1px solid #ff9b45;border-radius:7px;color:#fff2df;
+  background:linear-gradient(110deg,#421508ed,#9b310fe8,#421508ed);
+  box-shadow:0 0 10px #ff6a28aa,0 3px 12px #0009;
+  font-family:Oxanium,Arial,sans-serif;text-align:center;pointer-events:none;
+}
+#battleLayout .bakugo-adrenaline-aura b {font-size:clamp(8px, .75vw, 11px);font-weight:1000;letter-spacing:.08em;text-shadow:0 0 8px #ffb15c;}
+#battleLayout .bakugo-adrenaline-aura small {font-size:8px;font-weight:900;letter-spacing:.1em;color:#ffc18b;}
+#battleLayout .bakugo-adrenaline-aura.dormant {opacity:.66;filter:saturate(.55);box-shadow:0 0 5px #ff6a2844;}
+#battleLayout .bakugo-adrenaline-aura.tier-2 {box-shadow:0 0 16px #ff6a28,0 0 28px #ff3d1b88;}
+#battleLayout .bakugo-adrenaline-aura.tier-3 {border-color:#fff0a6;box-shadow:0 0 18px #ffb13b,0 0 38px #ff351e;animation:bakugo-adrenaline-badge .72s ease-in-out infinite alternate;}
+@keyframes bakugo-adrenaline-ring {0%,100%{opacity:.45;transform:scale(.995)}50%{opacity:1;transform:scale(1.018)}}
+@keyframes bakugo-adrenaline-heatwave {from{background-position:130% 0}to{background-position:-130% 0}}
+@keyframes bakugo-adrenaline-idle {0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.012)}}
+@keyframes bakugo-adrenaline-badge {from{filter:brightness(1)}to{filter:brightness(1.35)}}
+
+/* Active attack options inherit the same rising heat and explosive edge. */
+#battleLayout .bakugo-passive-status {
+  position:relative;overflow:hidden;
+  border:1px solid #ff8b32;border-left:5px solid #ff4b1f;
+  background:linear-gradient(105deg,#321006,#7a250d 48%,#301006);
+  box-shadow:0 0 12px #ff5a244d,inset 0 0 15px #ff7a241c;
+}
+#battleLayout .bakugo-passive-status::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 25%,#ffd18b2b 48%,transparent 70%);
+  background-size:220% 100%;animation:bakugo-adrenaline-heatwave 2.4s linear infinite;
+}
+#battleLayout .bakugo-passive-status.is-active {border-color:#ffb04d;box-shadow:0 0 16px #ff6a287a,inset 0 0 18px #ff7a2430;}
+#battleLayout .bakugo-passive-status.is-active strong {color:#fff0a8;text-shadow:0 0 9px #ff8b32,0 0 18px #ff4b1f;}
+#battleLayout .bakugo-passive-status.stage-2 {box-shadow:0 0 22px #ff6720aa,inset 0 0 24px #ff7a2445;}
+#battleLayout .bakugo-passive-status.stage-3 {border-color:#ffe39a;box-shadow:0 0 28px #ff8b25,inset 0 0 28px #ff4b1f70;animation:bakugo-adrenaline-badge .65s ease-in-out infinite alternate;}
+#battleLayout .bakugo-adrenaline-attack {
+  border-color:#ff8538 !important;
+  background:linear-gradient(155deg,#382013,#17101a 58%,#2c100b) !important;
+  box-shadow:0 0 8px #ff642e55,inset 0 0 12px #ff642e18,0 5px 12px #0008 !important;
+}
+#battleLayout .bakugo-adrenaline-attack::before {
+  content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(110deg,transparent 22%,#ffb34a22 46%,transparent 66%);
+  background-size:230% 100%;animation:bakugo-adrenaline-heatwave 2.8s linear infinite;
+}
+#battleLayout .bakugo-adrenaline-attack:not(:disabled):hover {
+  border-color:#ffd17b !important;box-shadow:0 0 14px #ff8a32,0 0 25px #ff4a1e77 !important;
+}
+#battleLayout .bakugo-adrenaline-attack-stage-2 {box-shadow:0 0 12px #ff642e99,inset 0 0 15px #ff642e30 !important;}
+#battleLayout .bakugo-adrenaline-attack-stage-3 {border-color:#ffd88a !important;animation:bakugo-adrenaline-card-pulse .85s ease-in-out infinite alternate;}
+#battleLayout .bakugo-adrenaline-attack-stage-3::after {
+  content:"";position:absolute;z-index:3;top:0;right:0;width:9px;height:9px;border-radius:50%;
+  background:#fff0a6;box-shadow:0 0 8px 3px #ff8b32,0 0 16px #ff3d1b;pointer-events:none;
+}
+@keyframes bakugo-adrenaline-card-pulse {from{box-shadow:0 0 9px #ff642e99,inset 0 0 12px #ff642e22}to{box-shadow:0 0 22px #ff9c35,inset 0 0 22px #ff642e55}}
+@media(prefers-reduced-motion:reduce) {
+  #battleLayout .bakugo-adrenaline-portrait::before,#battleLayout .bakugo-adrenaline-portrait::after,
+  #battleLayout .bakugo-adrenaline-portrait > img,#battleLayout .bakugo-adrenaline-aura,
+  #battleLayout .bakugo-passive-status::after,#battleLayout .bakugo-passive-status.stage-3,
+  #battleLayout .bakugo-adrenaline-attack::before,#battleLayout .bakugo-adrenaline-attack-stage-3 {
+    animation:none !important;
+  }
+}
