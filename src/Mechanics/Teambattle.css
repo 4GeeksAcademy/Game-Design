@@ -5511,3 +5511,140 @@ battlefield > .local-coop-incoming {
     height: auto;
   }
 }
+
+
+/* ==========================================================
+   QUICK 2v2 — RESTORE BREATHING ROOM AND ALIGN ATTACK CARDS
+   Keep a visible separation between the fighter stage and
+   attack options, then use a fixed horizontal card rail like
+   the 1v1 attack list. All rules are Quick Battle desktop only.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle {
+    gap: 14px;
+  }
+
+  .team-battle.is-quick-battle > .battlefield {
+    flex-basis: clamp(340px, 43dvh, 400px);
+    height: clamp(340px, 43dvh, 400px) !important;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom {
+    min-height: 260px;
+    gap: 12px;
+  }
+
+  .team-battle.is-quick-battle .player-attack-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 7px 10px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-grid {
+    display: grid;
+    flex: 1 1 auto;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(112px, 8vw, 132px);
+    grid-auto-rows: 220px;
+    align-content: start;
+    justify-content: start;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+    padding: 6px 7px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .team-battle.is-quick-battle .team-attack-wrapper {
+    width: 100%;
+    min-width: 0;
+    min-height: 220px;
+    height: 220px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card {
+    display: flex;
+    width: 100%;
+    height: 220px;
+    min-width: 0;
+    min-height: 220px;
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 6px;
+    overflow: hidden;
+    border-radius: 10px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-image,
+  .team-battle.is-quick-battle .team-attack-card .team-attack-image-placeholder {
+    flex: 0 0 58px;
+    width: 100%;
+    height: 58px;
+    min-height: 58px;
+    max-height: 58px;
+    object-fit: cover;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-name {
+    display: -webkit-box;
+    flex: 0 0 auto;
+    min-height: 24px;
+    max-height: 24px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 9px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-damage,
+  .team-battle.is-quick-battle .team-attack-card .team-attack-speed {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: center;
+    min-height: 17px;
+    padding: 3px 2px;
+    font-size: 8px;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-cost {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    margin-top: auto;
+    padding: 4px 3px;
+    font-size: 7px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-cost > span {
+    display: block;
+    min-width: 0;
+    font-size: 7px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+}
