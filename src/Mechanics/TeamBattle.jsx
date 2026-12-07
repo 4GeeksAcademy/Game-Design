@@ -427,7 +427,6 @@ export default function TeamBattle() {
   const navigate = useNavigate();
   const levelConfig = location.state ?? {};
   const isStoryMode = levelConfig.gameMode === "story";
-  const isQuickBattle = !isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament && !levelConfig.leaderboardYoruichiChallenge && !levelConfig.localPvP && !levelConfig.watchMode && teamControl !== "local-coop";
   const {
     playerTeamIds = [],
     opponentTeamIds = [],
@@ -435,6 +434,7 @@ export default function TeamBattle() {
     teamControl = "single-player",
     difficulty = "Normal",
   } = location.state ?? {};
+  const isQuickBattle = !isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament && !levelConfig.leaderboardYoruichiChallenge && !levelConfig.localPvP && !levelConfig.watchMode && teamControl !== "local-coop";
   const isStory1v2 =
     isStoryMode && playerTeamIds.length === 1 && opponentTeamIds.length === 2;
   const [pendingHealSelection, setPendingHealSelection] = useState(null);
