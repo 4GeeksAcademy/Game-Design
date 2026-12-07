@@ -5648,3 +5648,12 @@ battlefield > .local-coop-incoming {
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Small bottom breathing room for the 2v2 Quick Battle attack panel */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle > .battle-bottom {
+    padding-bottom: 6px;
+    box-sizing: border-box;
+  }
+}
