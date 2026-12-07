@@ -24,7 +24,7 @@ body {
 #gameContainer {
   position: relative;
   min-height: 100vh;
-  padding: 10px 18px 18px;
+  padding: 10px 18px 22px;
   color: #f1f5ff;
   background:
     radial-gradient(ellipse at 50% 38%, #183022 0%, transparent 66%),
@@ -63,8 +63,8 @@ body {
   gap: 10px;
   width: 100%;
   min-height: 0;
-  height: calc(100vh - 28px);
-  height: calc(100dvh - 28px);
+  height: calc(100vh - 32px);
+  height: calc(100dvh - 32px);
   max-width: 1780px;
   overflow: hidden;
   margin: 0 auto;
