@@ -117,7 +117,6 @@ export default function LocalPvPBattle() {
   const [turnTime, setTurnTime] = useState(TURN_SECONDS);
   const [defenseTime, setDefenseTime] = useState(DEFENSE_SECONDS);
   const [pendingAttack, setPendingAttack] = useState(null);
-  const [attackQueue, setAttackQueue] = useState([]);
   const [attackPhaseComplete, setAttackPhaseComplete] = useState(false);
   const [combatLog, setCombatLog] = useState(["ROUND 1 — PLAYER 1'S TURN"]);
   const [targetIds, setTargetIds] = useState({});
@@ -125,7 +124,6 @@ export default function LocalPvPBattle() {
   const [showRoundIntro, setShowRoundIntro] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
   const resolvedRef = useRef(false);
-  const attackQueueRef = useRef([]);
   const turnTimeRef = useRef(TURN_SECONDS);
   const defenseTimeRef = useRef(DEFENSE_SECONDS);
 
@@ -315,8 +313,6 @@ export default function LocalPvPBattle() {
     }
     setActiveSide(nextSide);
     resolvedRef.current = false;
-    attackQueueRef.current = [];
-    setAttackQueue([]);
     setPendingAttack(null);
     setAttackPhaseComplete(false);
     setPhase("fighting");
@@ -333,14 +329,7 @@ export default function LocalPvPBattle() {
       ),
     }));
     setAttackPhaseComplete(true);
-    if (attackQueueRef.current.length > 0) {
-      setPendingAttack(attackQueueRef.current[0]);
-      setPhase("defending");
-      defenseTimeRef.current = DEFENSE_SECONDS;
-      setDefenseTime(DEFENSE_SECONDS);
-    } else {
-      advanceTeamTurn();
-    }
+    advanceTeamTurn();
   };
 
   const chooseTarget = (fighterId, targetId) => {
@@ -355,15 +344,13 @@ export default function LocalPvPBattle() {
         !attack || !canUseAttack(attack)) return;
     const attacksUsedThisRound = attacker.attacks.filter(
       (move) => move.state === false,
-    ).length + attackQueueRef.current.filter((entry) => entry.attackerId === fighterId).length;
+    ).length;
     if (round === 1 && attacksUsedThisRound >= 4) {
       addLog(`${attacker.name} has reached the 4-attack opening limit.`);
       return;
     }
     const cost = getModifiedAttackStat(attack, attacker, "cost");
-    const queuedForFighter = attackQueueRef.current.filter((entry) => entry.attackerId === fighterId);
-    const reservedMana = queuedForFighter.reduce((total, entry) => total + entry.cost, 0);
-    if (attacker.mana - reservedMana < cost) {
+    if (attacker.mana < cost) {
       addLog(`${attacker.name} does not have enough mana.`);
       return;
     }
@@ -408,11 +395,7 @@ export default function LocalPvPBattle() {
       addLog("Choose a living opponent first.");
       return;
     }
-    if (queuedForFighter.some((entry) => entry.attackIndex === attackIndex)) {
-      addLog("That attack is already in your queue.");
-      return;
-    }
-    const queued = {
+    const incoming = {
       attackerId: fighterId,
       targetId,
       attackIndex,
@@ -424,10 +407,12 @@ export default function LocalPvPBattle() {
       hasHeal: Boolean(attack.heal),
       selectedAttackIds,
     };
-    const nextQueue = [...attackQueueRef.current, queued];
-    attackQueueRef.current = nextQueue;
-    setAttackQueue(nextQueue);
-    addLog(`${attacker.name} queued ${attack.name} against ${target.name}.`);
+    resolvedRef.current = false;
+    defenseTimeRef.current = DEFENSE_SECONDS;
+    setDefenseTime(DEFENSE_SECONDS);
+    setPendingAttack(incoming);
+    setPhase("defending");
+    addLog(`${attacker.name} used ${attack.name}. ${target.name}, defend!`);
   };
 
   const resolveAttack = (choice) => {
@@ -444,18 +429,9 @@ export default function LocalPvPBattle() {
     const attack = attacker?.attacks?.[pendingAttack.attackIndex];
     if (!attacker || !defender || !attack || !canUseAttack(attack) ||
         (choice === "defend" && getModifiedCharacterStat(defender, "cooldown") <= 0)) {
-      const remainingQueue = attackQueueRef.current.slice(1);
-      attackQueueRef.current = remainingQueue;
-      setAttackQueue(remainingQueue);
-      if (remainingQueue.length) {
-        setPendingAttack(remainingQueue[0]);
-        resolvedRef.current = false;
-        defenseTimeRef.current = DEFENSE_SECONDS;
-        setDefenseTime(DEFENSE_SECONDS);
-      } else {
-        setPendingAttack(null);
-        advanceTeamTurn();
-      }
+      setPendingAttack(null);
+      setPhase("fighting");
+      resolvedRef.current = false;
       return;
     }
     const allFighters = [...next.player, ...next.opponent];
@@ -508,28 +484,16 @@ export default function LocalPvPBattle() {
           : `${attack.name} dealt ${damage} damage.`);
       if (defender.health <= 0) addLog(`${defender.name} is K.O.!`);
     }
-    const remainingQueue = attackQueueRef.current.slice(1);
-    attackQueueRef.current = remainingQueue;
-    setAttackQueue(remainingQueue);
     const playerAlive = next.player.some((fighter) => fighter?.health > 0);
     const opponentAlive = next.opponent.some((fighter) => fighter?.health > 0);
     if (!playerAlive || !opponentAlive) {
       setPendingAttack(null);
-      attackQueueRef.current = [];
-      setAttackQueue([]);
       setPhase(playerAlive ? "victory" : "defeat");
       return;
     }
-    if (remainingQueue.length > 0) {
-      setPendingAttack(remainingQueue[0]);
-      resolvedRef.current = false;
-      defenseTimeRef.current = DEFENSE_SECONDS;
-      setDefenseTime(DEFENSE_SECONDS);
-      setPhase("defending");
-    } else {
-      setPendingAttack(null);
-      advanceTeamTurn();
-    }
+    setPendingAttack(null);
+    resolvedRef.current = false;
+    setPhase("fighting");
   };
 
   const resetMatch = () => {
@@ -544,8 +508,6 @@ export default function LocalPvPBattle() {
     setTurnTime(TURN_SECONDS);
     setPendingAttack(null);
     resolvedRef.current = false;
-    attackQueueRef.current = [];
-    setAttackQueue([]);
     setAttackPhaseComplete(false);
     setPhase("fighting");
     setIsPaused(false);
@@ -619,7 +581,7 @@ export default function LocalPvPBattle() {
         <header className="local-pvp-header local-pvp-match-header">
           <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ</button>
           <div><strong>ROUND {round}</strong><span>1 VS 1 LOCAL PVP</span></div>
-          <div className="local-pvp-active-clock"><small>{activeSide === "player" ? "PLAYER 1 TURN" : "PLAYER 2 TURN"}</small><strong>{turnTime}s</strong></div><div className="local-pvp-queue-counter"><strong>{attackQueue.length}</strong><span>QUEUED</span></div>
+          <div className="local-pvp-active-clock"><small>{activeSide === "player" ? "PLAYER 1 TURN" : "PLAYER 2 TURN"}</small><strong>{turnTime}s</strong></div>
         </header>
         <div className="local-pvp-split-screen">
           {renderPlayerPane(playerTwo, playerOne, "player2", playerTwoActive, "local-pvp-player-two")}
@@ -629,7 +591,8 @@ export default function LocalPvPBattle() {
         {showRoundIntro && <div className="local-pvp-round-intro">ROUND {round}<span>PLAYER 1 VS PLAYER 2</span></div>}
 
         {isPaused && !isFinal && <section className="local-pvp-pause-overlay" role="dialog" aria-modal="true"><div className="local-pvp-pause-panel"><span>WILD CARDS</span><h2>PAUSED</h2><button onClick={() => setIsPaused(false)}>RESUME MATCH</button><button onClick={resetMatch}>RESTART MATCH</button><button onClick={() => navigate("/character-select")}>CHARACTER SELECT</button><button onClick={() => navigate("/")}>MAIN MENU</button></div></section>}
-        {isFinal && <div className="local-pvp-result"><p>{phase === "victory" ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!"}</p><button onClick={resetMatch}>REMATCH</button><button onClick={() => navigate("/")}>MAIN MENU</button></div>}
+        {isPaused && !isFinal && <section className="local-pvp-pause-overlay" role="dialog" aria-modal="true"><div className="local-pvp-pause-panel"><span>WILD CARDS</span><h2>PAUSED</h2><button onClick={() => setIsPaused(false)}>RESUME MATCH</button><button onClick={resetMatch}>RESTART MATCH</button><button onClick={() => navigate("/character-select")}>CHARACTER SELECT</button><button onClick={() => navigate("/")}>MAIN MENU</button></div></section>}
+      {isFinal && <div className="local-pvp-result"><p>{phase === "victory" ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!"}</p><button onClick={resetMatch}>REMATCH</button><button onClick={() => navigate("/")}>MAIN MENU</button></div>}
       </main>
     );
   }
@@ -638,27 +601,31 @@ export default function LocalPvPBattle() {
     <main className="team-battle local-pvp-screen">
       <FestivalChallengePopup />
       <header className="local-pvp-header">
-        <button onClick={() => navigate("/character-select")}>← CHARACTER SELECT</button>
+        <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ PAUSE</button>
         <div><strong>ROUND {round}</strong><span>{isTeamMatch ? "2 VS 2 LOCAL PVP" : "1 VS 1 LOCAL PVP"}</span></div>
-        <div className={turnTime <= 5 ? "timer-danger" : ""}><small>{activeSide === "player" ? "PLAYER 1" : "PLAYER 2"} TURN</small><strong>{turnTime}s</strong></div><div className="local-pvp-queue-counter"><strong>{attackQueue.length}</strong><span>QUEUED</span></div>
+        <div className={turnTime <= 5 ? "timer-danger" : ""}><small>{activeSide === "player" ? "PLAYER 1" : "PLAYER 2"} TURN</small><strong>{turnTime}s</strong></div>
       </header>
 
       {showRoundIntro && <div className="local-pvp-round-intro">ROUND {round}<span>PLAYER 1 VS PLAYER 2</span></div>}
 
-      <div className="local-pvp-matchup">
-        <section className="local-pvp-side local-pvp-player2">
-          <h2>PLAYER 2 <span>TEAM</span></h2>
-          {teams.opponent.map((fighter) => fighter && <FighterStatus key={fighter.id} fighter={fighter} pendingAttack={pendingAttack} defenseTime={defenseTime} onResolve={resolveAttack} />)}
-        </section>
-        <div className="local-pvp-vs">VS</div>
-        <section className="local-pvp-side local-pvp-player1">
-          <h2>PLAYER 1 <span>TEAM</span></h2>
-          {teams.player.map((fighter) => fighter && <FighterStatus key={fighter.id} fighter={fighter} pendingAttack={pendingAttack} defenseTime={defenseTime} onResolve={resolveAttack} />)}
-        </section>
-      </div>
+      <section className="local-pvp-2v2-arena">
+        <div className="local-pvp-team-side local-pvp-player2">
+          <header><span>CPU TEAM</span><b>{teams.opponent.filter((fighter) => fighter?.health > 0).length} ACTIVE</b></header>
+          <div className="local-pvp-team-fighters">
+            {teams.opponent.map((fighter) => fighter && <FighterStatus key={fighter.id} fighter={fighter} pendingAttack={pendingAttack} defenseTime={defenseTime} onResolve={resolveAttack} />)}
+          </div>
+        </div>
+        <div className="local-pvp-arena-center"><span>WILD CARDS</span><strong>VS</strong><small>ROUND {round}</small></div>
+        <div className="local-pvp-team-side local-pvp-player1">
+          <header><span>PLAYER TEAM</span><b>{teams.player.filter((fighter) => fighter?.health > 0).length} ACTIVE</b></header>
+          <div className="local-pvp-team-fighters">
+            {teams.player.map((fighter) => fighter && <FighterStatus key={fighter.id} fighter={fighter} pendingAttack={pendingAttack} defenseTime={defenseTime} onResolve={resolveAttack} />)}
+          </div>
+        </div>
+      </section>
 
       <div className="local-pvp-targets">
-        {activeTeam.filter((fighter) => fighter?.health > 0).map((fighter) => (
+        {activeTeam.filter((fighter) => fighter?.health > 0 && !fighter.turnFinished).map((fighter) => (
           <label key={fighter.id}>{fighter.name} TARGET
             <select value={defendingLiving.some((target) => target.id === targetIds[fighter.id]) ? targetIds[fighter.id] : (defendingLiving[0]?.id || "")} onChange={(event) => chooseTarget(fighter.id, event.target.value)}>
               {defendingLiving.map((target) => <option key={target.id} value={target.id}>{target.name}</option>)}
@@ -667,17 +634,23 @@ export default function LocalPvPBattle() {
         ))}
       </div>
 
-
-      <section className="local-pvp-attacks">
-        <div className="local-pvp-player2-panels">
-          {activeSide === "opponent" && teams.opponent.map((fighter) => fighter && <TeamAttackOptions key={fighter.id} fighter={fighter} isActive phase={phase === "defending" ? "defending" : phase} onAttack={startAttack} onFinishTurn={finishFighterTurn} />)}
-        </div>
-        <div className="local-pvp-player1-panels">
-          {activeSide === "player" && teams.player.map((fighter) => fighter && <TeamAttackOptions key={fighter.id} fighter={fighter} isActive phase={phase === "defending" ? "defending" : phase} onAttack={startAttack} onFinishTurn={finishFighterTurn} />)}
+      <section className="local-pvp-2v2-attacks">
+        <header><span>ATTACK OPTIONS</span><b>{activeSide === "player" ? "PLAYER TEAM" : "CPU TEAM"} TURN</b></header>
+        <div className="local-pvp-active-attackers">
+          {activeTeam.map((fighter) => fighter && fighter.health > 0 && (
+            <TeamAttackOptions key={fighter.id} fighter={fighter} isActive phase={phase} onAttack={startAttack} onFinishTurn={finishFighterTurn} />
+          ))}
         </div>
       </section>
-
-      <section className="local-pvp-log"><h3>COMBAT LOG</h3>{combatLog.map((message, index) => <p key={index}>{message}</p>)}</section>
+      <button
+        type="button"
+        className="local-pvp-finish-team-turn"
+        disabled={phase !== "fighting" || attackPhaseComplete || isPaused || !activeTeam.some((fighter) => fighter?.health > 0 && !fighter.turnFinished)}
+        onClick={() => {
+          const nextFighter = activeTeam.find((fighter) => fighter?.health > 0 && !fighter.turnFinished);
+          if (nextFighter) finishFighterTurn(nextFighter.id);
+        }}
+      >FINISH TURN <span>➜</span></button>
 
       {isFinal && <div className="local-pvp-result"><p>{phase === "victory" ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!"}</p><button onClick={resetMatch}>REMATCH</button><button onClick={() => navigate("/")}>MAIN MENU</button></div>}
     </main>
@@ -689,14 +662,18 @@ function FighterStatus({ fighter, pendingAttack, defenseTime, onResolve }) {
   const mp = Math.max(0, fighter.mana);
   return (
     <article className={`local-pvp-fighter ${hp <= 0 ? "is-ko" : ""}`}>
-      {fighter.image && <img src={fighter.image} alt="" />}
       <div className="local-pvp-fighter-info">
         <strong>{fighter.name}</strong>
-        <span>HP {hp}/{fighter.maximumHealth}</span>
-        <div className="local-pvp-meter"><i style={{ width: `${Math.max(0, hp / fighter.maximumHealth * 100)}%` }} /></div>
-        <span>MP {mp}/{fighter.maximumMana}</span>
-        <div className="local-pvp-meter mana"><i style={{ width: `${Math.max(0, mp / fighter.maximumMana * 100)}%` }} /></div>
+        <div className="local-pvp-fighter-stat-line"><span>HP</span><i className="local-pvp-meter"><b style={{ width: `${Math.max(0, hp / fighter.maximumHealth * 100)}%` }} /></i><em>{hp}/{fighter.maximumHealth}</em></div>
+        <div className="local-pvp-fighter-stat-line"><span>MP</span><i className="local-pvp-meter mana"><b style={{ width: `${Math.max(0, mp / fighter.maximumMana * 100)}%` }} /></i><em>{mp}/{fighter.maximumMana}</em></div>
+        <div className="local-pvp-fighter-mini-stats">
+          <span>DEF {fighter.defense?.amount ?? fighter.defense ?? 0}</span>
+          <span>AGI {fighter.agility ?? 0}</span>
+          <span>CD {fighter.cooldown ?? 0}</span>
+          <span>REC {fighter.recovery ?? 0}</span>
+        </div>
       </div>
+      {fighter.image && <img src={fighter.image} alt={fighter.name} />}
       {pendingAttack?.targetId === fighter.id && (
         <div className="local-pvp-fighter-defense" role="dialog" aria-live="assertive">
           <strong>⚠ INCOMING ATTACK · {defenseTime}s</strong>
