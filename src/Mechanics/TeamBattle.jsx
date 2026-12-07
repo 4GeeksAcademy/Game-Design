@@ -4026,6 +4026,7 @@ export default function TeamBattle() {
               allowSimultaneousActions={isLocalCoop}
               onAttack={handleTeamAttack}
               onFinishTurn={finishPlayerTurn}
+              heading={isQuickBattle ? "ATTACK OPTIONS" : "ATTACKS"}
             />
           ))}
       </section>
