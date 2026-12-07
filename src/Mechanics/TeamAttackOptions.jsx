@@ -143,6 +143,7 @@ export default function TeamAttackOptions({
   allowSimultaneousActions = false,
   onAttack,
   onFinishTurn,
+  heading = "ATTACKS",
 }) {
   if (!fighter) return null;
 
@@ -162,7 +163,7 @@ export default function TeamAttackOptions({
     >
       <header className="attack-panel-header">
         <h3>{fighter.name}</h3>
-        <span>ATTACKS</span>
+        <span>{heading}</span>
       </header>
 
       <div className="team-attack-grid">
