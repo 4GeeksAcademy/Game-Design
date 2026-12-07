@@ -5465,3 +5465,49 @@ battlefield > .local-coop-incoming {
     max-height: 145px;
   }
 }
+
+
+/* ==========================================================
+   QUICK 2v2 — FIX THE STRETCHING FIGHTER GRID
+   The grid itself was flex: 1 1 0, so it filled the entire
+   battlefield even when its HUDs and portraits needed less.
+   Size the battlefield around the fighter content and let
+   the attack panel receive the remaining viewport height.
+   This is intentionally limited to desktop Quick Battle.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle > .battlefield {
+    flex: 0 0 clamp(330px, 42dvh, 390px);
+    min-height: 0;
+    height: clamp(330px, 42dvh, 390px) !important;
+    align-items: start;
+  }
+
+  .team-battle.is-quick-battle .battle-team {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    align-self: start;
+    overflow: visible;
+  }
+
+  .team-battle.is-quick-battle .fighter-grid {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    align-items: start;
+    align-content: start;
+  }
+
+  .team-battle.is-quick-battle .fighter-unit {
+    height: auto;
+    min-height: 0;
+    align-self: start;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex: 1 1 300px;
+    min-height: 250px;
+    height: auto;
+  }
+}
