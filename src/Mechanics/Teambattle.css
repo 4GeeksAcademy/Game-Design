@@ -5405,15 +5405,15 @@ battlefield > .local-coop-incoming {
 
   .team-battle.is-quick-battle .fighter-art-button {
     display: flex;
-    flex: 0 0 clamp(190px, 25dvh, 270px);
+    flex: 0 0 clamp(155px, 25dvh, 270px);
     align-self: center;
     width: 100%;
-    height: clamp(190px, 25dvh, 270px);
+    height: clamp(155px, 25dvh, 270px);
     min-height: 0;
-    max-height: clamp(190px, 25dvh, 270px);
+    max-height: clamp(155px, 25dvh, 270px);
     padding: 0;
     box-sizing: border-box;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .team-battle.is-quick-battle .fighter-portrait-stage {
