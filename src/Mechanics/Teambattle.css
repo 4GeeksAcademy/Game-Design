@@ -5390,57 +5390,78 @@ battlefield > .local-coop-incoming {
 }
 
 /* ==========================================================
-   2v2 QUICK BATTLE — PREVENT FIGHTER ARTWORK FROM STRETCHING
-   The art button should wrap its portrait stage, not grow to
-   fill the remaining height of the fighter grid cell.
+   QUICK 2v2 — PORTRAIT FRAME FITS THE ARTWORK
+   Match the 1v1 portrait scale (25dvh) while keeping the
+   selectable button locked to that frame. This prevents the
+   selected-card overlay from stretching into empty arena space.
+   Only standard Quick Battle receives this adjustment.
 ========================================================== */
 @media (min-width: 851px) {
-  .team-battle .fighter-unit {
+  .team-battle.is-quick-battle .fighter-unit {
     align-self: start;
     height: auto;
     min-height: 0;
   }
 
-  .team-battle .fighter-art-button {
-    flex: 0 0 auto;
+  .team-battle.is-quick-battle .fighter-art-button {
+    display: flex;
+    flex: 0 0 clamp(155px, 25dvh, 270px);
     align-self: center;
-    height: auto;
-    min-height: 0;
-    padding: 0;
-  }
-
-  .team-battle .fighter-portrait-stage {
-    flex: 0 0 clamp(155px, 22vh, 235px);
-    height: clamp(155px, 22vh, 235px);
-    min-height: 0;
-  }
-}
-
-
-/* ==========================================================
-   2v2 QUICK BATTLE — FIX SELECTED PLAYER PORTRAIT HEIGHT
-   The button must have the same bounded height as its portrait
-   stage. Do not let the flex item absorb leftover arena height.
-========================================================== */
-@media (min-width: 851px) {
-  .team-battle .fighter-unit .fighter-art-button {
-    flex: 0 0 clamp(155px, 22vh, 235px);
     width: 100%;
-    height: clamp(155px, 22vh, 235px);
+    height: clamp(155px, 25dvh, 270px);
     min-height: 0;
-    max-height: clamp(155px, 22vh, 235px);
+    max-height: clamp(155px, 25dvh, 270px);
     padding: 0;
     box-sizing: border-box;
-    align-self: center;
-    overflow: hidden;
+    overflow: visible;
   }
 
-  .team-battle .fighter-unit .fighter-portrait-stage {
-    flex: 1 1 auto;
+  .team-battle.is-quick-battle .fighter-portrait-stage {
+    display: flex;
+    flex: 0 0 100%;
+    align-items: flex-end;
+    justify-content: center;
     width: 100%;
     height: 100%;
     min-height: 0;
     max-height: 100%;
     box-sizing: border-box;
+  }
+
+  .team-battle.is-quick-battle .fighter-portrait-wrapper {
+    display: block;
+    flex: 0 1 auto;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 2 / 3;
+    margin-inline: auto;
+    overflow: hidden;
+  }
+
+  .team-battle.is-quick-battle .fighter-portrait-wrapper > .fighter-portrait {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+}
+
+@media (max-width: 620px) {
+  .team-battle.is-quick-battle .fighter-art-button {
+    flex: 0 0 auto;
+    height: auto;
+    max-height: none;
+  }
+
+  .team-battle.is-quick-battle .fighter-portrait-stage {
+    flex: 0 0 145px;
+    height: 145px;
+    min-height: 145px;
+    max-height: 145px;
   }
 }

@@ -434,6 +434,7 @@ export default function TeamBattle() {
     teamControl = "single-player",
     difficulty = "Normal",
   } = location.state ?? {};
+  const isQuickBattle = !isStoryMode && !levelConfig.tournament && !levelConfig.leaderboardTournament && !levelConfig.leaderboardYoruichiChallenge && !levelConfig.localPvP && !levelConfig.watchMode && teamControl !== "local-coop";
   const isStory1v2 =
     isStoryMode && playerTeamIds.length === 1 && opponentTeamIds.length === 2;
   const [pendingHealSelection, setPendingHealSelection] = useState(null);
@@ -3353,7 +3354,7 @@ export default function TeamBattle() {
   }
 
   return (
-    <main className={`team-battle ${comboState ? "team-combo-active" : ""} ${isLocalCoop ? "is-local-coop" : ""} ${levelConfig.localPvP ? "is-local-pvp" : ""} ${hideCombatLog ? "combat-log-hidden" : ""} ${disableCombatPopupAnimations ? "combat-popups-disabled" : ""}`}>
+    <main className={`team-battle ${isQuickBattle ? "is-quick-battle" : ""} ${comboState ? "team-combo-active" : ""} ${isLocalCoop ? "is-local-coop" : ""} ${levelConfig.localPvP ? "is-local-pvp" : ""} ${hideCombatLog ? "combat-log-hidden" : ""} ${disableCombatPopupAnimations ? "combat-popups-disabled" : ""}`}>
       <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
