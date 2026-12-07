@@ -5388,3 +5388,30 @@ battlefield > .local-coop-incoming {
     min-height: 145px;
   }
 }
+
+/* ==========================================================
+   2v2 QUICK BATTLE — PREVENT FIGHTER ARTWORK FROM STRETCHING
+   The art button should wrap its portrait stage, not grow to
+   fill the remaining height of the fighter grid cell.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle .fighter-unit {
+    align-self: start;
+    height: auto;
+    min-height: 0;
+  }
+
+  .team-battle .fighter-art-button {
+    flex: 0 0 auto;
+    align-self: center;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .team-battle .fighter-portrait-stage {
+    flex: 0 0 clamp(155px, 22vh, 235px);
+    height: clamp(155px, 22vh, 235px);
+    min-height: 0;
+  }
+}
