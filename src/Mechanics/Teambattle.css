@@ -5415,3 +5415,32 @@ battlefield > .local-coop-incoming {
     min-height: 0;
   }
 }
+
+
+/* ==========================================================
+   2v2 QUICK BATTLE — FIX SELECTED PLAYER PORTRAIT HEIGHT
+   The button must have the same bounded height as its portrait
+   stage. Do not let the flex item absorb leftover arena height.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle .fighter-unit .fighter-art-button {
+    flex: 0 0 clamp(155px, 22vh, 235px);
+    width: 100%;
+    height: clamp(155px, 22vh, 235px);
+    min-height: 0;
+    max-height: clamp(155px, 22vh, 235px);
+    padding: 0;
+    box-sizing: border-box;
+    align-self: center;
+    overflow: hidden;
+  }
+
+  .team-battle .fighter-unit .fighter-portrait-stage {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    box-sizing: border-box;
+  }
+}
