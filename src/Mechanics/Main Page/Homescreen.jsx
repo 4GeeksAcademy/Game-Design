@@ -1146,10 +1146,7 @@ const renderSinglePlayer = () => (
               })}
             </div>
 
-            {(hoveredStarter || selectedStarter) && (() => {
-              const previewId = hoveredStarter || selectedStarter;
-              const fighter = STARTER_OPTIONS.find((option) => option.id === previewId);
-              const dat            <div className="starter-stat-guide-wrap">
+            <div className="starter-stat-guide-wrap">
               <button
                 type="button"
                 className="starter-stat-guide-button"
@@ -1165,14 +1162,19 @@ const renderSinglePlayer = () => (
                   <h3>UNDERSTANDING FIGHTER STATS</h3>
                   <div className="starter-stat-guide-list">
                     <p><strong>DEFENSE</strong><span>Reduces the impact of incoming attacks, helping your fighter withstand damage.</span></p>
-                    <p><strong>EVade</strong><span>Gives your fighter a chance to completely avoid an attack, including its damage, debuffs, and dangerous effects.</span></p>
+                    <p><strong>EVADE</strong><span>Gives your fighter a chance to completely avoid an attack, including its damage, debuffs, and dangerous effects.</span></p>
                     <p><strong>MANA REGEN</strong><span>The amount of mana restored at the start of each turn. More mana means more opportunities to use attacks.</span></p>
                     <p><strong>ATTACK SLOTS</strong><span>How many attacks are available in your loadout. Fewer slots make it harder to build combos and keep opponents vulnerable.</span></p>
                     <p><strong>AGILITY</strong><span>Affects how quickly your fighter can act and their ability to evade incoming attacks.</span></p>
                   </div>
                 </section>
               )}
-            </div>  <p className="starter-modal-note">Your first fighter unlock is permanent. Review your choice before confirming.</p>
+            </div>
+
+            <button type="button" className="arcade-button primary-button starter-confirm-button" disabled={!selectedStarter} onClick={confirmStarterSelection}>
+              CONFIRM FIGHTER <span>▶</span>
+            </button>
+            <p className="starter-modal-note">Your first fighter unlock is permanent. Review your choice before confirming.</p>
           </div>
         </div>
       )}
