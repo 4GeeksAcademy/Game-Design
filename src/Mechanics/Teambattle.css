@@ -5848,3 +5848,50 @@ battlefield > .local-coop-incoming {
     max-height: 248px;
   }
 }
+
+
+/* ==========================================================
+   QUICK 2v2 — GIVE DESKTOP BATTLEFIELD MORE VERTICAL ROOM
+   The fighter stage was capped at 400px while the attack
+   panel stayed fixed at 270px. Give PC layouts more vertical
+   room so the portraits/HUDs do not feel compressed. Keep the
+   attack panel anchored and retain its established card sizes.
+========================================================== */
+@media (min-width: 1100px) and (min-height: 760px) {
+  .team-battle.is-quick-battle {
+    height: 100dvh;
+    min-height: 760px;
+    padding-top: clamp(12px, 2vh, 22px);
+    padding-bottom: clamp(12px, 2vh, 22px);
+    gap: clamp(16px, 2vh, 22px);
+    box-sizing: border-box;
+  }
+
+  .team-battle.is-quick-battle > .battlefield {
+    flex: 1 1 auto;
+    height: auto !important;
+    min-height: 440px;
+    max-height: none;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex: 0 0 270px;
+    height: 270px;
+    min-height: 270px;
+    max-height: 270px;
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 950px) {
+  .team-battle.is-quick-battle > .battlefield {
+    min-height: 500px;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 759px) {
+  .team-battle.is-quick-battle > .battlefield {
+    flex: 0 0 clamp(360px, 48dvh, 430px);
+    height: clamp(360px, 48dvh, 430px) !important;
+  }
+}
