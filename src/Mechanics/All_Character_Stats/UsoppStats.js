@@ -14,9 +14,9 @@ const Usopp = {
   slot: 5, // Maximum attacks this character can equip.
 
   health: 100,
-  mana: 75,
-  maximumMana: 75,
-  manaRegen: 15,
+  mana: 77,
+  maximumMana: 77,
+  manaRegen: 44,
   cooldown: 4,
   maximumCooldown: 4,
   recovery: 1,
@@ -66,7 +66,7 @@ const Usopp = {
       mana: 40,
       cooldown: 3,
       maximumCooldown: 3,
-      
+      manaRegen: 15,
     },
     characterModifiers: {
       agility: {
