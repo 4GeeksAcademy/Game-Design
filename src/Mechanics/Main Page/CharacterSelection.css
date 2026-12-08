@@ -718,7 +718,7 @@
 }
 
 .roster-tile:hover .roster-portrait img {
-  transform: scale(1.035);
+  transform: none;
 }
 
 .roster-tile-info {
@@ -903,10 +903,9 @@
 
 /* A stronger card hover without the old hover glitches */
 .roster-tile:hover:not(:disabled) {
-  transform: translateY(-4px) scale(1.015);
-  border-color: var(--tile-accent);
-  filter: brightness(1.08);
-  z-index: 2;
+  transform: none;
+  filter: none;
+  z-index: auto;
 }
 
 .roster-tile:active:not(:disabled) {
@@ -915,7 +914,7 @@
 
 /* Animate the artwork slightly when hovering over a card */
 .roster-tile:hover:not(:disabled) .roster-portrait img {
-  transform: scale(1.055);
+  transform: none;
 }
 
 /* Navigation buttons get a satisfying press effect */
@@ -2361,3 +2360,27 @@
 @keyframes chosen-number-pulse { from{transform:scale(.96);filter:brightness(.9)} to{transform:scale(1.04);filter:brightness(1.3)} }
 
 
+
+/* Character profile stat explanations */
+.roster-stat-explanations {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 11px 12px;
+  border: 1px solid rgba(165, 245, 27, 0.16);
+  border-radius: 8px;
+  background: rgba(7, 13, 10, 0.72);
+}
+
+.roster-stat-explanations p {
+  margin: 0;
+  color: #cbd5c2;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.roster-stat-explanations strong {
+  color: var(--select-gold);
+  font-family: "Oxanium", sans-serif;
+  letter-spacing: 0.04em;
+}
