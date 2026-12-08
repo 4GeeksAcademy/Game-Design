@@ -220,10 +220,16 @@ function FighterStats({ fighter }) {
       color: "defense",
     },
     {
-      name: "AGILITY",
+      name: "EVASION",
       value: stats.agility,
       maximum: 100,
       color: "agility",
+    },
+    {
+      name: "MANA REGEN",
+      value: stats.manaRegen ?? 0,
+      maximum: 100,
+      color: "mana-regen",
     },
   ];
 
@@ -277,8 +283,15 @@ function FighterStats({ fighter }) {
         })}
       </div>
 
+      <div className="roster-stat-explanations" aria-label="What the fighter stats mean">
+        <p><strong>DEFENSE</strong> Reduces the impact of incoming attacks, helping this fighter withstand damage.</p>
+        <p><strong>EVASION</strong> Gives this fighter a chance to completely avoid an incoming attack, including its damage and attached debuffs or dangerous effects.</p>
+        <p><strong>MANA REGEN</strong> Shows how much mana is restored at the start of each turn.</p>
+        <p><strong>ATTACKS AVAILABLE</strong> {stats.attacks.length} equipped attacks can currently be selected out of {fighter.attackSlots} available attack slots. A smaller selection makes it harder to build combos and leave opponents vulnerable.</p>
+      </div>
+
       <div className="roster-moves">
-        <p>SPECIAL MOVES · {fighter.attackSlots} ATTACK SLOTS</p>
+        <p>SPECIAL MOVES · {stats.attacks.length}/{fighter.attackSlots} ATTACKS AVAILABLE</p>
         {stats.attacks.map((attack) => (
           <span key={attack.name}>{attack.name}</span>
         ))}
