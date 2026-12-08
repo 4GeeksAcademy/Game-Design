@@ -5775,3 +5775,76 @@ battlefield > .local-coop-incoming {
     min-height: 160px;
   }
 }
+
+
+/* ==========================================================
+   QUICK 2v2 — MATCH 1v1 ATTACK PANEL ALIGNMENT
+   Center the Attack Options label, remove the fighter-name
+   header for Quick Battle, and pin one full-width attack panel
+   to the bottom. Keep each attack card at the same 145px rail
+   width used by the 1v1 attack list; overflow scrolls sideways.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle > .battle-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    width: 100%;
+    margin-top: auto;
+    flex: 0 0 270px;
+    height: 270px;
+    min-height: 270px;
+    max-height: 270px;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom > .player-attack-panel {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    align-self: stretch;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header h3 {
+    display: none;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header span {
+    display: block;
+    width: 100%;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .team-battle.is-quick-battle .team-attack-grid {
+    grid-auto-columns: 145px;
+    justify-content: start;
+    justify-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .team-battle.is-quick-battle .team-attack-wrapper,
+  .team-battle.is-quick-battle .team-attack-card {
+    width: 145px;
+    min-width: 145px;
+    max-width: 145px;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-height: 720px) and (min-width: 851px) {
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex-basis: 248px;
+    height: 248px;
+    min-height: 248px;
+    max-height: 248px;
+  }
+}

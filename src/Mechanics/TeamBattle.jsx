@@ -4027,6 +4027,7 @@ export default function TeamBattle() {
               onAttack={handleTeamAttack}
               onFinishTurn={finishPlayerTurn}
               heading={isQuickBattle ? "ATTACK OPTIONS" : "ATTACKS"}
+              showFighterName={!isQuickBattle}
             />
           ))}
       </section>

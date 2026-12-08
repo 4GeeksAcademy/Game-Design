@@ -144,6 +144,7 @@ export default function TeamAttackOptions({
   onAttack,
   onFinishTurn,
   heading = "ATTACKS",
+  showFighterName = true,
 }) {
   if (!fighter) return null;
 
@@ -162,7 +163,7 @@ export default function TeamAttackOptions({
       }`}
     >
       <header className="attack-panel-header">
-        <h3>{fighter.name}</h3>
+        {showFighterName && <h3>{fighter.name}</h3>}
         <span>{heading}</span>
       </header>
 
