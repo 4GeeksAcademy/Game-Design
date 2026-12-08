@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getCharacterImage } from "../SkinManager.js";
 import StageSelect from "./StageSelect.jsx";
@@ -196,6 +196,8 @@ export const roster = [
 
 function FighterStats({ fighter }) {
   const stats = fighter.data;
+  const [showStatGuide, setShowStatGuide] = useState(false);
+  const statGuideId = useId();
 
   const statBars = [
     {
@@ -283,13 +285,34 @@ function FighterStats({ fighter }) {
         })}
       </div>
 
-      <div className="roster-stat-explanations" aria-label="What the fighter stats mean">
-        <p><strong>HEALTH</strong> How much damage this fighter can take before being knocked out.</p>
-        <p><strong>MANA</strong> The resource spent to use attacks. Stronger moves often require more mana.</p>
-        <p><strong>DEFENSE</strong> Reduces the impact of incoming attacks, helping this fighter withstand damage.</p>
-        <p><strong>EVASION</strong> Gives this fighter a chance to completely avoid an incoming attack, including its damage and attached debuffs or dangerous effects.</p>
-        <p><strong>MANA REGEN</strong> Shows how much mana is restored at the start of each turn.</p>
-        <p><strong>ATTACKS AVAILABLE</strong> {stats.attacks.length} equipped attacks can currently be selected out of {fighter.attackSlots} available attack slots. A smaller selection makes it harder to build combos and leave opponents vulnerable.</p>
+      <div className="roster-stat-guide">
+        <button
+          type="button"
+          className="roster-stat-guide-toggle"
+          aria-expanded={showStatGuide}
+          aria-controls={statGuideId}
+          onClick={() => setShowStatGuide((current) => !current)}
+        >
+          <span>STAT GUIDE</span>
+          <span className="roster-stat-guide-indicator" aria-hidden="true">
+            {showStatGuide ? "−" : "+"}
+          </span>
+        </button>
+
+        {showStatGuide && (
+          <div
+            className="roster-stat-explanations"
+            id={statGuideId}
+            aria-label="What the fighter stats mean"
+          >
+            <p><strong>HEALTH</strong> How much damage this fighter can take before being knocked out.</p>
+            <p><strong>MANA</strong> The resource spent to use attacks. Stronger moves often require more mana.</p>
+            <p><strong>DEFENSE</strong> Reduces the impact of incoming attacks, helping this fighter withstand damage.</p>
+            <p><strong>EVASION</strong> Gives this fighter a chance to completely avoid an incoming attack, including its damage and attached debuffs or dangerous effects.</p>
+            <p><strong>MANA REGEN</strong> Shows how much mana is restored at the start of each turn.</p>
+            <p><strong>ATTACKS AVAILABLE</strong> {stats.attacks.length} equipped attacks can currently be selected out of {fighter.attackSlots} available attack slots. A smaller selection makes it harder to build combos and leave opponents vulnerable.</p>
+          </div>
+        )}
       </div>
 
       <div className="roster-moves">
