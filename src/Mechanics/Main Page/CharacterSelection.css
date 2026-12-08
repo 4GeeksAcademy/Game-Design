@@ -2392,3 +2392,64 @@
   color: #b58cff;
   box-shadow: 0 0 10px #a879ff99;
 }
+
+
+/* Compact, expandable stat guide on the character-selection fighter panels. */
+.roster-stat-guide {
+  margin-top: 11px;
+}
+
+.roster-stat-guide-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 11px;
+  border: 1px solid rgba(165, 245, 27, 0.42);
+  border-radius: 6px;
+  background: linear-gradient(110deg, rgba(165, 245, 27, 0.12), rgba(246, 216, 74, 0.07));
+  color: var(--select-lime, #a5f51b);
+  font: 900 10px "Oxanium", sans-serif;
+  letter-spacing: 1.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.roster-stat-guide-toggle:hover {
+  border-color: var(--select-lime, #a5f51b);
+  background: rgba(165, 245, 27, 0.16);
+  box-shadow: 0 0 12px rgba(165, 245, 27, 0.12);
+}
+
+.roster-stat-guide-toggle:focus-visible {
+  outline: 2px solid var(--select-gold, #f6d84a);
+  outline-offset: 3px;
+}
+
+.roster-stat-guide-indicator {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.roster-stat-guide .roster-stat-explanations {
+  margin-top: 8px;
+  animation: roster-stat-guide-open 0.2s ease-out both;
+}
+
+@keyframes roster-stat-guide-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roster-stat-guide .roster-stat-explanations { animation: none; }
+}
