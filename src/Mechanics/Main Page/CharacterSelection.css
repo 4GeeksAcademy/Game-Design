@@ -2384,3 +2384,11 @@
   font-family: "Oxanium", sans-serif;
   letter-spacing: 0.04em;
 }
+
+
+/* MANA REGEN uses its own accent so its bar is never left unstyled */
+.roster-stat-track.mana-regen .roster-stat-fill {
+  background: linear-gradient(90deg, #8b5cf6, #c4a1ff);
+  color: #b58cff;
+  box-shadow: 0 0 10px #a879ff99;
+}
