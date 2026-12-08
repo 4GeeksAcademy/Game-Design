@@ -284,6 +284,8 @@ function FighterStats({ fighter }) {
       </div>
 
       <div className="roster-stat-explanations" aria-label="What the fighter stats mean">
+        <p><strong>HEALTH</strong> How much damage this fighter can take before being knocked out.</p>
+        <p><strong>MANA</strong> The resource spent to use attacks. Stronger moves often require more mana.</p>
         <p><strong>DEFENSE</strong> Reduces the impact of incoming attacks, helping this fighter withstand damage.</p>
         <p><strong>EVASION</strong> Gives this fighter a chance to completely avoid an incoming attack, including its damage and attached debuffs or dangerous effects.</p>
         <p><strong>MANA REGEN</strong> Shows how much mana is restored at the start of each turn.</p>
