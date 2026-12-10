@@ -150,6 +150,9 @@ export default function LocalPvPBattle() {
   const opposingTeam = teams[defendingSide];
   const defendingLiving = opposingTeam.filter((fighter) => fighter && fighter.health > 0);
   const isFinal = phase === "victory" || phase === "defeat";
+  const resultWon = phase === "victory";
+  const resultWinner = resultWon ? teams.player.filter((fighter) => fighter?.health > 0) : teams.opponent.filter((fighter) => fighter?.health > 0);
+  const resultDefeated = resultWon ? teams.opponent : teams.player;
 
   const addLog = (message) => {
     setCombatLog((current) => [...current.slice(-7), message]);
@@ -582,6 +585,23 @@ export default function LocalPvPBattle() {
     return <main className="local-pvp-screen"><h1>LOCAL MATCH COULD NOT START</h1><p>Return to character selection and choose fighters for both players.</p><button onClick={() => navigate("/character-select")}>BACK TO SELECTION</button></main>;
   }
 
+  if (isFinal) {
+    return (
+      <BattleResultScreen
+        won={resultWon}
+        defeated={resultDefeated}
+        winner={resultWinner}
+        damageDealt={damageDealt}
+        combatDefense={combatDefense}
+        attacksUsed={attacksUsed}
+        difficulty="Easy"
+        comboMultiplier={1}
+        onRematch={resetMatch}
+        onMainMenu={() => navigate("/")}
+      />
+    );
+  }
+
 
   if (!isTeamMatch) {
     const playerOne = teams.player[0];
@@ -632,6 +652,8 @@ export default function LocalPvPBattle() {
     return (
       <main className="local-pvp-screen local-pvp-1v1">
         <FestivalChallengePopup />
+      <ComboPopup combo={comboState} />
+      <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
         <header className="local-pvp-header local-pvp-match-header">
           <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ</button>
           <div><strong>ROUND {round}</strong><span>1 VS 1 LOCAL PVP</span></div>
@@ -642,11 +664,11 @@ export default function LocalPvPBattle() {
           
           {renderPlayerPane(playerOne, playerTwo, "player1", playerOneActive, "local-pvp-player-one")}
         </div>
-        {showRoundIntro && <div className="local-pvp-round-intro">ROUND {round}<span>PLAYER 1 VS PLAYER 2</span></div>}
+        {showRoundIntro && <RoundIntroOverlay roundNumber={round} opponentTeam={teams.opponent} playerTeam={teams.player} />}
 
+        {isPaused && !isFinal && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetMatch} onCharacterSelect={() => navigate("/character-select")} onMainMenu={() => navigate("/")} showRematch />}
         {isPaused && !isFinal && <section className="local-pvp-pause-overlay" role="dialog" aria-modal="true"><div className="local-pvp-pause-panel"><span>WILD CARDS</span><h2>PAUSED</h2><button onClick={() => setIsPaused(false)}>RESUME MATCH</button><button onClick={resetMatch}>RESTART MATCH</button><button onClick={() => navigate("/character-select")}>CHARACTER SELECT</button><button onClick={() => navigate("/")}>MAIN MENU</button></div></section>}
-        {isPaused && !isFinal && <section className="local-pvp-pause-overlay" role="dialog" aria-modal="true"><div className="local-pvp-pause-panel"><span>WILD CARDS</span><h2>PAUSED</h2><button onClick={() => setIsPaused(false)}>RESUME MATCH</button><button onClick={resetMatch}>RESTART MATCH</button><button onClick={() => navigate("/character-select")}>CHARACTER SELECT</button><button onClick={() => navigate("/")}>MAIN MENU</button></div></section>}
-      {isFinal && <div className="local-pvp-result"><p>{phase === "victory" ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!"}</p><button onClick={resetMatch}>REMATCH</button><button onClick={() => navigate("/")}>MAIN MENU</button></div>}
+      {isFinal && }
       </main>
     );
   }
