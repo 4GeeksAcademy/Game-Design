@@ -554,7 +554,8 @@ export default function LocalPvPBattle() {
     setPendingAttack(null);
     resolvedRef.current = false;
     setAttackPhaseComplete(false);
-    setPhase("fighting");
+    if (turnTransitionTimerRef.current) window.clearTimeout(turnTransitionTimerRef.current);
+    turnTransitionTimerRef.current = null;
     setIsPaused(false);
     defenseTimeRef.current = DEFENSE_SECONDS;
     setDefenseTime(DEFENSE_SECONDS);
@@ -642,7 +643,7 @@ export default function LocalPvPBattle() {
         <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ PAUSE</button>
         <div className="local-pvp-round-label"><strong>WILD CARDS</strong><span>ROUND {round}</span></div>
         <div className={"local-pvp-turn-indicator " + (activeSide === "player" ? "player-one-active" : "player-two-active")}>
-          <small>{activeSide === "player" ? "PLAYER 1 TURN" : "CPU TURN"}</small>
+          <small>{activeSide === "player" ? "PLAYER 1 TURN" : "PLAYER 2 TURN"}</small>
           <strong className={turnTime <= 5 ? "timer-danger" : ""}>{turnTime}s</strong>
         </div>
       </header>
