@@ -647,49 +647,7 @@ export default function LocalPvPBattle() {
     const activeFighter = activeSide === "player" ? playerOne : playerTwo;
     const targetFighter = activeSide === "player" ? playerTwo : playerOne;
     const activePlayerKey = activeSide === "player" ? "player1" : "player2";
-    const playerOneActive = activeSide === "player" && phase === "fighting";
-    const playerTwoActive = activeSide === "opponent" && phase === "fighting";
     const noOp = () => {};
-    const renderPlayerPane = (owner, rival, playerKey, isActive, sideClass) => (
-      <section className={"local-pvp-player-screen " + sideClass + " " + (isActive ? "turn-active" : "turn-waiting") + " " + (owner?.turnFinished ? "fighter-turn-finished" : "") + " " + (turnTransition === (playerKey === "player1" ? "player" : "opponent") ? "turn-transition-out" : "")}>
-        <header className="local-pvp-player-heading">
-          <span>{playerKey === "player1" ? "PLAYER 1" : "PLAYER 2"}</span>
-          <strong>{isActive ? "YOUR TURN" : "WAITING"}</strong>
-          <b className={"local-pvp-turn-clock " + (turnTime <= 5 && isActive ? "timer-danger" : "")}>{isActive ? turnTime + "s" : ""}</b>
-          <button className="local-pvp-finish-rect" disabled={!isActive || owner?.turnFinished || phase !== "fighting" || isPaused} onClick={() => owner && finishFighterTurn(owner.id)}>FINISH TURN →</button>
-        </header>
-        <div className="local-pvp-screen-fighters">
-          <LocalPvPFighterPanel fighter={rival} side="opponent" />
-          <LocalPvPFighterPanel
-            fighter={owner}
-            side="player"
-            incomingAttack={pendingAttack?.targetId === owner?.id ? pendingAttack : null}
-            defenseTime={defenseTime}
-            onResolve={resolveAttack}
-          />
-        </div>
-        <div className="local-pvp-existing-attacks">
-          {owner && rival && (
-            <AttackOptions
-              character={owner}
-              opponent={rival}
-              setCharacter={noOp}
-              setOpponent={noOp}
-              setDamageDealt={noOp}
-              setAttacksUsed={noOp}
-              currentTurn="player"
-              showCombatMessage={noOp}
-              openingTurnActive={round === 1}
-              localPvP
-              playerKey={playerKey}
-              canAttack={isActive && phase === "fighting" && !pendingAttack && !owner.turnFinished && !isPaused}
-              onPvPAttack={(index, selectedIds) => startAttack(owner.id, index, selectedIds)}
-            />
-          )}
-        </div>
-      </section>
-    );
-
     return (
       <main className="local-pvp-screen local-pvp-1v1">
         <FestivalChallengePopup />
