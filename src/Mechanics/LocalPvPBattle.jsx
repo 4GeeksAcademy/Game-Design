@@ -644,6 +644,9 @@ export default function LocalPvPBattle() {
   if (!isTeamMatch) {
     const playerOne = teams.player[0];
     const playerTwo = teams.opponent[0];
+    const activeFighter = activeSide === "player" ? playerOne : playerTwo;
+    const targetFighter = activeSide === "player" ? playerTwo : playerOne;
+    const activePlayerKey = activeSide === "player" ? "player1" : "player2";
     const playerOneActive = activeSide === "player" && phase === "fighting";
     const playerTwoActive = activeSide === "opponent" && phase === "fighting";
     const noOp = () => {};
@@ -694,11 +697,58 @@ export default function LocalPvPBattle() {
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
         <header className="local-pvp-header local-pvp-match-header">
           <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ</button>
-          <div><strong>ROUND {round}</strong><span>1 VS 1 LOCAL PVP</span></div>
-          <div className="local-pvp-active-clock"><small>{activeSide === "player" ? "PLAYER 1 TURN" : "PLAYER 2 TURN"}</small><strong>{turnTime}s</strong></div>
-        </header>
-        <div className="local-pvp-split-screen">
-          {renderPlayerPane(playerTwo, playerOne, "player2", playerTwoActive, "local-pvp-player-two")}
+          <div><strong>ROUND {rou
+        <section className="local-pvp-1v1-arena">
+          <div className="local-pvp-team-side local-pvp-player2">
+            <header><span>PLAYER 2</span><b>{playerTwo?.health > 0 ? "ACTIVE" : "K.O."}</b></header>
+            <LocalPvPFighterPanel
+              fighter={playerTwo}
+              side="opponent"
+              incomingAttack={pendingAttack?.targetId === playerTwo?.id ? pendingAttack : null}
+              defenseTime={defenseTime}
+              onResolve={resolveAttack}
+            />
+          </div>
+          <div className="local-pvp-team-side local-pvp-player1">
+            <header><span>PLAYER 1</span><b>{playerOne?.health > 0 ? "ACTIVE" : "K.O."}</b></header>
+            <LocalPvPFighterPanel
+              fighter={playerOne}
+              side="player"
+              incomingAttack={pendingAttack?.targetId === playerOne?.id ? pendingAttack : null}
+              defenseTime={defenseTime}
+              onResolve={resolveAttack}
+            />
+          </div>
+        </section>
+        <section className="local-pvp-2v2-attacks local-pvp-1v1-attacks">
+          <header><span>ATTACK OPTIONS</span><b>{activeSide === "player" ? "PLAYER 1" : "PLAYER 2"} TURN</b></header>
+          <div className="local-pvp-active-attackers">
+            {activeFighter && targetFighter && (
+              <AttackOptions
+                character={activeFighter}
+                opponent={targetFighter}
+                setCharacter={noOp}
+                setOpponent={noOp}
+                setDamageDealt={noOp}
+                setAttacksUsed={noOp}
+                currentTurn="player"
+                showCombatMessage={noOp}
+                openingTurnActive={round === 1}
+                localPvP
+                playerKey={activePlayerKey}
+                canAttack={phase === "fighting" && !pendingAttack && !activeFighter.turnFinished && !isPaused && !knockout}
+                onPvPAttack={(index, selectedIds) => startAttack(activeFighter.id, index, selectedIds)}
+              />
+            )}
+          </div>
+        </section>
+        <button
+          type="button"
+          className="local-pvp-finish-team-turn"
+          disabled={phase !== "fighting" || attackPhaseComplete || isPaused || !activeFighter || activeFighter.turnFinished || Boolean(knockout)}
+          onClick={() => activeFighter && finishFighterTurn(activeFighter.id)}
+        >FINISH TURN <span>➜</span></button>
+    {renderPlayerPane(playerTwo, playerOne, "player2", playerTwoActive, "local-pvp-player-two")}
           
           {renderPlayerPane(playerOne, playerTwo, "player1", playerOneActive, "local-pvp-player-one")}
         </div>
