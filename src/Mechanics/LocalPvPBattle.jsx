@@ -695,9 +695,14 @@ export default function LocalPvPBattle() {
         <FestivalChallengePopup />
       <ComboPopup combo={comboState} />
       <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
-        <header className="local-pvp-header local-pvp-match-header">
-          <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ</button>
-          <div><strong>ROUND {rou
+        <header className="local-pvp-header local-pvp-arcade-header">
+          <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ PAUSE</button>
+          <div className="local-pvp-round-label"><strong>WILD CARDS</strong><span>ROUND {round} · 1 VS 1 LOCAL PVP</span></div>
+          <div className={"local-pvp-turn-indicator " + (activeSide === "player" ? "player-one-active" : "player-two-active")}>
+            <small>{activeSide === "player" ? "PLAYER 1 TURN" : "PLAYER 2 TURN"}</small>
+            <strong className={turnTime <= 5 ? "timer-danger" : ""}>{turnTime}s</strong>
+          </div>
+        </header>
         <section className="local-pvp-1v1-arena">
           <div className="local-pvp-team-side local-pvp-player2">
             <header><span>PLAYER 2</span><b>{playerTwo?.health > 0 ? "ACTIVE" : "K.O."}</b></header>
