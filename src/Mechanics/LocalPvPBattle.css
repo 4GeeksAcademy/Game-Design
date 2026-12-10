@@ -828,3 +828,41 @@
   .local-pvp-target-player { flex-direction:row; justify-content:flex-start; }
   .local-pvp-target-player img { width:46px; height:56px; }
 }
+
+.local-pvp-screen .local-pvp-fighter-status { position:relative; min-width:0; }
+.local-pvp-screen .local-pvp-fighter-status > .local-pvp-one-on-one-defense {
+  position:absolute;
+  z-index:15;
+  top:50%;
+  left:50% !important;
+  right:auto !important;
+  width:min(88%,360px);
+  max-height:90%;
+  overflow:auto;
+  margin:0;
+  transform:translate(-50%,-50%);
+  border:2px solid #f4ca43;
+  border-radius:10px;
+  background:rgba(5,16,11,.97);
+  box-shadow:0 8px 24px #000d,0 0 18px #f2c63e66;
+  text-align:center;
+  animation:local-pvp-defense-pop .2s ease-out both;
+}
+.local-pvp-screen .local-pvp-fighter-status > .local-pvp-one-on-one-defense > div {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;
+}
+.local-pvp-screen .local-pvp-fighter-status > .local-pvp-one-on-one-defense button {
+  padding:7px 3px;
+  font-size:.58rem;
+}
+.local-pvp-screen .local-pvp-fighter-status > .local-pvp-one-on-one-defense .local-pvp-defense-attack-image {
+  max-height:68px;
+  object-fit:contain;
+}
+.local-pvp-1v1 .local-pvp-turn-clock.timer-danger {
+  color:#ff304f !important;
+  text-shadow:0 0 5px #ff193c,0 0 12px #ff193c,0 0 22px #ff193c;
+  animation:local-pvp-danger-pulse .65s ease-in-out infinite alternate;
+}
