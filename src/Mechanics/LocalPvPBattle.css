@@ -770,7 +770,8 @@
   to { opacity:1; transform:scale(1); }
 }
 .local-pvp-team-fighters .local-pvp-fighter.turn-transition-out,
-.local-pvp-player-screen.turn-transition-out {
+.local-pvp-player-screen.turn-transition-out,
+.local-pvp-1v1-arena .local-pvp-fighter-status.turn-transition-out {
   animation:local-pvp-turn-out .56s ease both;
 }
 @keyframes local-pvp-turn-out {
