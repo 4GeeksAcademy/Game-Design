@@ -5,7 +5,7 @@ import PoisonHUD from "./PoisonHUD.jsx";
 import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
 import "./BattleUI.css";
 
-export default function LocalPvPFighterPanel({ fighter, side = "player", incomingAttack = null, defenseTime = 0, onResolve = () => {} }) {
+export default function LocalPvPFighterPanel({ fighter, side = "player", incomingAttack = null, defenseTime = 0, onResolve = () => {}, turnTransition = false }) {
   if (!fighter) return null;
   const isPlayer = side === "player";
   const health = Math.max(0, fighter.health ?? 0);
@@ -20,7 +20,7 @@ export default function LocalPvPFighterPanel({ fighter, side = "player", incomin
   const statsId = isPlayer ? "characterStats" : "opponentStats";
   const compactId = isPlayer ? "characterCompactStats" : "opponentCompactStats";
   return (
-    <section className={`local-pvp-fighter-status ${isPlayer ? "local-pvp-own" : "local-pvp-rival"}`}>
+    <section className={`local-pvp-fighter-status ${isPlayer ? "local-pvp-own" : "local-pvp-rival"} ${turnTransition ? "turn-transition-out" : ""}`}>
       <div id={panelId} className="battle-status-panel">
         <div id={portraitId} className={hasStunnedAttacks ? "fighter-stunned" : ""}>
           <img id={imageId} src={fighter.image} alt={fighter.name} />
