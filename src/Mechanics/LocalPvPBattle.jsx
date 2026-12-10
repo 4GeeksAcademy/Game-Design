@@ -26,7 +26,7 @@ import { recordDailyObjectiveEvent } from "./Main Page/Festival/FestivalDailyObj
 import FestivalChallengePopup from "./Main Page/Festival/FestivalChallengePopup.jsx";
 import "./LocalPvPBattle.css";
 
-const TURN_SECONDS = 20;
+const TURN_SECONDS = 30;
 const DEFENSE_SECONDS = 10;
 
 function createFighter(id, applyLoadout = true) {
@@ -112,7 +112,7 @@ export default function LocalPvPBattle() {
     opponent: opponentIds.map((id) => createFighter(id, true)),
   }));
   const [activeSide, setActiveSide] = useState("player");
-  const [phase, setPhase] = useState("fighting");
+  const [phase, setPhase] = useState(isTeamMatch ? "selecting-targets" : "fighting");
   const [round, setRound] = useState(1);
   const [turnTime, setTurnTime] = useState(TURN_SECONDS);
   const [defenseTime, setDefenseTime] = useState(DEFENSE_SECONDS);
@@ -120,6 +120,9 @@ export default function LocalPvPBattle() {
   const [attackPhaseComplete, setAttackPhaseComplete] = useState(false);
   const [combatLog, setCombatLog] = useState(["ROUND 1 — PLAYER 1'S TURN"]);
   const [targetIds, setTargetIds] = useState({});
+  const [roundTargets, setRoundTargets] = useState({});
+  const [turnTransition, setTurnTransition] = useState(null);
+  const turnTransitionTimerRef = useRef(null);
   const [healTargetIds, setHealTargetIds] = useState({});
   const [showRoundIntro, setShowRoundIntro] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
@@ -315,7 +318,9 @@ export default function LocalPvPBattle() {
     resolvedRef.current = false;
     setPendingAttack(null);
     setAttackPhaseComplete(false);
-    setPhase("fighting");
+    setRoundTargets({});
+    if (nextSide === "player" && isTeamMatch) setPhase("selecting-targets");
+    else setPhase("fighting");
     turnTimeRef.current = TURN_SECONDS;
     setTurnTime(TURN_SECONDS);
   };
@@ -329,11 +334,46 @@ export default function LocalPvPBattle() {
       ),
     }));
     setAttackPhaseComplete(true);
-    advanceTeamTurn();
+    setTurnTransition(activeSide);
+    if (turnTransitionTimerRef.current) window.clearTimeout(turnTransitionTimerRef.current);
+    turnTransitionTimerRef.current = window.setTimeout(() => {
+      setTurnTransition(null);
+      advanceTeamTurn();
+      turnTransitionTimerRef.current = null;
+    }, 560);
   };
 
   const chooseTarget = (fighterId, targetId) => {
     setTargetIds((current) => ({ ...current, [fighterId]: targetId }));
+  };
+
+  const selectRoundTarget = (fighterId, opponentId) => {
+    const player = teams.player.find((fighter) => fighter?.id === fighterId && fighter.health > 0);
+    const opponent = teams.opponent.find((fighter) => fighter?.id === opponentId && fighter.health > 0);
+    if (!player || !opponent) return;
+    const alreadyAssigned = Object.entries(roundTargets).some(
+      ([assignedPlayer, assignedOpponent]) => assignedPlayer !== fighterId && assignedOpponent === opponentId,
+    );
+    if (alreadyAssigned) return;
+    setRoundTargets((current) => {
+      if (current[fighterId] === opponentId) {
+        const next = { ...current };
+        delete next[fighterId];
+        return next;
+      }
+      return { ...current, [fighterId]: opponentId };
+    });
+  };
+
+  const confirmRoundTargets = () => {
+    const livingPlayers = teams.player.filter((fighter) => fighter?.health > 0);
+    const livingOpponents = teams.opponent.filter((fighter) => fighter?.health > 0);
+    if (!livingPlayers.length || !livingOpponents.length) return;
+    if (!livingPlayers.every((fighter) => livingOpponents.some((opponent) => roundTargets[fighter.id] === opponent.id))) return;
+    setTargetIds(roundTargets);
+    setPhase("fighting");
+    turnTimeRef.current = TURN_SECONDS;
+    setTurnTime(TURN_SECONDS);
   };
 
   const startAttack = (fighterId, attackIndex, selectedAttackIds = []) => {
@@ -502,7 +542,10 @@ export default function LocalPvPBattle() {
       opponent: opponentIds.map(createFighter),
     });
     setActiveSide("player");
-    setPhase("fighting");
+    setRoundTargets({});
+    setTargetIds({});
+    setTurnTransition(null);
+    setPhase(isTeamMatch ? "selecting-targets" : "fighting");
     setRound(1);
     turnTimeRef.current = TURN_SECONDS;
     setTurnTime(TURN_SECONDS);
@@ -600,10 +643,13 @@ export default function LocalPvPBattle() {
   return (
     <main className="team-battle local-pvp-screen">
       <FestivalChallengePopup />
-      <header className="local-pvp-header">
+      <header className="local-pvp-header local-pvp-arcade-header">
         <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ PAUSE</button>
-        <div><strong>ROUND {round}</strong><span>{isTeamMatch ? "2 VS 2 LOCAL PVP" : "1 VS 1 LOCAL PVP"}</span></div>
-        <div className={turnTime <= 5 ? "timer-danger" : ""}><small>{activeSide === "player" ? "PLAYER 1" : "PLAYER 2"} TURN</small><strong>{turnTime}s</strong></div>
+        <div className="local-pvp-round-label"><strong>WILD CARDS</strong><span>ROUND {round}</span></div>
+        <div className={"local-pvp-turn-indicator " + (activeSide === "player" ? "player-one-active" : "player-two-active")}>
+          <small>{activeSide === "player" ? "PLAYER 1 TURN" : "CPU TURN"}</small>
+          <strong className={turnTime <= 5 ? "timer-danger" : ""}>{turnTime}s</strong>
+        </div>
       </header>
 
       {showRoundIntro && <div className="local-pvp-round-intro">ROUND {round}<span>PLAYER 1 VS PLAYER 2</span></div>}
@@ -612,27 +658,39 @@ export default function LocalPvPBattle() {
         <div className="local-pvp-team-side local-pvp-player2">
           <header><span>CPU TEAM</span><b>{teams.opponent.filter((fighter) => fighter?.health > 0).length} ACTIVE</b></header>
           <div className="local-pvp-team-fighters">
-            {teams.opponent.map((fighter) => fighter && <FighterStatus key={fighter.id} fighter={fighter} pendingAttack={pendingAttack} defenseTime={defenseTime} onResolve={resolveAttack} />)}
+            {teams.opponent.map((fighter) => fighter && <FighterStatus key={fighter.id} fighter={fighter} pendingAttack={pendingAttack} defenseTime={defenseTime} onResolve={resolveAttack} turnTransition={turnTransition === "opponent"} />)}
           </div>
         </div>
-        <div className="local-pvp-arena-center"><span>WILD CARDS</span><strong>VS</strong><small>ROUND {round}</small></div>
         <div className="local-pvp-team-side local-pvp-player1">
           <header><span>PLAYER TEAM</span><b>{teams.player.filter((fighter) => fighter?.health > 0).length} ACTIVE</b></header>
           <div className="local-pvp-team-fighters">
-            {teams.player.map((fighter) => fighter && <FighterStatus key={fighter.id} fighter={fighter} pendingAttack={pendingAttack} defenseTime={defenseTime} onResolve={resolveAttack} />)}
+            {teams.player.map((fighter) => fighter && <FighterStatus key={fighter.id} fighter={fighter} pendingAttack={pendingAttack} defenseTime={defenseTime} onResolve={resolveAttack} turnTransition={turnTransition === "player"} />)}
           </div>
         </div>
       </section>
 
-      <div className="local-pvp-targets">
-        {activeTeam.filter((fighter) => fighter?.health > 0 && !fighter.turnFinished).map((fighter) => (
-          <label key={fighter.id}>{fighter.name} TARGET
-            <select value={defendingLiving.some((target) => target.id === targetIds[fighter.id]) ? targetIds[fighter.id] : (defendingLiving[0]?.id || "")} onChange={(event) => chooseTarget(fighter.id, event.target.value)}>
-              {defendingLiving.map((target) => <option key={target.id} value={target.id}>{target.name}</option>)}
-            </select>
-          </label>
-        ))}
-      </div>
+      {phase === "selecting-targets" && (
+        <div className="local-pvp-target-modal-backdrop">
+          <section className="local-pvp-target-modal" role="dialog" aria-modal="true">
+            <header><span>WILD CARDS · ROUND {round}</span><h2>SELECT YOUR TARGETS</h2></header>
+            <p>Choose one opponent for each available teammate. Each opponent can be assigned to only one teammate.</p>
+            {teams.player.filter((fighter) => fighter?.health > 0).map((player) => (
+              <div className="local-pvp-target-choice-group" key={player.id}>
+                <div className="local-pvp-target-player"><img src={player.image} alt="" /><strong>{player.name}</strong><span>YOUR FIGHTER</span></div>
+                <div className="local-pvp-target-opponents">
+                  {teams.opponent.filter((opponent) => opponent?.health > 0 && (!Object.entries(roundTargets).some(([id,target]) => id !== player.id && target === opponent.id) || roundTargets[player.id] === opponent.id)).map((opponent) => (
+                    <button type="button" key={opponent.id} className={roundTargets[player.id] === opponent.id ? "is-selected" : ""} onClick={() => selectRoundTarget(player.id, opponent.id)} aria-pressed={roundTargets[player.id] === opponent.id}>
+                      <img src={opponent.image} alt="" /><strong>{opponent.name}</strong><small>HP {Math.max(0,Math.floor(opponent.health))}/{opponent.maximumHealth}</small>
+                      {roundTargets[player.id] === opponent.id && <b>✓ TARGET LOCKED</b>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <button className="local-pvp-confirm-targets" onClick={confirmRoundTargets} disabled={teams.player.filter((fighter) => fighter?.health > 0).some((fighter) => !roundTargets[fighter.id])}>CONFIRM TARGETS <span>➜</span></button>
+          </section>
+        </div>
+      )}
 
       <section className="local-pvp-2v2-attacks">
         <header><span>ATTACK OPTIONS</span><b>{activeSide === "player" ? "PLAYER TEAM" : "CPU TEAM"} TURN</b></header>
@@ -657,11 +715,11 @@ export default function LocalPvPBattle() {
   );
 }
 
-function FighterStatus({ fighter, pendingAttack, defenseTime, onResolve }) {
+function FighterStatus({ fighter, pendingAttack, defenseTime, onResolve, turnTransition }) {
   const hp = Math.max(0, fighter.health);
   const mp = Math.max(0, fighter.mana);
   return (
-    <article className={`local-pvp-fighter ${hp <= 0 ? "is-ko" : ""}`}>
+    <article className={`local-pvp-fighter ${hp <= 0 ? "is-ko" : ""} ${turnTransition ? "turn-transition-out" : ""}`}>
       <div className="local-pvp-fighter-info">
         <strong>{fighter.name}</strong>
         <div className="local-pvp-fighter-stat-line"><span>HP</span><i className="local-pvp-meter"><b style={{ width: `${Math.max(0, hp / fighter.maximumHealth * 100)}%` }} /></i><em>{hp}/{fighter.maximumHealth}</em></div>
