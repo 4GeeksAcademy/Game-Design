@@ -753,11 +753,6 @@ export default function LocalPvPBattle() {
           disabled={phase !== "fighting" || attackPhaseComplete || isPaused || !activeFighter || activeFighter.turnFinished || Boolean(knockout)}
           onClick={() => activeFighter && finishFighterTurn(activeFighter.id)}
         >FINISH TURN <span>➜</span></button>
-    {renderPlayerPane(playerTwo, playerOne, "player2", playerTwoActive, "local-pvp-player-two")}
-          
-          {renderPlayerPane(playerOne, playerTwo, "player1", playerOneActive, "local-pvp-player-one")}
-        </div>
-
         {showRoundIntro && <RoundIntroOverlay roundNumber={round} opponentTeam={teams.opponent} playerTeam={teams.player} />}
         {knockout && <KnockoutOverlay fighter={knockout} defeatedTeam={knockout.defeatedTeam} />}
         {isPaused && !isFinal && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetMatch} onCharacterSelect={() => navigate("/character-select")} onMainMenu={() => navigate("/")} showRematch />}
