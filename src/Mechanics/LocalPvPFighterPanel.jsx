@@ -3,7 +3,7 @@ import StatBar from "./StatBar.jsx";
 import { getModifiedCharacterStat } from "./Modifiers.js";
 import "./BattleUI.css";
 
-export default function LocalPvPFighterPanel({ fighter, side = "player" }) {
+export default function LocalPvPFighterPanel({ fighter, side = "player", incomingAttack = null, defenseTime = 0, onResolve = () => {} }) {
   if (!fighter) return null;
   const isPlayer = side === "player";
   const health = Math.max(0, fighter.health ?? 0);
@@ -54,6 +54,19 @@ export default function LocalPvPFighterPanel({ fighter, side = "player" }) {
           </div>
         </div>
       </div>
+      {incomingAttack && (
+        <div className="local-pvp-one-on-one-defense" role="dialog" aria-live="assertive">
+          <strong>⚠ INCOMING ATTACK · {defenseTime}s</strong>
+          <h4>{incomingAttack.attackName}</h4>
+          {incomingAttack.attackImage && <img className="local-pvp-defense-attack-image" src={incomingAttack.attackImage} alt={incomingAttack.attackName} />}
+          <p>{incomingAttack.damage} DAMAGE · {incomingAttack.speed} SPEED</p>
+          <div>
+            <button disabled={getModifiedCharacterStat(fighter, "cooldown") <= 0 || defenseTime <= 0} onClick={() => onResolve("defend")}>BLOCK</button>
+            <button disabled={defenseTime <= 0} onClick={() => onResolve("evade")}>EVADE</button>
+            <button disabled={defenseTime <= 0} onClick={() => onResolve("take-damage")}>TAKE DAMAGE</button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
