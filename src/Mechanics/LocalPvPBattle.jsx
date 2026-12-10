@@ -6,6 +6,13 @@ import { getEquippedAttacks, getAttackDisplayName } from "./AttackLoadouts.js";
 import TeamAttackOptions from "./TeamAttackOptions.jsx";
 import AttackOptions from "./AttackOptions.jsx";
 import LocalPvPFighterPanel from "./LocalPvPFighterPanel.jsx";
+import BattleResultScreen from "./BattleResultScreen.jsx";
+import KnockoutOverlay from "./KnockoutOverlay.jsx";
+import RoundIntroOverlay from "./RoundIntroOverlay.jsx";
+import BattlePauseMenu from "./BattlePauseMenu.jsx";
+import ComboPopup, { ComboBreakPopup } from "./ComboPopup.jsx";
+import PoisonHUD from "./PoisonHUD.jsx";
+import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
 import { aiChooseStunTargets } from "./AI.js";
 import {
   attackCharacter,
@@ -117,6 +124,14 @@ export default function LocalPvPBattle() {
   const [turnTime, setTurnTime] = useState(TURN_SECONDS);
   const [defenseTime, setDefenseTime] = useState(DEFENSE_SECONDS);
   const [pendingAttack, setPendingAttack] = useState(null);
+  const [knockout, setKnockout] = useState(null);
+  const [comboState, setComboState] = useState(null);
+  const [comboBreakState, setComboBreakState] = useState(null);
+  const [damageDealt, setDamageDealt] = useState(0);
+  const [attacksUsed, setAttacksUsed] = useState(0);
+  const [combatDefense, setCombatDefense] = useState(0);
+  const knockoutTimerRef = useRef(null);
+  const comboStreakRef = useRef({ player: 0, opponent: 0 });
   const [attackPhaseComplete, setAttackPhaseComplete] = useState(false);
   const [combatLog, setCombatLog] = useState(["ROUND 1 — PLAYER 1'S TURN"]);
   const [targetIds, setTargetIds] = useState({});
