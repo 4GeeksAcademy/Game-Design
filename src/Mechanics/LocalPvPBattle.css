@@ -551,3 +551,280 @@
   .local-pvp-active-attackers { grid-template-columns:minmax(0,1fr); }
   .local-pvp-2v2-attacks > header b { display:none; }
 }
+
+
+/* Local co-op refinements: round target draft, aligned turn HUD, and turn-end cue. */
+.local-pvp-screen.team-battle .local-pvp-2v2-arena {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+}
+.local-pvp-screen.team-battle .local-pvp-arena-center { display:none !important; }
+.local-pvp-arcade-header {
+  display:grid !important;
+  grid-template-columns:minmax(130px,1fr) auto minmax(160px,1fr);
+  align-items:center;
+  gap:14px;
+  min-height:48px;
+  margin:0 !important;
+  padding:5px 14px !important;
+  border:1px solid #1d5940 !important;
+  border-radius:9px !important;
+  background:#071c13 !important;
+  box-shadow:none !important;
+}
+.local-pvp-arcade-header .local-pvp-pause-trigger { justify-self:start; }
+.local-pvp-arcade-header .local-pvp-round-label {
+  display:flex !important;
+  flex-direction:row;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  white-space:nowrap;
+}
+.local-pvp-arcade-header .local-pvp-round-label strong {
+  color:#f3f2d8;
+  font-size:1.1rem;
+  letter-spacing:2px;
+}
+.local-pvp-arcade-header .local-pvp-round-label span {
+  color:#f4ce42;
+  font-size:.68rem;
+  font-weight:1000;
+  letter-spacing:1.5px;
+}
+.local-pvp-turn-indicator {
+  justify-self:end;
+  min-width:150px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:12px;
+  text-align:right;
+}
+.local-pvp-turn-indicator small {
+  color:#55e8ed;
+  font-size:.72rem;
+  font-weight:1000;
+  letter-spacing:1.2px;
+  white-space:nowrap;
+}
+.local-pvp-turn-indicator strong {
+  color:#f2d65b;
+  font-size:1.1rem;
+  font-variant-numeric:tabular-nums;
+}
+.local-pvp-turn-indicator .timer-danger,
+.local-pvp-turn-clock.timer-danger {
+  color:#ff304f !important;
+  text-shadow:0 0 5px #ff193c,0 0 12px #ff193c,0 0 22px #ff193c;
+  animation:local-pvp-danger-pulse .65s ease-in-out infinite alternate;
+}
+@keyframes local-pvp-danger-pulse {
+  from { opacity:.78; filter:brightness(1); }
+  to { opacity:1; filter:brightness(1.65); }
+}
+.local-pvp-target-modal-backdrop {
+  position:fixed;
+  z-index:45;
+  inset:0;
+  display:grid;
+  place-items:center;
+  padding:18px;
+  background:rgba(2,10,7,.88);
+  backdrop-filter:blur(7px);
+  animation:local-pvp-modal-in .22s ease-out both;
+}
+.local-pvp-target-modal {
+  width:min(760px,100%);
+  max-height:min(88vh,850px);
+  overflow-y:auto;
+  padding:clamp(16px,2.2vw,26px);
+  border:1px solid #c5a52d;
+  border-radius:15px;
+  color:#f5f6e9;
+  background:linear-gradient(155deg,#183a28,#091a12 72%);
+  box-shadow:0 20px 70px #000c,0 0 24px #d7b83b20;
+}
+.local-pvp-target-modal > header {
+  padding-bottom:12px;
+  border-bottom:2px solid #9bcf28;
+  text-align:center;
+}
+.local-pvp-target-modal > header span {
+  color:#f4d34d;
+  font-size:.65rem;
+  font-weight:1000;
+  letter-spacing:2px;
+}
+.local-pvp-target-modal > header h2 {
+  margin:7px 0 0;
+  color:#f5f5df;
+  font-size:clamp(1.15rem,3vw,1.65rem);
+  letter-spacing:1.5px;
+}
+.local-pvp-target-modal > p {
+  margin:12px 0 16px;
+  color:#c7d9cb;
+  font:600 .78rem/1.5 Arial,sans-serif;
+  text-align:center;
+}
+.local-pvp-target-choice-group {
+  display:grid;
+  grid-template-columns:minmax(125px,.7fr) minmax(0,2fr);
+  gap:12px;
+  align-items:stretch;
+  margin:12px 0;
+  padding:10px;
+  border:1px solid #ffffff22;
+  border-radius:9px;
+  background:#06150e99;
+}
+.local-pvp-target-player {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  text-align:center;
+}
+.local-pvp-target-player img {
+  width:76px;
+  height:92px;
+  object-fit:contain;
+  border-radius:6px;
+  background:#10251a;
+}
+.local-pvp-target-player strong { color:#fff; font-size:.78rem; }
+.local-pvp-target-player span {
+  color:#61e3e8;
+  font-size:.55rem;
+  font-weight:1000;
+  letter-spacing:1px;
+}
+.local-pvp-target-opponents {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.local-pvp-target-opponents button {
+  position:relative;
+  min-width:0;
+  display:grid;
+  grid-template-columns:54px minmax(0,1fr);
+  grid-template-rows:auto auto;
+  align-items:center;
+  gap:3px 8px;
+  padding:7px;
+  border:1px solid #456451;
+  border-radius:7px;
+  color:#f5f7ed;
+  background:#10261a;
+  text-align:left;
+  cursor:pointer;
+}
+.local-pvp-target-opponents button.is-selected {
+  border:2px solid #c9ed43;
+  background:linear-gradient(135deg,#294c24,#10281a);
+  box-shadow:0 0 13px #b6e83d55;
+}
+.local-pvp-target-opponents button img {
+  grid-row:1 / span 2;
+  width:54px;
+  height:68px;
+  object-fit:contain;
+  background:#06140d;
+  border-radius:4px;
+}
+.local-pvp-target-opponents button strong {
+  overflow:hidden;
+  font-size:.68rem;
+  text-overflow:ellipsis;
+}
+.local-pvp-target-opponents button small {
+  color:#c6d9ca;
+  font-size:.55rem;
+}
+.local-pvp-target-opponents button b {
+  grid-column:1 / -1;
+  color:#d8fa55;
+  font-size:.55rem;
+  text-align:center;
+}
+.local-pvp-confirm-targets {
+  width:100%;
+  min-height:42px;
+  margin-top:12px;
+  border:1px solid #ffe77a;
+  border-radius:7px;
+  color:#11170e;
+  background:linear-gradient(180deg,#fff080,#e8b82b);
+  box-shadow:0 3px 0 #987018;
+  font-size:.75rem;
+  font-weight:1000;
+  letter-spacing:1.2px;
+  cursor:pointer;
+}
+.local-pvp-confirm-targets:disabled { opacity:.4; cursor:not-allowed; }
+.local-pvp-confirm-targets span { margin-left:9px; font-size:1rem; }
+@keyframes local-pvp-modal-in {
+  from { opacity:0; transform:scale(.985); }
+  to { opacity:1; transform:scale(1); }
+}
+.local-pvp-team-fighters .local-pvp-fighter.turn-transition-out,
+.local-pvp-player-screen.turn-transition-out {
+  animation:local-pvp-turn-out .56s ease both;
+}
+@keyframes local-pvp-turn-out {
+  0% { filter:brightness(1); transform:scale(1); }
+  35% { filter:brightness(1.55); box-shadow:0 0 20px #f4d24b88; }
+  100% { filter:brightness(.72); transform:scale(.985); opacity:.72; }
+}
+.local-pvp-2v2-arena .local-pvp-fighter-defense {
+  z-index:12;
+  top:50%;
+  left:50% !important;
+  right:auto !important;
+  width:min(290px,calc(100% - 14px));
+  max-height:calc(100% - 14px);
+  overflow-y:auto;
+  transform:translate(-50%,-50%);
+  border:2px solid #f4ca43;
+  border-radius:9px;
+  background:rgba(5,16,11,.97);
+  box-shadow:0 8px 24px #000d,0 0 17px #f2c63e55;
+  text-align:center;
+  animation:local-pvp-defense-pop .2s ease-out both;
+}
+.local-pvp-2v2-arena .local-pvp-fighter-defense .local-pvp-defense-attack-image {
+  max-height:65px;
+  object-fit:contain;
+}
+.local-pvp-2v2-arena .local-pvp-fighter-defense > div {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;
+}
+.local-pvp-2v2-arena .local-pvp-fighter-defense button {
+  padding:7px 3px;
+  font-size:.55rem;
+}
+@keyframes local-pvp-defense-pop {
+  from { opacity:0; transform:translate(-50%,-46%) scale(.94); }
+  to { opacity:1; transform:translate(-50%,-50%) scale(1); }
+}
+.local-pvp-match-header .local-pvp-turn-clock {
+  font-variant-numeric:tabular-nums;
+}
+.local-pvp-1v1 .local-pvp-player-heading .local-pvp-turn-clock.timer-danger {
+  color:#ff304f;
+}
+@media(max-width:700px) {
+  .local-pvp-arcade-header {
+    grid-template-columns:auto 1fr;
+    gap:8px;
+  }
+  .local-pvp-arcade-header .local-pvp-round-label { grid-column:1 / -1; grid-row:2; }
+  .local-pvp-turn-indicator { min-width:0; }
+  .local-pvp-turn-indicator small { font-size:.58rem; }
+  .local-pvp-target-choice-group { grid-template-columns:1fr; }
+  .local-pvp-target-player { flex-direction:row; justify-content:flex-start; }
+  .local-pvp-target-player img { width:46px; height:56px; }
+}
