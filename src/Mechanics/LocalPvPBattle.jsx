@@ -572,11 +572,11 @@ export default function LocalPvPBattle() {
     const playerTwoActive = activeSide === "opponent" && phase === "fighting";
     const noOp = () => {};
     const renderPlayerPane = (owner, rival, playerKey, isActive, sideClass) => (
-      <section className={"local-pvp-player-screen " + sideClass + " " + (isActive ? "turn-active" : "turn-waiting")}>
+      <section className={"local-pvp-player-screen " + sideClass + " " + (isActive ? "turn-active" : "turn-waiting") + " " + (turnTransition === (playerKey === "player1" ? "player" : "opponent") ? "turn-transition-out" : "")}>
         <header className="local-pvp-player-heading">
           <span>{playerKey === "player1" ? "PLAYER 1" : "PLAYER 2"}</span>
           <strong>{isActive ? "YOUR TURN" : "WAITING"}</strong>
-          <b className={turnTime <= 5 && isActive ? "timer-danger" : ""}>{isActive ? turnTime + "s" : ""}</b>
+          <b className={"local-pvp-turn-clock " + (turnTime <= 5 && isActive ? "timer-danger" : "")}>{isActive ? turnTime + "s" : ""}</b>
           <button className="local-pvp-finish-rect" disabled={!isActive || owner?.turnFinished || phase !== "fighting" || isPaused} onClick={() => owner && finishFighterTurn(owner.id)}>FINISH TURN →</button>
         </header>
         <div className="local-pvp-screen-fighters">
