@@ -734,7 +734,7 @@ export default function LocalPvPBattle() {
         </div>
       </header>
 
-      {showRoundIntro && phase !== "selecting-targets" && <RoundIntroOverlay roundNumber={round} opponentTeam={teams.opponent} playerTeam={teams.player} />}
+      
 
       <section className="local-pvp-2v2-arena">
         <div className="local-pvp-team-side local-pvp-player2">
@@ -792,7 +792,7 @@ export default function LocalPvPBattle() {
         }}
       >FINISH TURN <span>➜</span></button>
 
-      {showRoundIntro && <RoundIntroOverlay roundNumber={round} opponentTeam={teams.opponent} playerTeam={teams.player} localPvP />}
+      {showRoundIntro && phase !== "selecting-targets" && <RoundIntroOverlay roundNumber={round} opponentTeam={teams.opponent} playerTeam={teams.player} localPvP />}
       {knockout && <KnockoutOverlay fighter={knockout} defeatedTeam={knockout.defeatedTeam} />}
       {isPaused && !isFinal && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetMatch} onCharacterSelect={() => navigate("/character-select")} onMainMenu={() => navigate("/")} showRematch />}
     </main>
