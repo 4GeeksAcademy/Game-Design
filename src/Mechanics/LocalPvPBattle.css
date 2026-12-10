@@ -876,3 +876,218 @@
   45% { filter:brightness(1.55); box-shadow:0 0 18px #f4d24b88; transform:translateY(-3px) scale(1.01); }
   100% { filter:brightness(.72); transform:translateY(0) scale(.99); }
 }
+
+
+/* 1v1 Local Co-op uses the same Wild Cards arena and attack deck as 2v2. */
+.local-pvp-screen.local-pvp-1v1 {
+  min-height:100vh;
+  min-height:100dvh;
+  height:100vh;
+  height:100dvh;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  padding:clamp(8px,1.2vw,18px);
+  overflow:auto;
+  color:#f7f8ed;
+  background:radial-gradient(ellipse at 50% 45%,#173c2b 0%,#0b2118 58%,#06130e 100%);
+}
+.local-pvp-1v1 > .local-pvp-header {
+  flex:0 0 42px;
+  min-height:42px;
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding:5px 14px;
+  border:1px solid #1d5940;
+  border-radius:9px;
+  background:rgba(8,30,21,.9);
+  box-shadow:none;
+}
+.local-pvp-1v1 .local-pvp-round-label {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+}
+.local-pvp-1v1 .local-pvp-round-label strong { color:#f5f4d9; }
+.local-pvp-1v1 .local-pvp-round-label span { color:#f2c83d; }
+.local-pvp-1v1-arena {
+  flex:1 1 auto;
+  min-height:290px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(10px,1.5vw,22px);
+  padding:clamp(10px,1.5vw,20px);
+  border:1px solid #176b4b;
+  border-radius:12px;
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(38,99,62,.25),transparent 65%),
+    linear-gradient(135deg,rgba(5,22,15,.92),rgba(12,39,26,.94));
+  box-shadow:inset 0 0 34px rgba(0,0,0,.38);
+}
+.local-pvp-1v1-arena .local-pvp-team-side {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.local-pvp-1v1-arena .local-pvp-team-side > header {
+  min-height:30px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:0 4px 7px;
+  border-bottom:1px solid #ffffff25;
+  font-size:.7rem;
+  font-weight:1000;
+  letter-spacing:2px;
+}
+.local-pvp-1v1-arena .local-pvp-player2 > header { color:#ff6680; }
+.local-pvp-1v1-arena .local-pvp-player1 > header { color:#58e6f3; }
+.local-pvp-1v1-arena .local-pvp-team-side > header b {
+  color:#d8e8dc;
+  font-size:.58rem;
+  letter-spacing:1px;
+}
+.local-pvp-1v1-arena .local-pvp-fighter-status {
+  position:relative;
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  margin:0;
+  padding:10px;
+  border:1px solid #2c795a;
+  border-radius:10px;
+  background:linear-gradient(180deg,#14291f,#091911);
+  box-shadow:0 8px 18px #0006;
+}
+.local-pvp-1v1-arena .local-pvp-player2 .local-pvp-fighter-status { border-color:#a63c54; }
+.local-pvp-1v1-arena .local-pvp-player1 .local-pvp-fighter-status { border-color:#1688a0; }
+.local-pvp-1v1-arena .battle-status-panel {
+  display:grid;
+  grid-template-columns:minmax(130px,42%) minmax(0,1fr);
+  gap:clamp(8px,1.2vw,16px);
+  align-items:center;
+  min-width:0;
+  background:transparent;
+  box-shadow:none;
+}
+.local-pvp-1v1-arena #characterPortraitWrapper,
+.local-pvp-1v1-arena #opponentPortraitWrapper {
+  min-height:clamp(190px,28vh,300px);
+  max-height:330px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  overflow:hidden;
+  border-radius:7px;
+  background:linear-gradient(180deg,#07130e,#13271b);
+}
+.local-pvp-1v1-arena #characterImage,
+.local-pvp-1v1-arena #opponentImage {
+  width:100%;
+  height:100%;
+  max-height:330px;
+  object-fit:contain;
+}
+.local-pvp-1v1-arena .local-pvp-fighter-info { min-width:0; }
+.local-pvp-1v1-arena .local-pvp-fighter-info h2 {
+  color:#f5f6e9;
+  font-size:clamp(.9rem,1.2vw,1.3rem);
+}
+.local-pvp-1v1-arena .local-pvp-fighter-info p { color:#c9ddce; }
+.local-pvp-1v1-arena .local-pvp-meter { height:8px; }
+.local-pvp-1v1-arena .local-pvp-one-on-one-defense {
+  position:absolute !important;
+  z-index:20;
+  top:50%;
+  left:50%;
+  width:min(360px,90%);
+  max-height:90%;
+  overflow:auto;
+  margin:0;
+  transform:translate(-50%,-50%);
+  padding:12px;
+  border:1px solid #f4ca43;
+  border-radius:10px;
+  color:#f5f7ed;
+  background:rgba(7,18,13,.97);
+  box-shadow:0 0 0 100vmax #0008,0 14px 40px #000c;
+}
+.local-pvp-1v1-arena .local-pvp-one-on-one-defense .incoming-threats,
+.local-pvp-1v1-arena .local-pvp-one-on-one-defense > div:last-child {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:6px;
+}
+.local-pvp-1v1-attacks .local-pvp-active-attackers { display:block; }
+.local-pvp-1v1-attacks #attackSection {
+  margin:0 !important;
+  border:0;
+  background:transparent;
+}
+.local-pvp-1v1-attacks #attack {
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+.local-pvp-1v1-attacks #attackHeader { display:none; }
+.local-pvp-1v1-attacks #attackList {
+  display:flex !important;
+  flex-flow:row nowrap;
+  gap:7px;
+  overflow-x:auto !important;
+  overflow-y:hidden !important;
+  padding:2px 2px 8px;
+}
+.local-pvp-1v1-attacks .attack-card-wrapper {
+  flex:0 0 clamp(112px,10vw,145px);
+  min-width:0;
+}
+.local-pvp-1v1-attacks .attack-card {
+  width:100%;
+  min-width:0 !important;
+  min-height:158px;
+  color:#f4f7fa;
+  background:linear-gradient(180deg,#101f2d,#09131d);
+  border:1px solid #176b8a;
+  border-radius:7px;
+}
+.local-pvp-1v1-attacks .attack-image {
+  height:66px;
+  object-fit:cover;
+}
+.local-pvp-1v1-attacks .attack-name {
+  color:#f4f7fa;
+  font-size:.62rem;
+}
+.local-pvp-1v1-attacks .attack-damage,
+.local-pvp-1v1-attacks .attack-speed,
+.local-pvp-1v1-attacks .attack-cost {
+  font-size:.52rem;
+}
+.local-pvp-1v1 .local-pvp-finish-team-turn { flex:0 0 38px; }
+.local-pvp-1v1 .wild-poison-card-meter {
+  position:absolute;
+  z-index:5;
+  left:8px;
+  right:8px;
+  bottom:8px;
+}
+@media(max-width:850px) {
+  .local-pvp-screen.local-pvp-1v1 { height:auto; min-height:100vh; overflow:visible; }
+  .local-pvp-1v1-arena { grid-template-columns:minmax(0,1fr); }
+  .local-pvp-1v1-arena .local-pvp-fighter-status { min-height:260px; }
+  .local-pvp-1v1-arena .battle-status-panel { grid-template-columns:minmax(110px,38%) minmax(0,1fr); }
+}
+@media(max-width:560px) {
+  .local-pvp-1v1-arena .battle-status-panel { grid-template-columns:minmax(90px,34%) minmax(0,1fr); }
+  .local-pvp-1v1-arena #characterPortraitWrapper,
+  .local-pvp-1v1-arena #opponentPortraitWrapper { min-height:175px; }
+}
