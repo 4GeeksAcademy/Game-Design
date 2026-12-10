@@ -369,7 +369,9 @@ export default function LocalPvPBattle() {
     const livingPlayers = teams.player.filter((fighter) => fighter?.health > 0);
     const livingOpponents = teams.opponent.filter((fighter) => fighter?.health > 0);
     if (!livingPlayers.length || !livingOpponents.length) return;
-    if (!livingPlayers.every((fighter) => livingOpponents.some((opponent) => roundTargets[fighter.id] === opponent.id))) return;
+    const assignedTargets = new Set(Object.values(roundTargets));
+    const requiredAssignments = Math.min(livingPlayers.length, livingOpponents.length);
+    if ([...assignedTargets].filter((id) => livingOpponents.some((opponent) => opponent.id === id)).length < requiredAssignments) return;
     setTargetIds(roundTargets);
     setPhase("fighting");
     turnTimeRef.current = TURN_SECONDS;
@@ -680,7 +682,7 @@ export default function LocalPvPBattle() {
                 </div>
               </div>
             ))}
-            <button className="local-pvp-confirm-targets" onClick={confirmRoundTargets} disabled={teams.player.filter((fighter) => fighter?.health > 0).some((fighter) => !roundTargets[fighter.id])}>CONFIRM TARGETS <span>➜</span></button>
+            <button className="local-pvp-confirm-targets" onClick={confirmRoundTargets} disabled={new Set(Object.values(roundTargets)).size < Math.min(teams.player.filter((fighter) => fighter?.health > 0).length, teams.opponent.filter((fighter) => fighter?.health > 0).length)}>CONFIRM TARGETS <span>➜</span></button>
           </section>
         </div>
       )}
