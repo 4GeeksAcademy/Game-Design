@@ -44,7 +44,7 @@ export default function LocalPvPFighterPanel({ fighter, side = "player", incomin
           </div>
         </div>
         <div id={isPlayer ? "characterInfo" : "opponentInfo"} className="local-pvp-fighter-info">
-          <p id={isPlayer ? "characterHeader" : "opponentHeader"}>{isPlayer ? "YOUR FIGHTER" : "OPPONENT"}</p>
+          <p id={isPlayer ? "characterHeader" : "opponentHeader"}>{isPlayer ? "PLAYER 1" : "PLAYER 2"}</p>
           <h2 id={nameId}>{fighter.name}</h2>
           <div id={statsId} className="local-pvp-fighter-statbars">
             <StatBar label="Defense" icon="🛡️" current={getModifiedCharacterStat(fighter, "defense")} maximum={100} color="secondary" />
