@@ -712,6 +712,7 @@ export default function LocalPvPBattle() {
               incomingAttack={pendingAttack?.targetId === playerTwo?.id ? pendingAttack : null}
               defenseTime={defenseTime}
               onResolve={resolveAttack}
+              turnTransition={turnTransition === "opponent"}
             />
           </div>
           <div className="local-pvp-team-side local-pvp-player1">
@@ -722,6 +723,7 @@ export default function LocalPvPBattle() {
               incomingAttack={pendingAttack?.targetId === playerOne?.id ? pendingAttack : null}
               defenseTime={defenseTime}
               onResolve={resolveAttack}
+              turnTransition={turnTransition === "player"}
             />
           </div>
         </section>
