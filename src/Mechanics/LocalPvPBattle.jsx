@@ -574,7 +574,7 @@ export default function LocalPvPBattle() {
     const playerTwoActive = activeSide === "opponent" && phase === "fighting";
     const noOp = () => {};
     const renderPlayerPane = (owner, rival, playerKey, isActive, sideClass) => (
-      <section className={"local-pvp-player-screen " + sideClass + " " + (isActive ? "turn-active" : "turn-waiting") + " " + (turnTransition === (playerKey === "player1" ? "player" : "opponent") ? "turn-transition-out" : "")}>
+      <section className={"local-pvp-player-screen " + sideClass + " " + (isActive ? "turn-active" : "turn-waiting") + " " + (owner?.turnFinished ? "fighter-turn-finished" : "") + " " + (turnTransition === (playerKey === "player1" ? "player" : "opponent") ? "turn-transition-out" : "")}>
         <header className="local-pvp-player-heading">
           <span>{playerKey === "player1" ? "PLAYER 1" : "PLAYER 2"}</span>
           <strong>{isActive ? "YOUR TURN" : "WAITING"}</strong>
@@ -714,7 +714,7 @@ function FighterStatus({ fighter, pendingAttack, defenseTime, onResolve, turnTra
   const hp = Math.max(0, fighter.health);
   const mp = Math.max(0, fighter.mana);
   return (
-    <article className={`local-pvp-fighter ${hp <= 0 ? "is-ko" : ""} ${turnTransition ? "turn-transition-out" : ""}`}>
+    <article className={`local-pvp-fighter ${hp <= 0 ? "is-ko" : ""} ${fighter.turnFinished ? "fighter-turn-finished" : ""} ${turnTransition ? "turn-transition-out" : ""}`}>
       <div className="local-pvp-fighter-info">
         <strong>{fighter.name}</strong>
         <div className="local-pvp-fighter-stat-line"><span>HP</span><i className="local-pvp-meter"><b style={{ width: `${Math.max(0, hp / fighter.maximumHealth * 100)}%` }} /></i><em>{hp}/{fighter.maximumHealth}</em></div>
