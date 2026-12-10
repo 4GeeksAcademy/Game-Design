@@ -345,6 +345,10 @@ export default function LocalPvPBattle() {
 
   const endTeamTurn = () => {
     if (phase !== "fighting" || attackPhaseComplete || isFinal) return;
+    const completedCombo = comboStreakRef.current[activeSide] ?? 0;
+    if (completedCombo >= 3) setComboBreakState({ count: completedCombo, id: Date.now() });
+    comboStreakRef.current[activeSide] = 0;
+    setComboState(null);
     setTeams((current) => ({
       ...current,
       [activeSide]: current[activeSide].map((fighter) =>
@@ -532,6 +536,19 @@ export default function LocalPvPBattle() {
       }
       setTeams(next);
       const damage = Math.max(0, result.damageReceived ?? 0);
+      if (attackerSide === "player") {
+        setAttacksUsed((value) => value + 1);
+        if (damage > 0) setDamageDealt((value) => value + damage);
+      }
+      if (defenderSide === "player" && choice === "defend") {
+        const incomingDamage = getModifiedAttackStat(attack, attacker, "damage");
+        setCombatDefense((value) => value + Math.max(0, incomingDamage - damage));
+      }
+      if (damage > 0) {
+        const nextCombo = (comboStreakRef.current[attackerSide] ?? 0) + 1;
+        comboStreakRef.current[attackerSide] = nextCombo;
+        setComboState({ count: nextCombo, stage: Math.min(10, nextCombo) });
+      }
       if (damage > 0 && attackerSide === "player") {
         recordFestivalEvent("damage", damage);
         recordDailyObjectiveEvent("damage", damage);
@@ -546,6 +563,18 @@ export default function LocalPvPBattle() {
     }
     const playerAlive = next.player.some((fighter) => fighter?.health > 0);
     const opponentAlive = next.opponent.some((fighter) => fighter?.health > 0);
+    if (defender.health <= 0) {
+      setKnockout({ ...defender, defeatedTeam: defenderSide });
+      if (knockoutTimerRef.current) window.clearTimeout(knockoutTimerRef.current);
+      knockoutTimerRef.current = window.setTimeout(() => {
+        setKnockout(null);
+        if (!playerAlive || !opponentAlive) setPhase(playerAlive ? "victory" : "defeat");
+        else { setPhase("fighting"); resolvedRef.current = false; }
+        knockoutTimerRef.current = null;
+      }, 1250);
+      setPendingAttack(null);
+      return;
+    }
     if (!playerAlive || !opponentAlive) {
       setPendingAttack(null);
       setPhase(playerAlive ? "victory" : "defeat");
@@ -570,6 +599,15 @@ export default function LocalPvPBattle() {
     turnTimeRef.current = TURN_SECONDS;
     setTurnTime(TURN_SECONDS);
     setPendingAttack(null);
+    setKnockout(null);
+    setComboState(null);
+    setComboBreakState(null);
+    comboStreakRef.current = { player: 0, opponent: 0 };
+    setDamageDealt(0);
+    setAttacksUsed(0);
+    setCombatDefense(0);
+    if (knockoutTimerRef.current) window.clearTimeout(knockoutTimerRef.current);
+    knockoutTimerRef.current = null;
     resolvedRef.current = false;
     setAttackPhaseComplete(false);
     if (turnTransitionTimerRef.current) window.clearTimeout(turnTransitionTimerRef.current);
@@ -664,7 +702,9 @@ export default function LocalPvPBattle() {
           
           {renderPlayerPane(playerOne, playerTwo, "player1", playerOneActive, "local-pvp-player-one")}
         </div>
-        {showRoundIntro && <RoundIntroOverlay roundNumber={round} opponentTeam={teams.opponent} playerTeam={teams.player} />}
+        {showRoundIntro && <RoundIntroOverlay roundNumber={round} opponentTeam={teams.opponent} playerTeam={teams.player} />
+        {knockout && <KnockoutOverlay fighter={knockout} defeatedTeam={knockout.defeatedTeam} />}
+        {isPaused && !isFinal && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetMatch} onCharacterSelect={() => navigate("/character-select")} onMainMenu={() => navigate("/")} showRematch />}}
 
         {isPaused && !isFinal && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetMatch} onCharacterSelect={() => navigate("/character-select")} onMainMenu={() => navigate("/")} showRematch />}
         {isPaused && !isFinal && <section className="local-pvp-pause-overlay" role="dialog" aria-modal="true"><div className="local-pvp-pause-panel"><span>WILD CARDS</span><h2>PAUSED</h2><button onClick={() => setIsPaused(false)}>RESUME MATCH</button><button onClick={resetMatch}>RESTART MATCH</button><button onClick={() => navigate("/character-select")}>CHARACTER SELECT</button><button onClick={() => navigate("/")}>MAIN MENU</button></div></section>}
