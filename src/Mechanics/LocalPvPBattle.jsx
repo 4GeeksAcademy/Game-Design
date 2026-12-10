@@ -774,7 +774,7 @@ export default function LocalPvPBattle() {
         </div>
       </header>
 
-      {showRoundIntro && <div className="local-pvp-round-intro">ROUND {round}<span>PLAYER 1 VS PLAYER 2</span></div>}
+      {showRoundIntro && <RoundIntroOverlay roundNumber={round} opponentTeam={teams.opponent} playerTeam={teams.player} />}
 
       <section className="local-pvp-2v2-arena">
         <div className="local-pvp-team-side local-pvp-player2">
