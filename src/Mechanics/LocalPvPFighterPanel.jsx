@@ -1,6 +1,8 @@
 import React from "react";
 import StatBar from "./StatBar.jsx";
 import { getModifiedCharacterStat } from "./Modifiers.js";
+import PoisonHUD from "./PoisonHUD.jsx";
+import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
 import "./BattleUI.css";
 
 export default function LocalPvPFighterPanel({ fighter, side = "player", incomingAttack = null, defenseTime = 0, onResolve = () => {} }) {
@@ -54,12 +56,16 @@ export default function LocalPvPFighterPanel({ fighter, side = "player", incomin
           </div>
         </div>
       </div>
+      <PoisonHUD fighter={fighter} />
       {incomingAttack && (
         <div className="local-pvp-one-on-one-defense" role="dialog" aria-live="assertive">
           <strong>⚠ INCOMING ATTACK · {defenseTime}s</strong>
           <h4>{incomingAttack.attackName}</h4>
           {incomingAttack.attackImage && <img className="local-pvp-defense-attack-image" src={incomingAttack.attackImage} alt={incomingAttack.attackName} />}
-          <p>{incomingAttack.damage} DAMAGE · {incomingAttack.speed} SPEED</p>
+          <div className="incoming-threats">
+            <span className={getDamageThreat(Number(incomingAttack.damage) || 0).className}>DAMAGE: {getDamageThreat(Number(incomingAttack.damage) || 0).label} ({incomingAttack.damage})</span>
+            <span className={getSpeedThreat(Number(incomingAttack.speed) || 0).className}>SPEED: {getSpeedThreat(Number(incomingAttack.speed) || 0).label} ({incomingAttack.speed})</span>
+          </div>
           <div>
             <button disabled={getModifiedCharacterStat(fighter, "cooldown") <= 0 || defenseTime <= 0} onClick={() => onResolve("defend")}>BLOCK</button>
             <button disabled={defenseTime <= 0} onClick={() => onResolve("evade")}>EVADE</button>
