@@ -866,3 +866,13 @@
   text-shadow:0 0 5px #ff193c,0 0 12px #ff193c,0 0 22px #ff193c;
   animation:local-pvp-danger-pulse .65s ease-in-out infinite alternate;
 }
+
+.local-pvp-team-fighters .local-pvp-fighter.fighter-turn-finished,
+.local-pvp-player-screen.fighter-turn-finished {
+  animation:local-pvp-fighter-finished .48s ease-out both;
+}
+@keyframes local-pvp-fighter-finished {
+  0% { filter:brightness(1); transform:translateY(0) scale(1); }
+  45% { filter:brightness(1.55); box-shadow:0 0 18px #f4d24b88; transform:translateY(-3px) scale(1.01); }
+  100% { filter:brightness(.72); transform:translateY(0) scale(.99); }
+}
