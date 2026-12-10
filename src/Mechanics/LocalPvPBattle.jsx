@@ -348,6 +348,8 @@ export default function LocalPvPBattle() {
   return (
     <main className="team-battle local-pvp-screen">
       <FestivalChallengePopup />
+      <ComboPopup combo={comboState} />
+      <ComboBreakPopup combo={comboBreakState ? { ...comboBreakState, onDismiss: () => setComboBreakState(null) } : null} />
       <header className="local-pvp-header local-pvp-arcade-header">
         <button className="local-pvp-pause-trigger" onClick={() => setIsPaused(true)} aria-label="Pause match">Ⅱ PAUSE</button>
         <div className="local-pvp-round-label"><strong>WILD CARDS</strong><span>ROUND {round}</span></div>
@@ -357,7 +359,7 @@ export default function LocalPvPBattle() {
         </div>
       </header>
 
-      {showRoundIntro && <div className="local-pvp-round-intro">ROUND {round}<span>PLAYER 1 VS PLAYER 2</span></div>}
+      {showRoundIntro && <RoundIntroOverlay roundNumber={round} opponentTeam={teams.opponent} playerTeam={teams.player} />}
 
       <section className="local-pvp-2v2-arena">
         <div className="local-pvp-team-side local-pvp-player2">
@@ -415,7 +417,8 @@ export default function LocalPvPBattle() {
         }}
       >FINISH TURN <span>➜</span></button>
 
-      {isFinal && <div className="local-pvp-result"><p>{phase === "victory" ? "PLAYER 1 WINS!" : "PLAYER 2 WINS!"}</p><button onClick={resetMatch}>REMATCH</button><button onClick={() => navigate("/")}>MAIN MENU</button></div>}
+      {knockout && <KnockoutOverlay fighter={knockout} defeatedTeam={knockout.defeatedTeam} />}
+      {isPaused && !isFinal && <BattlePauseMenu onResume={() => setIsPaused(false)} onRestart={resetMatch} onCharacterSelect={() => navigate("/character-select")} onMainMenu={() => navigate("/")} showRematch />}
     </main>
   );
 }
@@ -437,12 +440,16 @@ function FighterStatus({ fighter, pendingAttack, defenseTime, onResolve, turnTra
         </div>
       </div>
       {fighter.image && <img src={fighter.image} alt={fighter.name} />}
+      <PoisonHUD fighter={fighter} />
       {pendingAttack?.targetId === fighter.id && (
         <div className="local-pvp-fighter-defense" role="dialog" aria-live="assertive">
           <strong>⚠ INCOMING ATTACK · {defenseTime}s</strong>
           <h4>{pendingAttack.attackName}</h4>
           {pendingAttack.attackImage && <img className="local-pvp-defense-attack-image" src={pendingAttack.attackImage} alt={pendingAttack.attackName} />}
-          <p>{pendingAttack.damage} DAMAGE · {pendingAttack.speed} SPEED</p>
+          <div className="incoming-threats">
+            <span className={getDamageThreat(Number(pendingAttack.damage) || 0).className}>DAMAGE: {getDamageThreat(Number(pendingAttack.damage) || 0).label} ({pendingAttack.damage})</span>
+            <span className={getSpeedThreat(Number(pendingAttack.speed) || 0).className}>SPEED: {getSpeedThreat(Number(pendingAttack.speed) || 0).label} ({pendingAttack.speed})</span>
+          </div>
           <div>
             <button disabled={getModifiedCharacterStat(fighter, "cooldown") <= 0 || defenseTime <= 0} onClick={() => onResolve("defend")}>BLOCK</button>
             <button disabled={defenseTime <= 0} onClick={() => onResolve("evade")}>EVADE</button>
