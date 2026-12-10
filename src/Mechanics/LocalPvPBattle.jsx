@@ -581,7 +581,13 @@ export default function LocalPvPBattle() {
         </header>
         <div className="local-pvp-screen-fighters">
           <LocalPvPFighterPanel fighter={rival} side="opponent" />
-          <LocalPvPFighterPanel fighter={owner} side="player" />
+          <LocalPvPFighterPanel
+            fighter={owner}
+            side="player"
+            incomingAttack={pendingAttack?.targetId === owner?.id ? pendingAttack : null}
+            defenseTime={defenseTime}
+            onResolve={resolveAttack}
+          />
         </div>
         <div className="local-pvp-existing-attacks">
           {owner && rival && (
@@ -602,19 +608,6 @@ export default function LocalPvPBattle() {
             />
           )}
         </div>
-        {phase === "defending" && pendingAttack?.targetId === owner?.id && (
-          <div className="local-pvp-one-on-one-defense" role="dialog" aria-live="assertive">
-            <strong>⚠ INCOMING ATTACK · {defenseTime}s</strong>
-            <h4>{pendingAttack.attackName}</h4>
-            {pendingAttack.attackImage && <img className="local-pvp-defense-attack-image" src={pendingAttack.attackImage} alt={pendingAttack.attackName} />}
-            <p>{pendingAttack.damage} DAMAGE · {pendingAttack.speed} SPEED</p>
-            <div>
-              <button disabled={getModifiedCharacterStat(owner, "cooldown") <= 0 || defenseTime <= 0} onClick={() => resolveAttack("defend")}>BLOCK</button>
-              <button disabled={defenseTime <= 0} onClick={() => resolveAttack("evade")}>EVADE</button>
-              <button disabled={defenseTime <= 0} onClick={() => resolveAttack("take-damage")}>TAKE DAMAGE</button>
-            </div>
-          </div>
-        )}
       </section>
     );
 
