@@ -5,7 +5,46 @@ import {
   activateSelfModifiers,
 } from "./Modifiers.js";
 
-// function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
+// function resolveCombo(ATK, attacker, defender, defense = 0, options = {}) {
+  const combo = ATK?.combo;
+  const hitCount = Math.max(1, Math.floor(Number(combo?.hits) || 1));
+  if (!combo || hitCount <= 1) {
+    const damage = Math.max(0, Number(ATK?.damage) || 0);
+    const dealt = options.evaded || !defender || defender.health <= 0
+      ? 0
+      : Math.min(defender.health, Math.max(0, damage - (options.ignoreDefense ? 0 : defense)));
+    if (dealt > 0) defender.health = Math.max(0, defender.health - dealt);
+    return { damageReceived: dealt, comboHits: dealt > 0 ? 1 : 0, manaRestored: 0 };
+  }
+
+  // Divide the effective (possibly buff-modified) total damage across the configured strikes.
+  const perHit = Math.max(0, Number(getModifiedAttackStat(ATK, attacker, "damage")) || 0) / hitCount;
+  let damageReceived = 0;
+  let comboHits = 0;
+  const canConnect = !options.evaded && !options.blocked && defender?.health > 0;
+  for (let hit = 0; hit < hitCount && defender?.health > 0 && !options.evaded; hit += 1) {
+    const damage = Math.max(0, perHit - (options.ignoreDefense ? 0 : Number(defense) || 0));
+    const dealt = Math.min(defender.health, damage);
+    defender.health = Math.max(0, defender.health - dealt);
+    damageReceived += dealt;
+    if (dealt > 0 || perHit === 0) comboHits += 1;
+  }
+
+  const refundMultiplier = Math.max(0, Number(ATK.manaRefundPerHitMultiplier) || 0);
+  const refundPerHit = refundMultiplier > 0
+    ? Math.max(0, Number(getModifiedAttackStat(ATK, attacker, "cost")) || 0) * refundMultiplier
+    : 0;
+  const manaRestored = canConnect && comboHits > 0 && refundPerHit > 0
+    ? Math.min(
+        Math.max(0, Number(attacker.maximumMana ?? attacker.mana) - Number(attacker.mana)),
+        refundPerHit * comboHits,
+      )
+    : 0;
+  if (manaRestored > 0) attacker.mana += manaRestored;
+  return { damageReceived, comboHits, manaRestored };
+}
+
+function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
 //   if (!ATK || !attacker || !defender) {
 //     return null;
 //   }
@@ -129,11 +168,17 @@ function applyPoison(poison, attacker, defender) {
   if (!poison || !defender || defender.health <= 0 || defender.poisonImmune === true) return [];
   const count = Math.max(0, Math.floor(Number(poison.stacks) || 0));
   const damage = Math.max(0, Number(poison.damagePerStack) || 0);
+  const hasCustomDuration = Number.isFinite(Number(poison.durationTurns)) &&
+    Number(poison.durationTurns) > 0;
+  const durationTurns = hasCustomDuration
+    ? Math.max(1, Math.floor(Number(poison.durationTurns)))
+    : null;
   if (!count || !damage) return [];
   defender.activePoisonStacks ??= [];
   const added = Array.from({ length: count }, (_, index) => ({
     id: `poison-${Date.now()}-${Math.random()}-${index}`,
     damage,
+    ...(durationTurns ? { durationTurns, remainingTurns: durationTurns } : {}),
     source: attacker?.name ?? "Unknown",
   }));
   defender.activePoisonStacks.push(...added);
@@ -181,7 +226,13 @@ function getPoisonTickEvents(character) {
     const damage = Math.min(requestedDamage, remainingHealth);
     if (!damage) return;
     remainingHealth -= damage;
-    outcomes.push({ damage, stackIndex: index + 1, totalStacks: stacks.length, source: stack.source });
+    outcomes.push({
+      damage,
+      stackIndex: index + 1,
+      totalStacks: stacks.length,
+      source: stack.source,
+      remainingTurns: Math.max(1, Number(stack.remainingTurns ?? stack.durationTurns) || 1),
+    });
   });
   return outcomes;
 }
@@ -192,6 +243,8 @@ function tickPoison(character, onStackDamage) {
     character.activePoisonStacks = [];
     return [];
   }
+
+  const stacks = Array.isArray(character.activePoisonStacks) ? character.activePoisonStacks : [];
   const outcomes = getPoisonTickEvents(character);
   outcomes.forEach((event) => {
     const damage = Math.min(event.damage, Math.max(0, Number(character.health) || 0));
@@ -200,8 +253,32 @@ function tickPoison(character, onStackDamage) {
     event.damage = damage;
     onStackDamage?.(event);
   });
-  // A full poison tick consumes one stack, not the entire poison effect.
-  if (outcomes.length > 0) character.activePoisonStacks = stacks.slice(1);
+
+  // Timed stacks decrement independently. Untimed legacy stacks keep their
+  // original behavior: all deal damage each turn, while one stack expires per tick.
+  let removedLegacyStack = false;
+  character.activePoisonStacks = stacks.flatMap((stack) => {
+    const hasCustomDuration =
+      Number.isFinite(Number(stack.remainingTurns)) ||
+      Number.isFinite(Number(stack.durationTurns));
+
+    if (hasCustomDuration) {
+      const remainingTurns = Math.max(
+        0,
+        Number(stack.remainingTurns ?? stack.durationTurns) - 1,
+      );
+      return remainingTurns > 0 && character.health > 0
+        ? [{ ...stack, remainingTurns }]
+        : [];
+    }
+
+    if (outcomes.length > 0 && !removedLegacyStack) {
+      removedLegacyStack = true;
+      return [];
+    }
+    return character.health > 0 ? [stack] : [];
+  });
+
   return outcomes;
 }
 
@@ -592,6 +669,32 @@ function recordTemporaryEffects(attack, target, effects) {
   });
 }
 
+function applyReactivePassives(defender, attacker, context = {}) {
+  if (!defender || !attacker || defender.health <= 0 || attacker.health <= 0) return [];
+
+  const appliedStacks = [];
+  Object.values(defender.passives ?? {}).forEach((passive) => {
+    if (
+      !passive?.enabled ||
+      passive.type !== "reactive-poison" ||
+      passive.trigger?.event !== "when-attacked"
+    ) return;
+
+    if (context.blocked && passive.trigger.includeBlocked === false) return;
+    if (context.failedEvade && passive.trigger.includeFailedEvade === false) return;
+
+    const requiredSourceId = passive.activeWhile?.sourceAttackId;
+    const transformationIsActive = !requiredSourceId ||
+      (defender.activeModifiers ?? []).some((modifier) =>
+        modifier.sourceAttackId === requiredSourceId || modifier.id === requiredSourceId
+      );
+    if (!transformationIsActive) return;
+
+    appliedStacks.push(...applyPoison(passive.poison, defender, attacker));
+  });
+  return appliedStacks;
+}
+
 function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
   if (!ATK || !attacker || !defender) return null;
 
@@ -663,9 +766,15 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
   const attackDamage = getModifiedAttackStat(ATK, attacker, "damage") +
     (overdriveStage ? Math.max(0, Number(overdriveStage.damageBonus) || 0) : 0);
 
+  let comboResolution = { damageReceived: 0, comboHits: 0, manaRestored: 0 };
   if (attackDamage > 0 && defender.health > 0) {
-    damageReceived = Math.max(0, attackDamage - defense);
-    defender.health = Math.max(0, defender.health - damageReceived);
+    if (ATK.combo?.hits > 1) {
+      comboResolution = resolveCombo(ATK, attacker, defender, defense, { blocked });
+      damageReceived = comboResolution.damageReceived;
+    } else {
+      damageReceived = Math.max(0, attackDamage - defense);
+      defender.health = Math.max(0, defender.health - damageReceived);
+    }
   }
 
   // Apply the debuff as a separate follow-up effect after physical damage.
@@ -682,6 +791,7 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
   // Poison is independent from ordinary debuffs and ignores defense.
   const poisonNotAppliedReason = ATK.poisonRequiresHit && blocked ? "blocked" : null;
   const poisonApplied = poisonNotAppliedReason ? [] : applyPoison(ATK.poison, attacker, defender);
+  const passivePoisonApplied = applyReactivePassives(defender, attacker, { blocked });
 
   // A cleanse without an explicit target is self-directed. This prevents
   // support moves from accidentally removing the opponent's poison stacks.
@@ -720,12 +830,15 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
     attacker,
     defender,
     damageReceived,
+    comboHits: comboResolution.comboHits,
+    manaRestored: comboResolution.manaRestored,
     buffsApplied,
     debuffsApplied,
     buffNotAppliedReason,
     debuffNotAppliedReason,
     stunnedAttacks,
-    poisonApplied,
+    poisonApplied: [...poisonApplied, ...passivePoisonApplied],
+    passivePoisonApplied,
     poisonNotAppliedReason,
     cleanseResult,
     stunNotAppliedReason,
@@ -830,13 +943,22 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
 
   let damageReceived = 0;
 
+  let comboResolution = { damageReceived: 0, comboHits: 0, manaRestored: 0 };
   if (!evaded && attackDamage > 0 && defender.health > 0) {
-    damageReceived = attackDamage;
-    defender.health = Math.max(0, defender.health - damageReceived);
+    if (ATK.combo?.hits > 1) {
+      comboResolution = resolveCombo(ATK, attacker, defender, 0, { evaded, ignoreDefense: true });
+      damageReceived = comboResolution.damageReceived;
+    } else {
+      damageReceived = attackDamage;
+      defender.health = Math.max(0, defender.health - damageReceived);
+    }
   }
 
   // Poison and cleanses resolve only when the attack connects.
   const poisonApplied = evaded ? [] : applyPoison(ATK.poison, attacker, defender);
+  const passivePoisonApplied = evaded
+    ? []
+    : applyReactivePassives(defender, attacker, { failedEvade: true });
   const cleanseTarget = ATK.cleanse?.target === "opponent"
     ? defender
     : ATK.cleanse?.target === "self" || !ATK.cleanse?.target
@@ -869,10 +991,13 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
     evaded,
     manaSpent,
     damageReceived,
+    comboHits: comboResolution.comboHits,
+    manaRestored: comboResolution.manaRestored,
     buffsApplied,
     debuffsApplied,
     stunnedAttacks,
-    poisonApplied,
+    poisonApplied: [...poisonApplied, ...passivePoisonApplied],
+    passivePoisonApplied,
     cleanseResult,
     stunNotAppliedReason,
     buffNotAppliedReason,

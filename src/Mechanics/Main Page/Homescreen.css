@@ -3269,3 +3269,81 @@
     align-items: flex-start;
   }
 }
+
+
+/* Starter popup: compact, expandable stat reference */
+.starter-stat-guide-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+.starter-stat-guide-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 156px;
+  padding: 9px 18px;
+  color: #75e7ff;
+  background: linear-gradient(135deg, #102d43, #091725);
+  border: 1px solid #13d5ff88;
+  border-radius: 6px;
+  box-shadow: 0 0 12px #13d5ff1c, inset 0 1px 0 #ffffff18;
+  font: 900 .76rem Oxanium, sans-serif;
+  letter-spacing: 1.2px;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.starter-stat-guide-button:hover,
+.starter-stat-guide-button:focus-visible {
+  border-color: #13d5ff;
+  background: linear-gradient(135deg, #16415b, #0b2032);
+  box-shadow: 0 0 16px #13d5ff45;
+}
+.starter-stat-guide-chevron { color: #f5d56a; font-size: 1rem; }
+.starter-stat-guide {
+  width: min(100%, 760px);
+  padding: 13px 16px;
+  text-align: left;
+  border: 1px solid #13d5ff55;
+  border-radius: 8px;
+  background: #061321eF;
+  box-shadow: inset 0 1px 0 #ffffff12, 0 8px 24px #0006;
+  animation: starter-guide-reveal 180ms ease-out;
+}
+.starter-stat-guide h3 {
+  margin: 0 0 10px;
+  color: #f5d56a;
+  font: 900 .8rem Oxanium, sans-serif;
+  letter-spacing: 1.4px;
+}
+.starter-stat-guide-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+.starter-stat-guide-list p {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  color: #bdcce0;
+  font: 600 .82rem Rajdhani, sans-serif;
+  line-height: 1.35;
+}
+.starter-stat-guide-list strong {
+  color: #65e5ff;
+  font: 900 .68rem Oxanium, sans-serif;
+  letter-spacing: .7px;
+}
+@keyframes starter-guide-reveal {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 600px) {
+  .starter-stat-guide { padding: 11px 12px; }
+  .starter-stat-guide-list { grid-template-columns: 1fr; gap: 9px; }
+}

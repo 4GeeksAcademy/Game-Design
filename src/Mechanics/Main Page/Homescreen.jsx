@@ -44,7 +44,7 @@ function Homescreen() {
   );
 
   const [selectedStarter, setSelectedStarter] = useState("");
-  const [hoveredStarter, setHoveredStarter] = useState("");
+  const [showStarterStatGuide, setShowStarterStatGuide] = useState(false);
   const [showStarterWarning, setShowStarterWarning] = useState(false);
 
   const [showStarterPopup, setShowStarterPopup] = useState(
@@ -1131,10 +1131,6 @@ const renderSinglePlayer = () => (
                     key={option.id}
                     className={`starter-choice starter-choice-expanded ${selected ? "selected" : ""}`}
                     onClick={() => setSelectedStarter(option.id)}
-                    onMouseEnter={() => setHoveredStarter(option.id)}
-                    onMouseLeave={() => setHoveredStarter("")}
-                    onFocus={() => setHoveredStarter(option.id)}
-                    onBlur={() => setHoveredStarter("")}
                     aria-pressed={selected}
                   >
                     <span className="starter-choice-name">{option.label}</span>
@@ -1150,43 +1146,30 @@ const renderSinglePlayer = () => (
               })}
             </div>
 
-            {(hoveredStarter || selectedStarter) && (() => {
-              const previewId = hoveredStarter || selectedStarter;
-              const fighter = STARTER_OPTIONS.find((option) => option.id === previewId);
-              const data = fighter.data;
-              const defense = typeof data.defense === "object" ? data.defense?.amount : data.defense;
-              return (
-                <section className="starter-expanded-details">
-                  <div>
-                    <span>FIGHTER PROFILE</span>
-                    <h3>{fighter.label}</h3>
-                    <p>{fighter.role}</p>
-                  </div>
-                  <div className="starter-detail-stats">
-                    {[
-                      { label: "DEFENSE", value: defense ?? 0, maximum: 100, tone: "defense" },
-                      { label: "AGILITY", value: data.agility ?? 0, maximum: 100, tone: "agility" },
-                      { label: "MANA REGEN", value: data.manaRegen ?? 0, maximum: 100, tone: "regen" },
-                      { label: "ATTACK SLOTS", value: data.slot ?? data.attacks?.length ?? 0, maximum: 8, tone: "slots" },
-                    ].map((stat) => {
-                      const value = Math.max(0, Number(stat.value) || 0);
-                      const percentage = Math.min(100, (value / stat.maximum) * 100);
-                      return (
-                        <div className={`starter-stat-bar starter-stat-${stat.tone}`} key={stat.label}>
-                          <div className="starter-stat-heading">
-                            <span>{stat.label}</span>
-                            <strong>{value}<small> / {stat.maximum}</small></strong>
-                          </div>
-                          <span className="starter-stat-track">
-                            <span className="starter-stat-fill" style={{ width: `${percentage}%` }} />
-                          </span>
-                        </div>
-                      );
-                    })}
+            <div className="starter-stat-guide-wrap">
+              <button
+                type="button"
+                className="starter-stat-guide-button"
+                aria-expanded={showStarterStatGuide}
+                aria-controls="starter-stat-guide"
+                onClick={() => setShowStarterStatGuide((open) => !open)}
+              >
+                <span>ⓘ</span> {showStarterStatGuide ? "HIDE STAT GUIDE" : "STAT GUIDE"}
+                <span className="starter-stat-guide-chevron">{showStarterStatGuide ? "−" : "+"}</span>
+              </button>
+              {showStarterStatGuide && (
+                <section className="starter-stat-guide" id="starter-stat-guide">
+                  <h3>UNDERSTANDING FIGHTER STATS</h3>
+                  <div className="starter-stat-guide-list">
+                    <p><strong>DEFENSE</strong><span>Reduces the impact of incoming attacks, helping your fighter withstand damage.</span></p>
+                    <p><strong>EVADE</strong><span>Gives your fighter a chance to completely avoid an attack, including its damage, debuffs, and dangerous effects.</span></p>
+                    <p><strong>MANA REGEN</strong><span>The amount of mana restored at the start of each turn. More mana means more opportunities to use attacks.</span></p>
+                    <p><strong>ATTACK SLOTS</strong><span>How many attacks are available in your loadout. Fewer slots make it harder to build combos and keep opponents vulnerable.</span></p>
+                    <p><strong>AGILITY</strong><span>Affects how quickly your fighter can act and their ability to evade incoming attacks.</span></p>
                   </div>
                 </section>
-              );
-            })()}
+              )}
+            </div>
 
             <button type="button" className="arcade-button primary-button starter-confirm-button" disabled={!selectedStarter} onClick={confirmStarterSelection}>
               CONFIRM FIGHTER <span>▶</span>

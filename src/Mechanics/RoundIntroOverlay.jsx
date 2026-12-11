@@ -34,6 +34,7 @@ export default function RoundIntroOverlay({
   playerTeam = [],
   isFadingOut = false,
   isFinalRound = false,
+  localPvP = false,
 }) {
   return (
     <div className={`round-intro ${isFadingOut ? "is-hiding" : "is-visible"}`} role="status" aria-live="polite" aria-hidden={isFadingOut}>
@@ -42,14 +43,14 @@ export default function RoundIntroOverlay({
       {isFinalRound && <div className="round-intro__final-warning">LAST CHANCE — KNOCK OUT YOUR OPPONENT OR THE MATCH ENDS IN A DRAW</div>}
       <div className="round-intro__matchup">
         <div className="round-intro__team round-intro__team--cpu">
-          <div className="round-intro__label">{opponentTeam.length > 1 ? "CPU TEAM" : "CPU OPPONENT"}</div>
+          <div className="round-intro__label">{localPvP ? (opponentTeam.length > 1 ? "PLAYER 2 TEAM" : "PLAYER 2") : (opponentTeam.length > 1 ? "CPU TEAM" : "CPU OPPONENT")}</div>
           <div className="round-intro__fighters">
             {opponentTeam.map((fighter, index) => <FighterCard fighter={fighter} side="cpu" index={index} key={fighter.id ?? fighter.name} />)}
           </div>
         </div>
         <div className="round-intro__vs">VS</div>
         <div className="round-intro__team round-intro__team--player">
-          <div className="round-intro__label">{playerTeam.length > 1 ? "PLAYER TEAM" : "PLAYER"}</div>
+          <div className="round-intro__label">{localPvP ? (playerTeam.length > 1 ? "PLAYER 1 TEAM" : "PLAYER 1") : (playerTeam.length > 1 ? "PLAYER TEAM" : "PLAYER")}</div>
           <div className="round-intro__fighters">
             {playerTeam.map((fighter, index) => <FighterCard fighter={fighter} side="player" index={index} key={fighter.id ?? fighter.name} />)}
           </div>

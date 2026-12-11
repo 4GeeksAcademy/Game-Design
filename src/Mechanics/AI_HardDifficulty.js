@@ -57,8 +57,6 @@ function getHardManaReserve(fighter, opponent, attacksUsedThisTurn = 0) {
     reserveRatio = Math.max(reserveRatio, 0.2);
   }
 
-  // Experimental survival stance: after two attacks at critical health,
-  // preserve an additional 20 percentage points of current mana.
   if (healthPercent <= LOW_HEALTH_THRESHOLD && attacksUsedThisTurn >= 2) {
     reserveRatio = Math.min(0.6, reserveRatio + 0.2);
   }
@@ -88,6 +86,51 @@ function getHardDebuffThreat(attack, defender) {
   return { score, significant };
 }
 
+function getHardDefensiveThreatProfile(attacker, defender) {
+  const attacks = (attacker?.attacks ?? []).filter((move) => move && !move.locked);
+  const defense = Math.max(0, getModifiedCharacterStat(defender, "defense"));
+  const agility = Math.max(0, getModifiedCharacterStat(defender, "agility"));
+  const statGap = Math.abs(defense - agility);
+  // A speed/agility-specialist can afford to de-prioritize defense debuffs;
+  // a defense-specialist can de-prioritize agility debuffs. Near-neutral
+  // fighters must protect both stats.
+  const defenseRelevant = statGap <= 5 || defense > agility;
+  const agilityRelevant = statGap <= 5 || agility > defense;
+
+  const concerning = attacks.filter((move) => {
+    const damage = Math.max(0, getModifiedAttackStat(move, attacker, "damage"));
+    const debuff = move.debuff ?? {};
+    return damage > 0 ||
+      Number(debuff.health) > 0 ||
+      Number(debuff.recovery) > 0 ||
+      Number(debuff.cooldown) > 0 ||
+      (defenseRelevant && Number(debuff.defense) > 0) ||
+      (agilityRelevant && Number(debuff.agility) > 0);
+  });
+
+  return {
+    concerningSlots: concerning.length,
+    lowBaseHealth: Math.max(1, Number(defender?.maximumHealth ?? defender?.health) || 1) < 105,
+    defenseRelevant,
+    agilityRelevant,
+  };
+}
+
+function isHardDangerousIncomingAttack(attack, attacker, defender, profile) {
+  if (!attack || !defender) return false;
+  const damage = Math.max(0, getModifiedAttackStat(attack, attacker, "damage"));
+  const health = Math.max(1, Number(defender.health) || 1);
+  const debuff = attack.debuff ?? {};
+  const relevantStatDebuff =
+    (profile.defenseRelevant && Number(debuff.defense) > 0) ||
+    (profile.agilityRelevant && Number(debuff.agility) > 0);
+  return damage >= health * 0.22 ||
+    Number(debuff.health) > 0 ||
+    Number(debuff.recovery) > 0 ||
+    Number(debuff.cooldown) > 0 ||
+    relevantStatDebuff;
+}
+
 function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {}) {
   // Self-targeted healing does not require a defensive response from the opponent.
   if (attack?.heal?.target === "self") {
@@ -105,6 +148,10 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
   const blockedDamage = Math.max(0, damage - defense);
   const damagePercent = health > 0 ? damage / health : 1;
   const debuff = getHardDebuffThreat(attack, defender);
+  const profile = getHardDefensiveThreatProfile(attacker, defender);
+  const dangerousIncoming = isHardDangerousIncomingAttack(attack, attacker, defender, profile);
+  const lowHealthDefense = profile.lowBaseHealth;
+  const complexThreatLoadout = profile.concerningSlots > 3;
   const evadeCost = getHardEvadeManaCost(attack, attacker, defender);
   const canEvade = mana >= evadeCost;
   const averageSpeed = getAverageAttackSpeed(attacker);
@@ -116,7 +163,9 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
     (defender.attacks ?? []).filter((move) => move.state === false).length,
   );
   const reserveActionCount = attacksAlreadyUsed;
-  const reserve = getHardManaReserve(defender, attacker, reserveActionCount);
+  const reserve = profile.lowBaseHealth
+    ? Math.min(mana, Math.max(50, mana * 0.35))
+    : getHardManaReserve(defender, attacker, reserveActionCount);
   const manaAfterEvade = Math.max(0, mana - evadeCost);
   const evadeKeepsReserve = manaAfterEvade >= reserve;
   const fatal = damage >= health && health > 0;
@@ -127,7 +176,49 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
 
   let choice = "take-damage";
 
-  if (fatal) {
+  // Low-base-health fighters prioritize survival. Manageable loadouts use
+  // cooldown for dangerous hits and preserve mana for offense. Larger threat
+  // loadouts evade lesser attacks when at least 50 mana remains, saving
+  // cooldown charges for dangerous incoming moves.
+  if (lowHealthDefense) {
+    const manaAfterEvade = Math.max(0, mana - evadeCost);
+    const keepsLowHealthReserve = manaAfterEvade >= 50;
+    if (fatal) {
+      if (canEvade && (keepsLowHealthReserve || !blockSurvives)) {
+        choice = "evade";
+      } else if (cooldown > 0 && blockSurvives) {
+        choice = "defend";
+      } else if (canEvade) {
+        choice = "evade";
+      }
+    } else if (complexThreatLoadout) {
+      if (canEvade && keepsLowHealthReserve && !dangerousIncoming) {
+        choice = "evade";
+      } else if (dangerousIncoming && cooldown > 0 && blockedDamage < damage) {
+        choice = "defend";
+      } else if (canEvade && keepsLowHealthReserve) {
+        choice = "evade";
+      } else if (dangerousIncoming && cooldown > 0) {
+        choice = "defend";
+      } else if (canEvade) {
+        // If the preferred reserve cannot be maintained, survival takes
+        // priority over preserving mana when no cooldown block is available.
+        choice = "evade";
+      }
+    } else {
+      if (dangerousIncoming && cooldown > 0 && blockedDamage < damage) {
+        choice = "defend";
+      } else if (canEvade && keepsLowHealthReserve && damage >= health * 0.3) {
+        choice = "evade";
+      } else if (cooldown > 0 && blockedDamage < damage && damage >= health * 0.18) {
+        choice = "defend";
+      } else if (canEvade && damage > 0) {
+        choice = "evade";
+      }
+    }
+  }
+
+  if (choice === "take-damage" && fatal) {
     // Survival overrides the reserve. If either defense can prevent the KO,
     // compare the resource cost and choose the option that keeps the fighter alive.
     if (evadeSurvives && !blockSurvives) {
@@ -147,7 +238,7 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
     } else if (cooldown > 0 && blockedDamage < damage) {
       choice = "defend";
     }
-  } else if (debuff.significant) {
+  } else if (choice === "take-damage" && debuff.significant) {
     if (attack.debuffRequiresHit === true && cooldown > 0) {
       choice = "defend";
     } else if (canEvade && (evadeKeepsReserve || isCriticalDebuff)) {
@@ -155,7 +246,7 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
     } else if (cooldown > 0 && blockedDamage < damage) {
       choice = "defend";
     }
-  } else if (damage > 0) {
+  } else if (choice === "take-damage" && damage > 0) {
     // A light hit (10–20% of current HP) is usually accepted while healthy.
     if (healthPercent > 0.75 && damagePercent <= 0.2) {
       choice = "take-damage";
@@ -181,7 +272,7 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
   }
 
   // A zero-damage attack may still carry a dangerous cooldown/recovery debuff.
-  if (damage === 0 && debuff.significant && choice === "take-damage") {
+  if (choice === "take-damage" && damage === 0 && debuff.significant) {
     if (canEvade && (evadeKeepsReserve || isCriticalDebuff)) {
       choice = "evade";
     } else if (attack.debuffRequiresHit === true && cooldown > 0) {
@@ -218,6 +309,9 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
     manaReserve: reserve,
     manaAfterEvade,
     debuffThreat: debuff.score,
+    lowBaseHealthPolicy: lowHealthDefense,
+    concerningAttackSlots: profile.concerningSlots,
+    complexThreatLoadout,
   };
   return result;
 }
@@ -259,6 +353,20 @@ function getHardAttackUtility(attack, attacker, defender) {
   let utility = response.expectedDamage * 1.8;
   utility += response.killChance * 100;
   utility += debuff.score;
+
+  // Ochaco's bait style rewards attacks that make the opponent choose:
+  // evade and spend mana, or block and still suffer the attached debuff.
+  // This follows the shared combat rules: successful evasion avoids effects,
+  // while ordinary debuffs are applied on block unless hit-gated explicitly.
+  if (attack.debuff && attack.debuffRequiresHit !== true && debuff.significant) {
+    const defenderMana = Math.max(0, Number(defender.mana) || 0);
+    const defenderMaxMana = Math.max(1, Number(defender.maximumMana ?? defenderMana) || 1);
+    const manaPressure = 1 - Math.min(1, defenderMana / defenderMaxMana);
+    const defensePressure = Math.max(0, Number(defender.cooldown) || 0) > 0 ? 1 : 0.5;
+    utility += 7 + manaPressure * 10 + defensePressure * 4;
+    if (/ochaco|uraraka/i.test(attacker?.name ?? "")) utility += 5;
+  }
+
   const selfHealAmount = Math.max(0, Number(attack.buff?.health) || 0);
   const selfMissingHealth = Math.max(
     0,
@@ -266,12 +374,34 @@ function getHardAttackUtility(attack, attacker, defender) {
   );
   utility += Math.min(selfMissingHealth, selfHealAmount) * 1.8;
   if (attack.stun) utility += 12;
-  if (attack.poison) {
-    const poisonValue = Math.max(0, Number(attack.poison.stacks) || 0) *
-      Math.max(0, Number(attack.poison.damagePerStack) || 0);
-    utility += 16 + poisonValue * 1.8;
+  if (attack.poison && defender.poisonImmune !== true) {
+    const poisonStacks = Math.max(0, Number(attack.poison.stacks) || 0);
+    const poisonDamage = Math.max(0, Number(attack.poison.damagePerStack) || 0);
+    const poisonValue = poisonStacks * poisonDamage;
+    const existingPoisonDamage = (defender.activePoisonStacks ?? []).reduce(
+      (total, stack) => total + Math.max(0, Number(stack?.damage) || 0),
+      0,
+    );
+    const remainingHealth = Math.max(1, Number(defender.health) || 1);
+    // Poison is persistent round pressure, but avoid overvaluing stacks that
+    // are already likely to finish the opponent before another tick matters.
+    const usefulPoisonRatio = Math.max(
+      0.2,
+      1 - Math.min(0.8, existingPoisonDamage / remainingHealth),
+    );
+    utility += (16 + poisonValue * 1.8) * usefulPoisonRatio;
+    if (/mina ashido/i.test(attacker?.name ?? "")) {
+      utility += Math.min(12, poisonStacks * 3);
+    }
   }
-  if (attack.buff) utility += 8;
+  if (attack.buff) {
+    const defenseBuff = Math.max(0, Number(attack.buff.defense) || 0);
+    const agilityBuff = Math.max(0, Number(attack.buff.agility) || 0);
+    const healthRatio = Math.max(0, Number(attacker.health) || 0) /
+      Math.max(1, Number(attacker.maximumHealth ?? attacker.health) || 1);
+    utility += 8 + defenseBuff * 0.45 + agilityBuff * 0.35;
+    if (healthRatio <= 0.55) utility += defenseBuff * 0.4;
+  }
   if (attack.heal) utility += 10;
   utility -= cost * 0.45;
   if (damage <= 0 && !attack.buff && !attack.debuff && !attack.heal && !attack.stun && !attack.poison) {
@@ -822,6 +952,8 @@ export {
   getHardEvadeManaCost,
   getHardManaReserve,
   getHardDebuffThreat,
+  getHardDefensiveThreatProfile,
+  isHardDangerousIncomingAttack,
   hardDefendOrEvade,
   getHardAttackUtility,
   chooseHardAttack,

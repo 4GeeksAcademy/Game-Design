@@ -5388,3 +5388,523 @@ battlefield > .local-coop-incoming {
     min-height: 145px;
   }
 }
+
+/* ==========================================================
+   QUICK 2v2 — PORTRAIT FRAME FITS THE ARTWORK
+   Match the 1v1 portrait scale (25dvh) while keeping the
+   selectable button locked to that frame. This prevents the
+   selected-card overlay from stretching into empty arena space.
+   Only standard Quick Battle receives this adjustment.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle .fighter-unit {
+    align-self: start;
+    height: auto;
+    min-height: 0;
+  }
+
+  .team-battle.is-quick-battle .fighter-art-button {
+    display: flex;
+    flex: 0 0 clamp(155px, 25dvh, 270px);
+    align-self: center;
+    width: 100%;
+    height: clamp(155px, 25dvh, 270px);
+    min-height: 0;
+    max-height: clamp(155px, 25dvh, 270px);
+    padding: 0;
+    box-sizing: border-box;
+    overflow: visible;
+  }
+
+  .team-battle.is-quick-battle .fighter-portrait-stage {
+    display: flex;
+    flex: 0 0 100%;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    box-sizing: border-box;
+  }
+
+  .team-battle.is-quick-battle .fighter-portrait-wrapper {
+    display: block;
+    flex: 0 1 auto;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 2 / 3;
+    margin-inline: auto;
+    overflow: hidden;
+  }
+
+  .team-battle.is-quick-battle .fighter-portrait-wrapper > .fighter-portrait {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+}
+
+@media (max-width: 620px) {
+  .team-battle.is-quick-battle .fighter-art-button {
+    flex: 0 0 auto;
+    height: auto;
+    max-height: none;
+  }
+
+  .team-battle.is-quick-battle .fighter-portrait-stage {
+    flex: 0 0 145px;
+    height: 145px;
+    min-height: 145px;
+    max-height: 145px;
+  }
+}
+
+
+/* ==========================================================
+   QUICK 2v2 — FIX THE STRETCHING FIGHTER GRID
+   The grid itself was flex: 1 1 0, so it filled the entire
+   battlefield even when its HUDs and portraits needed less.
+   Size the battlefield around the fighter content and let
+   the attack panel receive the remaining viewport height.
+   This is intentionally limited to desktop Quick Battle.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle > .battlefield {
+    flex: 0 0 clamp(330px, 42dvh, 390px);
+    min-height: 0;
+    height: clamp(330px, 42dvh, 390px) !important;
+    align-items: start;
+  }
+
+  .team-battle.is-quick-battle .battle-team {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    align-self: start;
+    overflow: visible;
+  }
+
+  .team-battle.is-quick-battle .fighter-grid {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    align-items: start;
+    align-content: start;
+  }
+
+  .team-battle.is-quick-battle .fighter-unit {
+    height: auto;
+    min-height: 0;
+    align-self: start;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex: 1 1 300px;
+    min-height: 250px;
+    height: auto;
+  }
+}
+
+
+/* ==========================================================
+   QUICK 2v2 — RESTORE BREATHING ROOM AND ALIGN ATTACK CARDS
+   Keep a visible separation between the fighter stage and
+   attack options, then use a fixed horizontal card rail like
+   the 1v1 attack list. All rules are Quick Battle desktop only.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle {
+    gap: 14px;
+  }
+
+  .team-battle.is-quick-battle > .battlefield {
+    flex-basis: clamp(340px, 43dvh, 400px);
+    height: clamp(340px, 43dvh, 400px) !important;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom {
+    min-height: 260px;
+    gap: 12px;
+  }
+
+  .team-battle.is-quick-battle .player-attack-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 7px 10px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-grid {
+    display: grid;
+    flex: 1 1 auto;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(112px, 8vw, 132px);
+    grid-auto-rows: 220px;
+    align-content: start;
+    justify-content: start;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+    padding: 6px 7px 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .team-battle.is-quick-battle .team-attack-wrapper {
+    width: 100%;
+    min-width: 0;
+    min-height: 220px;
+    height: 220px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card {
+    display: flex;
+    width: 100%;
+    height: 220px;
+    min-width: 0;
+    min-height: 220px;
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 6px;
+    overflow: hidden;
+    border-radius: 10px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-image,
+  .team-battle.is-quick-battle .team-attack-card .team-attack-image-placeholder {
+    flex: 0 0 58px;
+    width: 100%;
+    height: 58px;
+    min-height: 58px;
+    max-height: 58px;
+    object-fit: cover;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-name {
+    display: -webkit-box;
+    flex: 0 0 auto;
+    min-height: 24px;
+    max-height: 24px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 9px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-damage,
+  .team-battle.is-quick-battle .team-attack-card .team-attack-speed {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: center;
+    min-height: 17px;
+    padding: 3px 2px;
+    font-size: 8px;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-cost {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    margin-top: auto;
+    padding: 4px 3px;
+    font-size: 7px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-cost > span {
+    display: block;
+    min-width: 0;
+    font-size: 7px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+}
+
+
+/* Small bottom breathing room for the 2v2 Quick Battle attack panel */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle > .battle-bottom {
+    padding-bottom: 6px;
+    box-sizing: border-box;
+  }
+}
+
+
+/* ==========================================================
+   QUICK 2v2 — COMPACT ATTACK OPTIONS PANEL
+   Keep the quick-battle controls in a compact, predictable
+   row. The attack card rail is shortened to fit the heading,
+   cards, and finish-turn control without consuming half the
+   viewport. Other battle modes and mobile remain unchanged.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex: 0 0 270px;
+    height: 270px;
+    min-height: 270px;
+    max-height: 270px;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .team-battle.is-quick-battle .player-attack-panel {
+    height: 100%;
+    min-height: 0;
+    padding: 6px;
+    gap: 4px;
+    overflow: hidden;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header {
+    flex: 0 0 30px;
+    min-height: 30px;
+    padding: 4px 8px;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header span {
+    font-size: 9px;
+    letter-spacing: 1.2px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-grid {
+    flex: 1 1 auto;
+    grid-auto-rows: 180px;
+    gap: 7px;
+    padding: 3px 5px 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .team-battle.is-quick-battle .team-attack-wrapper {
+    height: 180px;
+    min-height: 180px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card {
+    height: 180px;
+    min-height: 180px;
+    gap: 3px;
+    padding: 5px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-image,
+  .team-battle.is-quick-battle .team-attack-card .team-attack-image-placeholder {
+    flex: 0 0 46px;
+    height: 46px;
+    min-height: 46px;
+    max-height: 46px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-name {
+    min-height: 22px;
+    max-height: 22px;
+    font-size: 8px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-damage,
+  .team-battle.is-quick-battle .team-attack-card .team-attack-speed {
+    min-height: 15px;
+    padding: 2px;
+    font-size: 7px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-cost {
+    gap: 1px;
+    padding: 3px 2px;
+    font-size: 6px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-card .team-attack-cost > span {
+    font-size: 6px;
+    line-height: 1.1;
+  }
+
+  .team-battle.is-quick-battle .finish-turn-button {
+    flex: 0 0 30px;
+    min-height: 30px;
+    height: 30px;
+    margin-top: 0;
+    padding: 4px 8px;
+  }
+}
+
+@media (max-height: 720px) and (min-width: 851px) {
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex-basis: 248px;
+    height: 248px;
+    min-height: 248px;
+    max-height: 248px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-grid {
+    grid-auto-rows: 160px;
+  }
+
+  .team-battle.is-quick-battle .team-attack-wrapper,
+  .team-battle.is-quick-battle .team-attack-card {
+    height: 160px;
+    min-height: 160px;
+  }
+}
+
+
+/* ==========================================================
+   QUICK 2v2 — MATCH 1v1 ATTACK PANEL ALIGNMENT
+   Center the Attack Options label, remove the fighter-name
+   header for Quick Battle, and pin one full-width attack panel
+   to the bottom. Keep each attack card at the same 145px rail
+   width used by the 1v1 attack list; overflow scrolls sideways.
+========================================================== */
+@media (min-width: 851px) {
+  .team-battle.is-quick-battle > .battle-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    width: 100%;
+    margin-top: auto;
+    flex: 0 0 270px;
+    height: 270px;
+    min-height: 270px;
+    max-height: 270px;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom > .player-attack-panel {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    align-self: stretch;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header h3 {
+    display: none;
+  }
+
+  .team-battle.is-quick-battle .attack-panel-header span {
+    display: block;
+    width: 100%;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .team-battle.is-quick-battle .team-attack-grid {
+    grid-auto-columns: 145px;
+    justify-content: start;
+    justify-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .team-battle.is-quick-battle .team-attack-wrapper,
+  .team-battle.is-quick-battle .team-attack-card {
+    width: 145px;
+    min-width: 145px;
+    max-width: 145px;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-height: 720px) and (min-width: 851px) {
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex-basis: 248px;
+    height: 248px;
+    min-height: 248px;
+    max-height: 248px;
+  }
+}
+
+
+/* ==========================================================
+   QUICK 2v2 — MODERATE DESKTOP BATTLEFIELD HEIGHT
+   Keep the extra room from the previous adjustment, but avoid
+   letting the battlefield expand so far that the layout feels
+   like the original stretched version. Attack options remain
+   fixed at the bottom. Quick Battle desktop only.
+========================================================== */
+@media (min-width: 851px) and (min-height: 760px) {
+  .team-battle.is-quick-battle > .battlefield {
+    flex: 0 0 clamp(370px, 46dvh, 440px);
+    height: clamp(370px, 46dvh, 440px) !important;
+    min-height: 0;
+    max-height: 440px;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex: 0 0 270px;
+    height: 270px;
+    min-height: 270px;
+    max-height: 270px;
+    margin-top: auto;
+  }
+}
+
+@media (min-width: 851px) and (max-height: 759px) {
+  .team-battle.is-quick-battle > .battlefield {
+    flex: 0 0 clamp(350px, 45dvh, 410px);
+    height: clamp(350px, 45dvh, 410px) !important;
+  }
+}
+
+
+/* ==========================================================
+   QUICK 2v2 — REMOVE THE DEAD SPACE ABOVE ATTACK OPTIONS
+   The single-battle reference keeps the battlefield and attack
+   panel directly connected. Let the 2v2 battlefield use all
+   remaining viewport height instead of stopping at a fixed
+   370–440px height and pushing the controls to the bottom.
+   Fighter HUDs and portrait dimensions remain independently
+   sized, so this fills the empty stage without stretching art.
+========================================================== */
+@media (min-width: 851px) and (min-height: 561px) {
+  .team-battle.is-quick-battle > .battlefield {
+    flex: 1 1 0;
+    height: auto !important;
+    min-height: 0;
+    max-height: none;
+    margin-bottom: 0;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex: 0 0 270px;
+    height: 270px;
+    min-height: 270px;
+    max-height: 270px;
+    margin-top: 0;
+  }
+}

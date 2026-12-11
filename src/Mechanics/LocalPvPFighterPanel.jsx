@@ -1,9 +1,11 @@
 import React from "react";
 import StatBar from "./StatBar.jsx";
 import { getModifiedCharacterStat } from "./Modifiers.js";
+import PoisonHUD from "./PoisonHUD.jsx";
+import { getDamageThreat, getSpeedThreat } from "./AttackThreat.js";
 import "./BattleUI.css";
 
-export default function LocalPvPFighterPanel({ fighter, side = "player" }) {
+export default function LocalPvPFighterPanel({ fighter, side = "player", incomingAttack = null, defenseTime = 0, onResolve = () => {}, turnTransition = false }) {
   if (!fighter) return null;
   const isPlayer = side === "player";
   const health = Math.max(0, fighter.health ?? 0);
@@ -18,7 +20,7 @@ export default function LocalPvPFighterPanel({ fighter, side = "player" }) {
   const statsId = isPlayer ? "characterStats" : "opponentStats";
   const compactId = isPlayer ? "characterCompactStats" : "opponentCompactStats";
   return (
-    <section className={`local-pvp-fighter-status ${isPlayer ? "local-pvp-own" : "local-pvp-rival"}`}>
+    <section className={`local-pvp-fighter-status ${isPlayer ? "local-pvp-own" : "local-pvp-rival"} ${turnTransition ? "turn-transition-out" : ""}`}>
       <div id={panelId} className="battle-status-panel">
         <div id={portraitId} className={hasStunnedAttacks ? "fighter-stunned" : ""}>
           <img id={imageId} src={fighter.image} alt={fighter.name} />
@@ -42,7 +44,7 @@ export default function LocalPvPFighterPanel({ fighter, side = "player" }) {
           </div>
         </div>
         <div id={isPlayer ? "characterInfo" : "opponentInfo"} className="local-pvp-fighter-info">
-          <p id={isPlayer ? "characterHeader" : "opponentHeader"}>{isPlayer ? "YOUR FIGHTER" : "OPPONENT"}</p>
+          <p id={isPlayer ? "characterHeader" : "opponentHeader"}>{isPlayer ? "PLAYER 1" : "PLAYER 2"}</p>
           <h2 id={nameId}>{fighter.name}</h2>
           <div id={statsId} className="local-pvp-fighter-statbars">
             <StatBar label="Defense" icon="🛡️" current={getModifiedCharacterStat(fighter, "defense")} maximum={100} color="secondary" />
@@ -54,6 +56,23 @@ export default function LocalPvPFighterPanel({ fighter, side = "player" }) {
           </div>
         </div>
       </div>
+      <PoisonHUD fighter={fighter} />
+      {incomingAttack && (
+        <div className="local-pvp-one-on-one-defense" role="dialog" aria-live="assertive">
+          <strong>⚠ INCOMING ATTACK · {defenseTime}s</strong>
+          <h4>{incomingAttack.attackName}</h4>
+          {incomingAttack.attackImage && <img className="local-pvp-defense-attack-image" src={incomingAttack.attackImage} alt={incomingAttack.attackName} />}
+          <div className="incoming-threats">
+            <span className={getDamageThreat(Number(incomingAttack.damage) || 0).className}>DAMAGE: {getDamageThreat(Number(incomingAttack.damage) || 0).label} ({incomingAttack.damage})</span>
+            <span className={getSpeedThreat(Number(incomingAttack.speed) || 0).className}>SPEED: {getSpeedThreat(Number(incomingAttack.speed) || 0).label} ({incomingAttack.speed})</span>
+          </div>
+          <div>
+            <button disabled={getModifiedCharacterStat(fighter, "cooldown") <= 0 || defenseTime <= 0} onClick={() => onResolve("defend")}>BLOCK</button>
+            <button disabled={defenseTime <= 0} onClick={() => onResolve("evade")}>EVADE</button>
+            <button disabled={defenseTime <= 0} onClick={() => onResolve("take-damage")}>TAKE DAMAGE</button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

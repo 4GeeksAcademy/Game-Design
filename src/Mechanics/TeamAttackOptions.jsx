@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import StunTargetSelector from "./StunTargetSelector.jsx";
 import { getModifiedAttackStat } from "./Modifiers.js";
 import { canUseAttack } from "./Health.js";
 import { playGameSound } from "../audio/audioManager.js";
@@ -143,7 +144,11 @@ export default function TeamAttackOptions({
   allowSimultaneousActions = false,
   onAttack,
   onFinishTurn,
+  opponent = null,
+  heading = "ATTACKS",
+  showFighterName = true,
 }) {
+  const [pendingStunAttack, setPendingStunAttack] = useState(null);
   if (!fighter) return null;
 
   const canFinishTurn =
@@ -161,8 +166,8 @@ export default function TeamAttackOptions({
       }`}
     >
       <header className="attack-panel-header">
-        <h3>{fighter.name}</h3>
-        <span>ATTACKS</span>
+        {showFighterName && <h3>{fighter.name}</h3>}
+        <span>{heading}</span>
       </header>
 
       <div className="team-attack-grid">
@@ -197,7 +202,8 @@ export default function TeamAttackOptions({
                 disabled={!usable}
                 onClick={() => {
                   playGameSound("attack");
-                  onAttack(fighter.id, index);
+                  if (attack.stun && opponent) setPendingStunAttack(index);
+                  else onAttack(fighter.id, index, []);
                 }}
               >
                 {isSacrifice && (
@@ -266,6 +272,18 @@ export default function TeamAttackOptions({
         })}
       </div>
 
+      {pendingStunAttack !== null && opponent && (
+        <StunTargetSelector
+          fighter={opponent}
+          amount={fighter.attacks[pendingStunAttack]?.stun?.amount ?? 1}
+          onConfirm={(selectedIds) => {
+            const selectedIndex = pendingStunAttack;
+            setPendingStunAttack(null);
+            onAttack(fighter.id, selectedIndex, selectedIds);
+          }}
+          onCancel={() => setPendingStunAttack(null)}
+        />
+      )}
       <button
         type="button"
         className="finish-turn-button"

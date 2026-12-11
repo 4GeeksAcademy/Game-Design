@@ -6,6 +6,9 @@ import Attack3 from "../../assets/img/Attack_IMAGES/Shunko:_Lightning_Release.pn
 import Attack4 from "../../assets/img/Attack_IMAGES/Raijin_Senkei.png";
 import Attack5 from "../../assets/img/Attack_IMAGES/Afterimage_Strike.png";
 import Attack6 from "../../assets/img/Attack_IMAGES/Raiju_Senkei.png";
+import FlashGodComboImage from "../../assets/img/Attack_IMAGES/Rapid Fists.jpeg";
+import ThunderclapStepImage from "../../assets/img/Attack_IMAGES/Afterimage_Strike.png";
+import ShunpoBarrageImage from "../../assets/img/Attack_IMAGES/Hakuda_Combo.png";
 const Yoruichi = {
   name: "Yoruichi Shihōin",
   image: YoruichiArenaImage,
@@ -126,6 +129,45 @@ const Yoruichi = {
     },
 
     {
+      id: "yoruichi-flash-god-combo",
+      name: "Flash God: Hakuda Rush",
+      image: FlashGodComboImage,
+      damage: 36,
+      cost: 8,
+      speed: 132,
+      state: true,
+      combo: { hits: 3, damagePerHit: 12 },
+      manaRefundPerHitMultiplier: 2,
+      description: "A rapid three-hit Hakuda string. Every successful hit restores twice this move's mana cost.",
+    },
+    {
+      id: "yoruichi-thunderclap-step",
+      name: "Thunderclap Step",
+      image: ThunderclapStepImage,
+      damage: 32,
+      cost: 10,
+      speed: 145,
+      state: true,
+      combo: { hits: 2, damagePerHit: 16 },
+      manaRefundPerHitMultiplier: 2,
+      buffRequiresHit: true,
+      buff: { agility: 4 },
+      description: "A two-strike Shunpo assault. Each successful hit restores twice this move's mana cost.",
+    },
+    {
+      id: "yoruichi-shunpo-barrage",
+      name: "Shunpo: Eightfold Barrage",
+      image: ShunpoBarrageImage,
+      damage: 48,
+      cost: 14,
+      speed: 118,
+      state: true,
+      combo: { hits: 4, damagePerHit: 12 },
+      manaRefundPerHitMultiplier: 2,
+      turnCooldown: 2,
+      description: "Four consecutive Hakuda strikes. Each successful hit restores twice this move's mana cost.",
+    },
+    {
       name: "Shunko: Lightning Release",
       locked: true,
       unlockCost: 1000000,
@@ -136,7 +178,9 @@ const Yoruichi = {
       state: true,
       buffRequiresHit: true,
       buff: {
-        cooldown: 1,
+        agility: 7,
+        mana: 50,
+        manaRegen: 9,
       },
       // STUN CONFIGURATION
       stun: {

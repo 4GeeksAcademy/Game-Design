@@ -39,7 +39,7 @@ const rockLee = {
       turnCooldown: 5,
       buff: {
         agility: 35,
-        mana: 60,
+        mana: 100,
         defense: 10,
         cooldown: 3,
         maximumCooldown: 3,
@@ -57,7 +57,7 @@ const rockLee = {
       buffRequiresHit: true,
       buff: {
         agility: 5,
-        mana: 15,
+        mana: 20,
       },
       state: true,
     },
@@ -69,8 +69,8 @@ const rockLee = {
       speed: 45,
       cost: 11,
       buff: {
-        agility: 3,
-        manaRegen: 3,
+        agility: 4,
+        manaRegen: 7,
       },
       stun: {
         type: "random", // "selected" | "random" | "all"
