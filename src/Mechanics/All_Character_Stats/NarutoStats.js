@@ -8,11 +8,21 @@ import Attack5 from "../../assets/img/Attack_IMAGES/Tailed Beast Bomb Rasenshuri
 import BigBallRasenganImage from "../../assets/img/Attack_IMAGES/Big Ball Rasengan.jpeg";
 import Attack7 from "../../assets/img/Attack_IMAGES/Kunai Throw.jpg";
 
+// Canonical combo artwork is linked directly so no manual asset download is needed.
+const UzumakiBarrageImage =
+  "https://static.wikia.nocookie.net/naruto/images/b/b5/Uzumakirendan.png/revision/latest/scale-to-width-down/1200?cb=20240908054437";
+const NewUzumakiBarrageImage =
+  "https://www.cultture.com/pics/2022/07/10-jutsu-que-naruto-conoce-pero-nunca-utiliza-3.webp";
+const TwoThousandComboImage =
+  "https://cmsapi-frontend.naruto-official.com/site/api/naruto/Image/get?path=%2Fnaruto%2Fimport%2Fen%2Fcomics%2Fnaruto%2F15%2F4.jpg";
+const RegionBarrageImage =
+  "https://cmsapi-frontend.naruto-official.com/site/api/naruto/Image/get?path=%2Fnaruto%2Fjp%2Fnews%2F2022%2F12%2F09%2FmYlumMz71k0J3NtH%2F086.jpg";
+
 const Naruto = {
   name: "Naruto Uzumaki",
   image: NarutoArenaImage,
 
-  slot: 5, // Maximum attacks this character can equip.
+  slot: 6, // Maximum attacks this character can equip.
 
   health: 140,
   mana: 175,
@@ -29,15 +39,15 @@ const Naruto = {
 
   attacks: [
     {
-          id: "-kunai-throw",
-          name: "Kunai Throw",
-          image: Attack7,
-          description: "Throws a kunai at the opponent with quick precision.",
-          damage: 30,
-          speed: 40,
-          cost: 3,
-          state: true,
-        },
+      id: "-kunai-throw",
+      name: "Kunai Throw",
+      image: Attack7,
+      description: "Throws a kunai at the opponent with quick precision.",
+      damage: 30,
+      speed: 40,
+      cost: 3,
+      state: true,
+    },
     {
       name: "Rasengan",
       image: Attack1,
@@ -48,17 +58,13 @@ const Naruto = {
       debuff: {
         defense: 15,
       },
-      // STUN CONFIGURATION
       stun: {
-        type: "random", // "selected" | "random" | "all"
-        amount: 2, // attacks affected
-        duration: 2, // how long it will last
+        type: "random",
+        amount: 2,
+        duration: 2,
       },
-
-      // Only apply stun if the attack successfully hits.
       stunRequiresHit: true,
     },
-
     {
       name: "Multiple Shadow Clone Jutsu",
       image: Attack2,
@@ -73,7 +79,6 @@ const Naruto = {
         recovery: 1,
       },
     },
-
     {
       name: "Wind Style: Rasenshuriken",
       image: Attack3,
@@ -87,13 +92,10 @@ const Naruto = {
         defense: 30,
         agility: 13,
       },
-      // STUN CONFIGURATION
       stun: {
-        type: "all", // "selected" | "random" | "all"
-        duration: 3, // how long it will last
+        type: "all",
+        duration: 3,
       },
-
-      // Only apply stun if the attack successfully hits.
       stunRequiresHit: true,
     },
     {
@@ -110,7 +112,6 @@ const Naruto = {
         agility: 10,
         mana: 100,
         defense: 40,
-        agility: 15,
       },
     },
     {
@@ -126,13 +127,10 @@ const Naruto = {
       debuff: {
         health: 50,
       },
-      // STUN CONFIGURATION
       stun: {
-        type: "all", // "selected" | "random" | "all"
-        duration: 3, // how long it will last
+        type: "all",
+        duration: 3,
       },
-
-      // Only apply stun if the attack successfully hits.
       stunRequiresHit: true,
     },
     {
@@ -148,6 +146,78 @@ const Naruto = {
       state: true,
       debuff: { defense: 8 },
       debuffRequiresHit: true,
+    },
+
+    // Combo-focused additions: quick launchers create pressure, while the
+    // heavier clone barrages are finishers rather than repeated free damage.
+    {
+      id: "naruto-uzumaki-barrage",
+      name: "Naruto Uzumaki Barrage",
+      image: UzumakiBarrageImage,
+      description: "Shadow clones launch the opponent into the air before Naruto follows with a spinning heel-drop finisher.",
+      damage: 34,
+      speed: 76,
+      cost: 18,
+      turnCooldown: 2,
+      state: true,
+      debuff: {
+        agility: 8,
+        defense: 8,
+      },
+    },
+    {
+      id: "new-naruto-uzumaki-barrage",
+      name: "New Naruto Uzumaki Barrage",
+      image: NewUzumakiBarrageImage,
+      description: "Two clones chain an opening kick and uppercut into Naruto's assisted finishing kick.",
+      damage: 42,
+      speed: 70,
+      cost: 25,
+      turnCooldown: 2,
+      state: true,
+      debuff: {
+        cooldown: 1,
+        agility: 10,
+      },
+    },
+    {
+      id: "naruto-two-thousand-combo",
+      name: "Naruto Uzumaki Two Thousand Combo",
+      image: TwoThousandComboImage,
+      description: "Naruto overwhelms the target with a thousand shadow clones and a relentless two-thousand-hit barrage.",
+      damage: 62,
+      speed: 58,
+      cost: 48,
+      turnCooldown: 3,
+      state: true,
+      debuff: {
+        defense: 18,
+        agility: 12,
+      },
+      stun: {
+        type: "random",
+        amount: 1,
+        duration: 1,
+      },
+      stunRequiresHit: true,
+    },
+    {
+      id: "naruto-region-barrage",
+      name: "Naruto Region Barrage",
+      image: RegionBarrageImage,
+      description: "In Six Paths Sage Mode, Naruto surrounds the opponent with clones and overwhelms them from every direction.",
+      locked: true,
+      unlockCost: 250000,
+      damage: 92,
+      speed: 54,
+      cost: 88,
+      uses: 1,
+      turnCooldown: 4,
+      state: true,
+      debuff: {
+        defense: 22,
+        agility: 16,
+      },
     },
   ],
 };
