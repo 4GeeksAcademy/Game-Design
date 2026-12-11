@@ -4,6 +4,9 @@ import HeavyBlow from "../../assets/img/Attack_IMAGES/HeavyBlow.jpeg";
 import GiantArmSmash from "../../assets/img/Attack_IMAGES/ChadArm.jpeg";
 import ElDirecto from "../../assets/img/Attack_IMAGES/ElDirecto.jpeg";
 import LaMuerte from "../../assets/img/Attack_IMAGES/LaMuerte.jpeg";
+import RuptureImpact from "../../assets/img/Attack_IMAGES/ElDirecto.jpeg";
+import GiantArmCrush from "../../assets/img/Attack_IMAGES/ChadArm.jpeg";
+import BrutalSmash from "../../assets/img/Attack_IMAGES/HeavyBlow.jpeg";
 
 
 
@@ -62,6 +65,41 @@ const Chad = {
     state: true,
   },
 
+  {
+    id: "chad-brazo-rupture",
+    name: "Brazo Derecha: Rupture Impact",
+    image: RuptureImpact,
+    damage: 185,
+    speed: 32,
+    cost: 19,
+    state: true,
+    turnCooldown: 2,
+    buff: { defense: 5 },
+    description: "Chad concentrates his power into a crushing right-arm strike.",
+  },
+  {
+    id: "chad-izquierda-crush",
+    name: "Brazo Izquierda: Crushing Descent",
+    image: GiantArmCrush,
+    damage: 205,
+    speed: 24,
+    cost: 23,
+    state: true,
+    turnCooldown: 3,
+    debuff: { agility: 5 },
+    description: "A brutal downward blow that overwhelms the opponent's footing.",
+  },
+  {
+    id: "chad-brutal-smash",
+    name: "Giant Arm: Brutal Smash",
+    image: BrutalSmash,
+    damage: 170,
+    speed: 38,
+    cost: 16,
+    state: true,
+    buff: { defense: 4 },
+    description: "A powerful, direct smash that lets Chad hold his ground.",
+  },
   {
     name: "La Muerte",
       locked: true,
