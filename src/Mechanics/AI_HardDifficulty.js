@@ -57,13 +57,6 @@ function getHardManaReserve(fighter, opponent, attacksUsedThisTurn = 0) {
     reserveRatio = Math.max(reserveRatio, 0.2);
   }
 
-  // Low-base-health fighters retain a meaningful defensive mana pool.
-  // This is based on starting/max health, not current health percentage.
-  const lowBaseHealth = maximumHealth < 105;
-  if (lowBaseHealth) {
-    return Math.min(currentMana, Math.max(50, currentMana * 0.35));
-  }
-
   if (healthPercent <= LOW_HEALTH_THRESHOLD && attacksUsedThisTurn >= 2) {
     reserveRatio = Math.min(0.6, reserveRatio + 0.2);
   }
@@ -94,7 +87,7 @@ function getHardDebuffThreat(attack, defender) {
 }
 
 function getHardDefensiveThreatProfile(attacker, defender) {
-  const attacks = (attacker?.attacks ?? []).filter((move) => move && move.state !== false);
+  const attacks = (attacker?.attacks ?? []).filter((move) => move && !move.locked);
   const defense = Math.max(0, getModifiedCharacterStat(defender, "defense"));
   const agility = Math.max(0, getModifiedCharacterStat(defender, "agility"));
   const statGap = Math.abs(defense - agility);
@@ -167,7 +160,9 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
     (defender.attacks ?? []).filter((move) => move.state === false).length,
   );
   const reserveActionCount = attacksAlreadyUsed;
-  const reserve = getHardManaReserve(defender, attacker, reserveActionCount);
+  const reserve = profile.lowBaseHealth
+    ? Math.min(mana, Math.max(50, mana * 0.35))
+    : getHardManaReserve(defender, attacker, reserveActionCount);
   const manaAfterEvade = Math.max(0, mana - evadeCost);
   const evadeKeepsReserve = manaAfterEvade >= reserve;
   const fatal = damage >= health && health > 0;
@@ -202,6 +197,10 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
         choice = "evade";
       } else if (dangerousIncoming && cooldown > 0) {
         choice = "defend";
+      } else if (canEvade) {
+        // If the preferred reserve cannot be maintained, survival takes
+        // priority over preserving mana when no cooldown block is available.
+        choice = "evade";
       }
     } else {
       if (dangerousIncoming && cooldown > 0 && blockedDamage < damage) {
@@ -210,6 +209,8 @@ function hardDefendOrEvade(attack, attacker, defender, options = {}, context = {
         choice = "evade";
       } else if (cooldown > 0 && blockedDamage < damage && damage >= health * 0.18) {
         choice = "defend";
+      } else if (canEvade && damage > 0) {
+        choice = "evade";
       }
     }
   }
