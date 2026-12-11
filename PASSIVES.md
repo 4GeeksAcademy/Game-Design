@@ -7,7 +7,7 @@ This document tracks passive abilities configured on playable character definiti
 | Character | Passive | Activation / trigger | Effect | Source file |
 |---|---|---|---|---|
 | Katsuki Bakugo | **Explosive Adrenaline** | Always available; stages activate as his health falls below configured thresholds. | Increases attack speed and agility at the highest qualifying health threshold. | [BakugoStats.js](src/Mechanics/All_Character_Stats/BakugoStats.js) |
-| Mina Ashido | **Acidman: Corrosive Contact** | Only while the **Acidman** transformation modifier is active. Triggers when an opponent's attack connects or is blocked; a successful evade avoids contact. | Applies 1 poison stack to the attacker, dealing **3 damage per poison tick**. | [Mina_AshidoStats.js](src/Mechanics/All_Character_Stats/Mina_AshidoStats.js) |
+| Mina Ashido | **Acidman: Corrosive Contact** | Only while the **Acidman** transformation modifier is active. Triggers when an opponent's attack connects or is blocked; a successful evade avoids contact. | Applies 1 poison stack to the attacker, dealing **3 damage on its next poison tick**. | [Mina_AshidoStats.js](src/Mechanics/All_Character_Stats/Mina_AshidoStats.js) |
 
 ## Implementation notes
 
