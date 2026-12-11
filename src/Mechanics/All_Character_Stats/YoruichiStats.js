@@ -136,10 +136,9 @@ const Yoruichi = {
       state: true,
       buffRequiresHit: true,
       buff: {
-        agility: 3,
-        defense: 3,
-        mana: 2,
-        manaRegen: 3,
+        agility: 7,
+        mana: 50,
+        manaRegen: 9,
       },
       // STUN CONFIGURATION
       stun: {
