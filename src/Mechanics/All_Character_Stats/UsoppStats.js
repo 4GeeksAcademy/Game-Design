@@ -7,11 +7,17 @@ import GasStarImage from "../../assets/img/Attack_IMAGES/GasStar.jpeg";
 import FakeHammerImage from "../../assets/img/Attack_IMAGES/FakeHammer.jpeg";
 import Attack6 from "../../assets/img/Attack_IMAGES/I-Can't-Go-On-That-Island Disease.gif"
 
+// Direct artwork references for canonical Pop Green techniques.
+const GreenStarDevilImage = "https://static.wikia.nocookie.net/onepiece/images/8/8c/Green_Star_Devil.png/revision/latest?cb=20131013193020";
+const GreenStarRafflesiaImage = "https://static.wikia.nocookie.net/onepiece/images/5/5d/Green_Star_Rafflesia.png/revision/latest?cb=20131013193020";
+const ImpactWolfImage = "https://www.hobbyfanclub.com/web/board/2022/kwgijb0nutybg35n1gcp5720223428764324.jpg";
+const SkullBombgrassImage = "https://4.bp.blogspot.com/-xqv0TphBYK8/VbRAGwPr9gI/AAAAAAAAHY0/TEQsXSnbYz8/s1600/Bamboo_javelin.png";
+
 const Usopp = {
   name: "Ussop",
   image: UsoppArenaImage,
 
-  slot: 5, // Maximum attacks this character can equip.
+  slot: 6, // Maximum attacks this character can equip.
 
   health: 100,
   mana: 77,
@@ -130,9 +136,55 @@ const Usopp = {
     },
     poisonRequiresHit: true,
   },
-
-  
-],
+    {
+      id: "usopp-green-star-devil",
+      name: "Green Star: Devil",
+      image: GreenStarDevilImage,
+      description: "A carnivorous Pop Green clamps down on the target and binds them with vines.",
+      damage: 22,
+      speed: 48,
+      cost: 16,
+      turnCooldown: 2,
+      state: true,
+      debuff: { recovery: 1, agility: 8, defense: 6 },
+    },
+    {
+      id: "usopp-green-star-rafflesia",
+      name: "Green Star: Rafflesia",
+      image: GreenStarRafflesiaImage,
+      description: "A foul-smelling flower disrupts the opponent's senses, slowing recovery and weakening their aim.",
+      damage: 8,
+      speed: 62,
+      cost: 18,
+      turnCooldown: 2,
+      state: true,
+      debuff: { recovery: 2, agility: 12, manaRegen: 8 },
+    },
+    {
+      id: "usopp-impact-wolf",
+      name: "Green Star: Impact Wolf",
+      image: ImpactWolfImage,
+      description: "A wolf-shaped shockwave crashes into the opponent, rattling their guard and interrupting their rhythm.",
+      damage: 48,
+      speed: 56,
+      cost: 28,
+      turnCooldown: 3,
+      state: true,
+      debuff: { defense: 14, cooldown: 1, recovery: 1 },
+    },
+    {
+      id: "usopp-skull-bombgrass",
+      name: "Green Star: Skull Bombgrass",
+      image: SkullBombgrassImage,
+      description: "An explosive Pop Green erupts in a skull-shaped blast, leaving the opponent off-balance and unable to recover cleanly.",
+      damage: 38,
+      speed: 52,
+      cost: 24,
+      turnCooldown: 3,
+      state: true,
+      debuff: { health: 12, defense: 10, recovery: 1 },
+    },
+  ],
 };
 
 export default Usopp;
