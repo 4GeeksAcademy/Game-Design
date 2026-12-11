@@ -39,7 +39,7 @@ const mina = {
       enabled: true,
       name: "Acidman: Corrosive Contact",
       description:
-        "While Acidman is active, an opponent who attacks Mina receives one poison stack dealing 3 damage per turn.",
+        "While Acidman is active, an opponent whose attack connects with Mina receives one poison stack that deals 3 damage on its next poison tick.",
       activeWhile: { sourceAttackId: "mina-acidman" },
       trigger: {
         event: "when-attacked",
