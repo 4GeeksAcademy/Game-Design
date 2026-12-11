@@ -5880,3 +5880,31 @@ battlefield > .local-coop-incoming {
     height: clamp(350px, 45dvh, 410px) !important;
   }
 }
+
+
+/* ==========================================================
+   QUICK 2v2 — REMOVE THE DEAD SPACE ABOVE ATTACK OPTIONS
+   The single-battle reference keeps the battlefield and attack
+   panel directly connected. Let the 2v2 battlefield use all
+   remaining viewport height instead of stopping at a fixed
+   370–440px height and pushing the controls to the bottom.
+   Fighter HUDs and portrait dimensions remain independently
+   sized, so this fills the empty stage without stretching art.
+========================================================== */
+@media (min-width: 851px) and (min-height: 561px) {
+  .team-battle.is-quick-battle > .battlefield {
+    flex: 1 1 0;
+    height: auto !important;
+    min-height: 0;
+    max-height: none;
+    margin-bottom: 0;
+  }
+
+  .team-battle.is-quick-battle > .battle-bottom {
+    flex: 0 0 270px;
+    height: 270px;
+    min-height: 270px;
+    max-height: 270px;
+    margin-top: 0;
+  }
+}
