@@ -91,8 +91,11 @@ function getHardDefensiveThreatProfile(attacker, defender) {
   const defense = Math.max(0, getModifiedCharacterStat(defender, "defense"));
   const agility = Math.max(0, getModifiedCharacterStat(defender, "agility"));
   const statGap = Math.abs(defense - agility);
-  const defenseRelevant = statGap <= 5 || agility > defense;
-  const agilityRelevant = statGap <= 5 || defense > agility;
+  // A speed/agility-specialist can afford to de-prioritize defense debuffs;
+  // a defense-specialist can de-prioritize agility debuffs. Near-neutral
+  // fighters must protect both stats.
+  const defenseRelevant = statGap <= 5 || defense > agility;
+  const agilityRelevant = statGap <= 5 || agility > defense;
 
   const concerning = attacks.filter((move) => {
     const damage = Math.max(0, getModifiedAttackStat(move, attacker, "damage"));
