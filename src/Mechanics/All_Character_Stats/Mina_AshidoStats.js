@@ -38,16 +38,36 @@ const mina = {
       id: "mina-acid-veil",
       name: "Acid Veil",
       image: AcidVeilImage,
+       locked: true,
+      unlockCost: 50000,
       description:
         "Mina raises a viscous acid barrier to blunt incoming pressure.",
       damage: 15,
       speed: 45,
       cost: 14,
-      turnCooldown: 1,
+      turnCooldown: 2,
       uses: 5,
       state: true,
       buff: { defense: 32, agility: 4, cooldown: 2, maximumCooldown: 2 },
       poison: { stacks: 2, damagePerStack: 4 },
+      duration: 1,
+      characterModifiers: {
+        agility: {
+          multiplier: 1.1,
+          amount: 4
+        },
+        defense: {
+          multiplier: 1.15,
+          amount: 22,
+        },
+
+         maximumCooldown: {
+          amount: 2,
+         },
+         cooldown: {
+          amount: 2,
+         }
+      },
     },
 
     {
@@ -71,6 +91,8 @@ const mina = {
       id: "mina-acidman",
       name: "Acidman",
       image: AcidmanImage,
+       locked: true,
+      unlockCost: 100000,
       description:
         "Mina coats her body in high-viscosity acid, forming a defensive armor.",
       damage: 0,
@@ -80,11 +102,11 @@ const mina = {
       state: true,
       buff: {  agility: 5, },
       poison: { stacks: 1, damagePerStack: 2 },
-      duration: 4,
+      duration: 3,
       characterModifiers: {
         defense: {
-          multiplier: 1.35,
-          amount: 20,
+          multiplier: 1.1,
+          amount: 10,
         },
         manaRegen: {
           multiplier: 1.2,

@@ -118,7 +118,7 @@ const Usopp = {
   {
     name: "Green Star: Gas Star",
       locked: true,
-      unlockCost: 500,
+      unlockCost: 50000,
     image: GasStarImage,
     damage: 20,
     speed: 25,

@@ -70,7 +70,7 @@ const attacklist = {
 
       characterModifiers: {
         agility: {
-          multiplier: 0.7,
+          multiplier: 1.1,
         },
         defense: {
           multiplier: 1.15,
