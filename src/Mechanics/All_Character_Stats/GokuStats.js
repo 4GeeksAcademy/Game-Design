@@ -9,6 +9,9 @@ import Attack6 from "../../assets/img/Attack_IMAGES/Dragon Fists.jpeg";
 import Attack7 from "../../assets/img/Attack_IMAGES/Goku's Super Saiyan.jpeg";
 import Attack8 from "../../assets/img/Attack_IMAGES/Spirit Bomb.jpeg";
 import SuperKamehamehaImage from "../../assets/img/Attack_IMAGES/Super Kamekameha.jpeg";
+import MeteorCombinationImage from "../../assets/img/Attack_IMAGES/Meteor Barrage.jpeg";
+import InstantTransmissionImage from "../../assets/img/Attack_IMAGES/GokuKamekameha.jpeg";
+import KaiokenRushImage from "../../assets/img/Attack_IMAGES/Rapid Fists.jpeg";
 
 const Goku = {
   name: "Goku",
@@ -161,6 +164,43 @@ const Goku = {
       },
     },
 
+    {
+      id: "goku-meteor-combination",
+      name: "Meteor Combination",
+      image: MeteorCombinationImage,
+      description: "Goku launches a relentless aerial rush before finishing with a powerful strike.",
+      damage: 96,
+      speed: 58,
+      cost: 32,
+      state: true,
+      combo: { hits: 4, damagePerHit: 24 },
+      turnCooldown: 2,
+    },
+    {
+      id: "goku-instant-transmission-kamehameha",
+      name: "Instant Transmission Kamehameha",
+      image: InstantTransmissionImage,
+      description: "Goku vanishes, reappears at close range, and fires a point-blank Kamehameha.",
+      damage: 88,
+      speed: 72,
+      cost: 38,
+      state: true,
+      combo: { hits: 2, damagePerHit: 44 },
+      turnCooldown: 2,
+    },
+    {
+      id: "goku-kaio-ken-assault",
+      name: "Kaio-ken Assault",
+      image: KaiokenRushImage,
+      description: "Goku surges forward with a rapid sequence of Kaio-ken-enhanced blows.",
+      damage: 84,
+      speed: 66,
+      cost: 35,
+      state: true,
+      combo: { hits: 3, damagePerHit: 28 },
+      buffRequiresHit: true,
+      buff: { agility: 5 },
+    },
     {
       name: "Spirit Bomb",
       locked: true,
