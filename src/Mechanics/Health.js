@@ -129,14 +129,17 @@ function applyPoison(poison, attacker, defender) {
   if (!poison || !defender || defender.health <= 0 || defender.poisonImmune === true) return [];
   const count = Math.max(0, Math.floor(Number(poison.stacks) || 0));
   const damage = Math.max(0, Number(poison.damagePerStack) || 0);
-  const durationTurns = Math.max(1, Math.floor(Number(poison.durationTurns) || 1));
+  const hasCustomDuration = Number.isFinite(Number(poison.durationTurns)) &&
+    Number(poison.durationTurns) > 0;
+  const durationTurns = hasCustomDuration
+    ? Math.max(1, Math.floor(Number(poison.durationTurns)))
+    : null;
   if (!count || !damage) return [];
   defender.activePoisonStacks ??= [];
   const added = Array.from({ length: count }, (_, index) => ({
     id: `poison-${Date.now()}-${Math.random()}-${index}`,
     damage,
-    durationTurns,
-    remainingTurns: durationTurns,
+    ...(durationTurns ? { durationTurns, remainingTurns: durationTurns } : {}),
     source: attacker?.name ?? "Unknown",
   }));
   defender.activePoisonStacks.push(...added);
@@ -212,14 +215,30 @@ function tickPoison(character, onStackDamage) {
     onStackDamage?.(event);
   });
 
-  // Every active stack deals its damage each turn, then its own duration decreases.
-  // Older poison stacks without duration metadata retain the legacy one-tick duration.
-  character.activePoisonStacks = stacks
-    .map((stack) => ({
-      ...stack,
-      remainingTurns: Math.max(0, Number(stack.remainingTurns ?? stack.durationTurns ?? 1) - 1),
-    }))
-    .filter((stack) => stack.remainingTurns > 0 && character.health > 0);
+  // Timed stacks decrement independently. Untimed legacy stacks keep their
+  // original behavior: all deal damage each turn, while one stack expires per tick.
+  let removedLegacyStack = false;
+  character.activePoisonStacks = stacks.flatMap((stack) => {
+    const hasCustomDuration =
+      Number.isFinite(Number(stack.remainingTurns)) ||
+      Number.isFinite(Number(stack.durationTurns));
+
+    if (hasCustomDuration) {
+      const remainingTurns = Math.max(
+        0,
+        Number(stack.remainingTurns ?? stack.durationTurns) - 1,
+      );
+      return remainingTurns > 0 && character.health > 0
+        ? [{ ...stack, remainingTurns }]
+        : [];
+    }
+
+    if (outcomes.length > 0 && !removedLegacyStack) {
+      removedLegacyStack = true;
+      return [];
+    }
+    return character.health > 0 ? [stack] : [];
+  });
 
   return outcomes;
 }
