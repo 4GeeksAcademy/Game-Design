@@ -259,6 +259,20 @@ function getHardAttackUtility(attack, attacker, defender) {
   let utility = response.expectedDamage * 1.8;
   utility += response.killChance * 100;
   utility += debuff.score;
+
+  // Ochaco's bait style rewards attacks that make the opponent choose:
+  // evade and spend mana, or block and still suffer the attached debuff.
+  // This follows the shared combat rules: successful evasion avoids effects,
+  // while ordinary debuffs are applied on block unless hit-gated explicitly.
+  if (attack.debuff && attack.debuffRequiresHit !== true && debuff.significant) {
+    const defenderMana = Math.max(0, Number(defender.mana) || 0);
+    const defenderMaxMana = Math.max(1, Number(defender.maximumMana ?? defenderMana) || 1);
+    const manaPressure = 1 - Math.min(1, defenderMana / defenderMaxMana);
+    const defensePressure = Math.max(0, Number(defender.cooldown) || 0) > 0 ? 1 : 0.5;
+    utility += 7 + manaPressure * 10 + defensePressure * 4;
+    if (/ochaco|uraraka/i.test(attacker?.name ?? "")) utility += 5;
+  }
+
   const selfHealAmount = Math.max(0, Number(attack.buff?.health) || 0);
   const selfMissingHealth = Math.max(
     0,
