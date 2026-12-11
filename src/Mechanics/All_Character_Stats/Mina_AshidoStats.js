@@ -6,11 +6,17 @@ import Attack3 from "../../assets/img/Attack_IMAGES/Acid Bomb.jpeg"
 import Attack4 from "../../assets/img/Attack_IMAGES/Acid Corrosion.webp";
 import AlmaImage from "../../assets/img/Attack_IMAGES/Alma.jpeg"
 
+// Canonical Mina move references. Kept as direct image sources so each move
+// has distinct artwork without duplicating an unrelated local attack asset.
+const AcidVeilImage = "https://i.pinimg.com/736x/a4/00/6c/a4006c0e3a19c3fabf8a99f93ee81cf0.jpg";
+const AcidLaybackImage = "https://www.crank-in.net/img/db/1476281_1200.jpg";
+const AcidmanImage = "https://static.wikia.nocookie.net/bokunoheroacademia/images/1/18/Acid.png/revision/latest/scale-to-width-down/1200?cb=20250613060636";
+
 const mina = {
   name: "Mina Ashido",
   image: minaArenaImage,
 
-  slot: 4, // Maximum attacks this character can equip.
+  slot: 6, // Six equipped attacks; players choose from Mina’s expanded move pool.
 
   health: 95,
   mana: 95,
@@ -26,6 +32,48 @@ const mina = {
   },
 
   attacks: [
+    {
+      id: "mina-acid-veil",
+      name: "Acid Veil",
+      image: AcidVeilImage,
+      description: "Mina raises a viscous acid barrier to blunt incoming pressure.",
+      damage: 0,
+      speed: 35,
+      cost: 18,
+      turnCooldown: 2,
+      state: true,
+      buff: { defense: 12, agility: 4 },
+    },
+
+    {
+      id: "mina-acid-layback",
+      name: "Acid Layback",
+      image: AcidLaybackImage,
+      description: "Mina lubricates the ground with acid and spins forward at high speed.",
+      damage: 24,
+      speed: 65,
+      cost: 22,
+      turnCooldown: 1,
+      state: true,
+      buff: { agility: 8 },
+      debuff: { defense: 3 },
+      poison: { stacks: 1, damagePerStack: 2 },
+    },
+
+    {
+      id: "mina-acidman",
+      name: "Acidman",
+      image: AcidmanImage,
+      description: "Mina coats her body in high-viscosity acid, forming a defensive armor.",
+      damage: 8,
+      speed: 38,
+      cost: 30,
+      turnCooldown: 3,
+      state: true,
+      buff: { defense: 18, agility: 5 },
+      poison: { stacks: 2, damagePerStack: 3 },
+    },
+
     {
       name: "Acid Shot",
       image: Attack1,
@@ -55,7 +103,7 @@ const mina = {
         stacks: 1,
         damagePerStack: 2,
       },
-      poisonRequiresHit: true,
+      
     },
 
     {
