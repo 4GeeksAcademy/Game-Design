@@ -1,6 +1,6 @@
 # Wild Cards — Reusable Passive Ability Library
 
-The reusable passive templates live in **[Passive(list).js](src/Mechanics/All_Character_Stats/Passive(list).js)**, alongside the character stat files. This works like `Attack(list).js`: define a passive once, then import and reuse it from any character configuration.
+The reusable passive templates live in **[Passive(list).js](src/Mechanics/All_Character_Stats/Passive%28list%29.js)**, alongside the character stat files. This works like `Attack(list).js`: define a passive once, then import and reuse it from any character configuration.
 
 ## Available templates
 
