@@ -266,12 +266,34 @@ function getHardAttackUtility(attack, attacker, defender) {
   );
   utility += Math.min(selfMissingHealth, selfHealAmount) * 1.8;
   if (attack.stun) utility += 12;
-  if (attack.poison) {
-    const poisonValue = Math.max(0, Number(attack.poison.stacks) || 0) *
-      Math.max(0, Number(attack.poison.damagePerStack) || 0);
-    utility += 16 + poisonValue * 1.8;
+  if (attack.poison && defender.poisonImmune !== true) {
+    const poisonStacks = Math.max(0, Number(attack.poison.stacks) || 0);
+    const poisonDamage = Math.max(0, Number(attack.poison.damagePerStack) || 0);
+    const poisonValue = poisonStacks * poisonDamage;
+    const existingPoisonDamage = (defender.activePoisonStacks ?? []).reduce(
+      (total, stack) => total + Math.max(0, Number(stack?.damage) || 0),
+      0,
+    );
+    const remainingHealth = Math.max(1, Number(defender.health) || 1);
+    // Poison is persistent round pressure, but avoid overvaluing stacks that
+    // are already likely to finish the opponent before another tick matters.
+    const usefulPoisonRatio = Math.max(
+      0.2,
+      1 - Math.min(0.8, existingPoisonDamage / remainingHealth),
+    );
+    utility += (16 + poisonValue * 1.8) * usefulPoisonRatio;
+    if (/mina ashido/i.test(attacker?.name ?? "")) {
+      utility += Math.min(12, poisonStacks * 3);
+    }
   }
-  if (attack.buff) utility += 8;
+  if (attack.buff) {
+    const defenseBuff = Math.max(0, Number(attack.buff.defense) || 0);
+    const agilityBuff = Math.max(0, Number(attack.buff.agility) || 0);
+    const healthRatio = Math.max(0, Number(attacker.health) || 0) /
+      Math.max(1, Number(attacker.maximumHealth ?? attacker.health) || 1);
+    utility += 8 + defenseBuff * 0.45 + agilityBuff * 0.35;
+    if (healthRatio <= 0.55) utility += defenseBuff * 0.4;
+  }
   if (attack.heal) utility += 10;
   utility -= cost * 0.45;
   if (damage <= 0 && !attack.buff && !attack.debuff && !attack.heal && !attack.stun && !attack.poison) {
