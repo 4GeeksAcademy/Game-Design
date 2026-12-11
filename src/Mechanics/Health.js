@@ -17,10 +17,11 @@ import {
     return { damageReceived: dealt, comboHits: dealt > 0 ? 1 : 0, manaRestored: 0 };
   }
 
-  const perHit = Math.max(0, Number(combo.damagePerHit) || (Number(ATK.damage) || 0) / hitCount);
+  // Divide the effective (possibly buff-modified) total damage across the configured strikes.
+  const perHit = Math.max(0, Number(getModifiedAttackStat(ATK, attacker, "damage")) || 0) / hitCount;
   let damageReceived = 0;
   let comboHits = 0;
-  const connected = !options.evaded && !options.blocked && defender?.health > 0;
+  const canConnect = !options.evaded && !options.blocked && defender?.health > 0;
   for (let hit = 0; hit < hitCount && defender?.health > 0 && !options.evaded; hit += 1) {
     const damage = Math.max(0, perHit - (options.ignoreDefense ? 0 : Number(defense) || 0));
     const dealt = Math.min(defender.health, damage);
@@ -33,10 +34,10 @@ import {
   const refundPerHit = refundMultiplier > 0
     ? Math.max(0, Number(getModifiedAttackStat(ATK, attacker, "cost")) || 0) * refundMultiplier
     : 0;
-  const manaRestored = connected && refundPerHit > 0
+  const manaRestored = canConnect && comboHits > 0 && refundPerHit > 0
     ? Math.min(
         Math.max(0, Number(attacker.maximumMana ?? attacker.mana) - Number(attacker.mana)),
-        refundPerHit * hitCount,
+        refundPerHit * comboHits,
       )
     : 0;
   if (manaRestored > 0) attacker.mana += manaRestored;
