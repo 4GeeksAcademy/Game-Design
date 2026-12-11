@@ -1,22 +1,53 @@
-# Wild Cards — Passive Ability Index
+# Wild Cards — Reusable Passive Ability Library
 
-This document tracks passive abilities configured on playable character definitions. It is intended as the central checklist when adding or changing character passives.
+The reusable passive templates live in **[Passive(list).js](src/Mechanics/All_Character_Stats/Passive%28list%29.js)**, alongside the character stat files. This works like `Attack(list).js`: define a passive once, then import and reuse it from any character configuration.
 
-## Current passives
+## Available templates
 
-| Character | Passive | Activation / trigger | Effect | Source file |
-|---|---|---|---|---|
-| Katsuki Bakugo | **Explosive Adrenaline** | Always available; stages activate as his health falls below configured thresholds. | Increases attack speed and agility at the highest qualifying health threshold. | [BakugoStats.js](src/Mechanics/All_Character_Stats/BakugoStats.js) |
-| Mina Ashido | **Acidman: Corrosive Contact** | Only while the **Acidman** transformation modifier is active. Triggers when an opponent's attack connects or is blocked; a successful evade avoids contact. | Applies 1 poison stack to the attacker, dealing **3 damage on its next poison tick**. | [Mina_AshidoStats.js](src/Mechanics/All_Character_Stats/Mina_AshidoStats.js) |
+| Template ID | Type | What it does |
+|---|---|---|
+| `explosive-adrenaline` | Health-threshold stat buff | Selects the highest qualifying health threshold and applies its configured attack-speed and agility bonuses. Currently used by Bakugo. |
+| `corrosive-retaliation` | Reactive poison | Poisons an attacker when the character is attacked, subject to optional transformation and block/evade conditions. Currently used by Mina's Acidman. |
 
-## Implementation notes
+## Reuse a passive
 
-- Character-specific passive configuration lives in each character's stats file under `passives`.
-- Transformation-bound passives use `activeWhile.sourceAttackId` so they cannot activate before the matching transformation is active.
-- Reactive passives use `trigger.event: "when-attacked"`. The shared combat resolver applies their effects in both direct/block resolution and failed-evade resolution.
-- Passive retaliation stacks are returned separately as `passivePoisonApplied`, keeping them distinct from poison applied by the attack itself.
-- When a new passive is added, update this index in the same change and verify player, CPU, team, and local battle paths that use the shared combat resolver.
+Import the factory in a character stats file:
 
-## Audit scope
+```js
+import { createPassive } from "./Passive(list).js";
 
-The character-stat directory currently contains the following fighter definitions: Bakugo, Chad, Goku, Hinata, Ichigo, Kempachi, Kirishima, Luffy, Mina Ashido, Naruto, Ochaco, Picolo, Rock Lee, Shizune, TenTen, Toga, Tsunade, Usopp, and Yoruichi. A repository search for the `passives` configuration found Bakugo as the existing passive before Mina's addition; the two entries above are the configured passives identified in that audit.
+const character = {
+  // ...
+  passives: {
+    myPassive: createPassive("corrosive-retaliation", {
+      name: "My Character's Poison Armor",
+      activeWhile: { sourceAttackId: "my-transformation-id" },
+      poison: {
+        stacks: 1,
+        damagePerStack: 5,
+        durationTurns: 4,
+      },
+    }),
+  },
+};
+```
+
+The factory returns a fresh object, so character-specific overrides do not mutate the shared template.
+
+## Acidman configuration
+
+Mina uses the shared `corrosive-retaliation` template with these overrides:
+
+- `activeWhile.sourceAttackId`: `mina-acidman`
+- `poison.stacks`: `1`
+- `poison.damagePerStack`: `3`
+- `poison.durationTurns`: `3`
+
+That means each successful retaliation adds one poison stack. Each stack deals 3 damage at the start of the opponent's turn for 3 affected turns, then expires. Multiple stacks tick independently. A successful evade avoids contact; blocking or failing to evade still triggers the passive.
+
+## Adding another passive
+
+1. Add a reusable template to `Passive(list).js` with a unique `id` and a clear `type`.
+2. If it uses a new trigger/effect type, implement that behavior in the shared combat or modifier system.
+3. Reuse it in the character's stats file with `createPassive("template-id", overrides)`.
+4. Update this document with the template ID, behavior, and characters using it.

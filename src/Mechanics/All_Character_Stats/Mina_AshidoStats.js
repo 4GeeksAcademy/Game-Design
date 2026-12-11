@@ -1,4 +1,5 @@
 import minaArenaImage from "../../assets/img/MinaAshidoArena.jpg";
+import { createPassive } from "./Passive(list).js";
 
 import Attack1 from "../../assets/img/Attack_IMAGES/Acid Shot.jpeg";
 import Attack2 from "../../assets/img/Attack_IMAGES/Acid Blast.webp";
@@ -33,21 +34,19 @@ const mina = {
     active: true,
   },
 
-  // Acidman becomes dangerous to strike while its transformation is active.
+  // Reuse the shared passive template, customizing poison strength and duration.
   passives: {
-    acidmanRetaliation: {
-      enabled: true,
+    acidmanRetaliation: createPassive("corrosive-retaliation", {
       name: "Acidman: Corrosive Contact",
       description:
-        "While Acidman is active, an opponent who attacks Mina receives one poison stack that deals 3 damage on its next poison tick, unless Mina successfully evades the attack.",
+        "While Acidman is active, an opponent who attacks Mina receives poison unless she successfully evades.",
       activeWhile: { sourceAttackId: "mina-acidman" },
-      trigger: {
-        event: "when-attacked",
-        includeBlocked: true,
-        includeFailedEvade: true,
+      poison: {
+        stacks: 1,
+        damagePerStack: 3,
+        durationTurns: 3, // Each stack deals 3 damage at the start of 3 affected turns.
       },
-      poison: { stacks: 1, damagePerStack: 3 },
-    },
+    }),
   },
 
   attacks: [

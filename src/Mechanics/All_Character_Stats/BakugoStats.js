@@ -1,4 +1,5 @@
 // Bakugo Katsuki — Wild Cards character configuration.
+import { createPassive } from "./Passive(list).js";
 import BakugoImage from "../../assets/img/Bakugo.png";
 import BakugoAttackImage1 from "../../assets/img/Attack_IMAGES/Cluster.jpeg";
 import BakugoAttackImage2 from "../../assets/img/Attack_IMAGES/AP Shot.jpeg";
@@ -30,14 +31,13 @@ const Bakugo = {
 
   // Highest qualifying threshold applies; these bonuses do not stack.
   passives: {
-    explosiveAdrenaline: {
-      enabled: true,
+    explosiveAdrenaline: createPassive("explosive-adrenaline", {
       thresholds: [
         { healthPercent: 70, attackSpeedMultiplier: 1.10, agility: 8 },
         { healthPercent: 45, attackSpeedMultiplier: 1.2, agility: 16 },
         { healthPercent: 20, attackSpeedMultiplier: 2.1, agility: 25 },
       ],
-    },
+    }),
   },
 
   // Overdrive is optional per attack. Health is charged only when the move resolves.

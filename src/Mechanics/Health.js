@@ -5,26 +5,7 @@ import {
   activateSelfModifiers,
 } from "./Modifiers.js";
 
-// function applyActiveTransformationPassives(defender, attacker) {
-  if (!defender || !attacker || defender.health <= 0 || attacker.health <= 0) return [];
-
-  const appliedStacks = [];
-  Object.values(defender.passives ?? {}).forEach((passive) => {
-    if (!passive?.enabled || passive.trigger?.event !== "when-attacked") return;
-
-    const requiredSourceId = passive.activeWhile?.sourceAttackId;
-    const transformationIsActive = !requiredSourceId ||
-      (defender.activeModifiers ?? []).some((modifier) =>
-        modifier.sourceAttackId === requiredSourceId || modifier.id === requiredSourceId
-      );
-    if (!transformationIsActive) return;
-
-    appliedStacks.push(...applyPoison(passive.poison, defender, attacker));
-  });
-  return appliedStacks;
-}
-
-function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
+// function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
 //   if (!ATK || !attacker || !defender) {
 //     return null;
 //   }
@@ -148,11 +129,17 @@ function applyPoison(poison, attacker, defender) {
   if (!poison || !defender || defender.health <= 0 || defender.poisonImmune === true) return [];
   const count = Math.max(0, Math.floor(Number(poison.stacks) || 0));
   const damage = Math.max(0, Number(poison.damagePerStack) || 0);
+  const hasCustomDuration = Number.isFinite(Number(poison.durationTurns)) &&
+    Number(poison.durationTurns) > 0;
+  const durationTurns = hasCustomDuration
+    ? Math.max(1, Math.floor(Number(poison.durationTurns)))
+    : null;
   if (!count || !damage) return [];
   defender.activePoisonStacks ??= [];
   const added = Array.from({ length: count }, (_, index) => ({
     id: `poison-${Date.now()}-${Math.random()}-${index}`,
     damage,
+    ...(durationTurns ? { durationTurns, remainingTurns: durationTurns } : {}),
     source: attacker?.name ?? "Unknown",
   }));
   defender.activePoisonStacks.push(...added);
@@ -200,7 +187,13 @@ function getPoisonTickEvents(character) {
     const damage = Math.min(requestedDamage, remainingHealth);
     if (!damage) return;
     remainingHealth -= damage;
-    outcomes.push({ damage, stackIndex: index + 1, totalStacks: stacks.length, source: stack.source });
+    outcomes.push({
+      damage,
+      stackIndex: index + 1,
+      totalStacks: stacks.length,
+      source: stack.source,
+      remainingTurns: Math.max(1, Number(stack.remainingTurns ?? stack.durationTurns) || 1),
+    });
   });
   return outcomes;
 }
@@ -211,6 +204,8 @@ function tickPoison(character, onStackDamage) {
     character.activePoisonStacks = [];
     return [];
   }
+
+  const stacks = Array.isArray(character.activePoisonStacks) ? character.activePoisonStacks : [];
   const outcomes = getPoisonTickEvents(character);
   outcomes.forEach((event) => {
     const damage = Math.min(event.damage, Math.max(0, Number(character.health) || 0));
@@ -219,8 +214,32 @@ function tickPoison(character, onStackDamage) {
     event.damage = damage;
     onStackDamage?.(event);
   });
-  // A full poison tick consumes one stack, not the entire poison effect.
-  if (outcomes.length > 0) character.activePoisonStacks = stacks.slice(1);
+
+  // Timed stacks decrement independently. Untimed legacy stacks keep their
+  // original behavior: all deal damage each turn, while one stack expires per tick.
+  let removedLegacyStack = false;
+  character.activePoisonStacks = stacks.flatMap((stack) => {
+    const hasCustomDuration =
+      Number.isFinite(Number(stack.remainingTurns)) ||
+      Number.isFinite(Number(stack.durationTurns));
+
+    if (hasCustomDuration) {
+      const remainingTurns = Math.max(
+        0,
+        Number(stack.remainingTurns ?? stack.durationTurns) - 1,
+      );
+      return remainingTurns > 0 && character.health > 0
+        ? [{ ...stack, remainingTurns }]
+        : [];
+    }
+
+    if (outcomes.length > 0 && !removedLegacyStack) {
+      removedLegacyStack = true;
+      return [];
+    }
+    return character.health > 0 ? [stack] : [];
+  });
+
   return outcomes;
 }
 
@@ -611,6 +630,32 @@ function recordTemporaryEffects(attack, target, effects) {
   });
 }
 
+function applyReactivePassives(defender, attacker, context = {}) {
+  if (!defender || !attacker || defender.health <= 0 || attacker.health <= 0) return [];
+
+  const appliedStacks = [];
+  Object.values(defender.passives ?? {}).forEach((passive) => {
+    if (
+      !passive?.enabled ||
+      passive.type !== "reactive-poison" ||
+      passive.trigger?.event !== "when-attacked"
+    ) return;
+
+    if (context.blocked && passive.trigger.includeBlocked === false) return;
+    if (context.failedEvade && passive.trigger.includeFailedEvade === false) return;
+
+    const requiredSourceId = passive.activeWhile?.sourceAttackId;
+    const transformationIsActive = !requiredSourceId ||
+      (defender.activeModifiers ?? []).some((modifier) =>
+        modifier.sourceAttackId === requiredSourceId || modifier.id === requiredSourceId
+      );
+    if (!transformationIsActive) return;
+
+    appliedStacks.push(...applyPoison(passive.poison, defender, attacker));
+  });
+  return appliedStacks;
+}
+
 function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
   if (!ATK || !attacker || !defender) return null;
 
@@ -701,8 +746,7 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
   // Poison is independent from ordinary debuffs and ignores defense.
   const poisonNotAppliedReason = ATK.poisonRequiresHit && blocked ? "blocked" : null;
   const poisonApplied = poisonNotAppliedReason ? [] : applyPoison(ATK.poison, attacker, defender);
-  // Reactive transformation passives trigger on attacks that connect or are blocked.
-  const passivePoisonApplied = applyActiveTransformationPassives(defender, attacker);
+  const passivePoisonApplied = applyReactivePassives(defender, attacker, { blocked });
 
   // A cleanse without an explicit target is self-directed. This prevents
   // support moves from accidentally removing the opponent's poison stacks.
@@ -746,7 +790,7 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
     buffNotAppliedReason,
     debuffNotAppliedReason,
     stunnedAttacks,
-    poisonApplied,
+    poisonApplied: [...poisonApplied, ...passivePoisonApplied],
     passivePoisonApplied,
     poisonNotAppliedReason,
     cleanseResult,
@@ -859,8 +903,9 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
 
   // Poison and cleanses resolve only when the attack connects.
   const poisonApplied = evaded ? [] : applyPoison(ATK.poison, attacker, defender);
-  // A successful evade avoids contact; a failed evade still triggers Acidman's retaliation.
-  const passivePoisonApplied = evaded ? [] : applyActiveTransformationPassives(defender, attacker);
+  const passivePoisonApplied = evaded
+    ? []
+    : applyReactivePassives(defender, attacker, { failedEvade: true });
   const cleanseTarget = ATK.cleanse?.target === "opponent"
     ? defender
     : ATK.cleanse?.target === "self" || !ATK.cleanse?.target
@@ -896,7 +941,7 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
     buffsApplied,
     debuffsApplied,
     stunnedAttacks,
-    poisonApplied,
+    poisonApplied: [...poisonApplied, ...passivePoisonApplied],
     passivePoisonApplied,
     cleanseResult,
     stunNotAppliedReason,
