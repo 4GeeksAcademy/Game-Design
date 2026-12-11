@@ -33,6 +33,23 @@ const mina = {
     active: true,
   },
 
+  // Acidman becomes dangerous to strike while its transformation is active.
+  passives: {
+    acidmanRetaliation: {
+      enabled: true,
+      name: "Acidman: Corrosive Contact",
+      description:
+        "While Acidman is active, an opponent who attacks Mina receives one poison stack dealing 3 damage per turn.",
+      activeWhile: { sourceAttackId: "mina-acidman" },
+      trigger: {
+        event: "when-attacked",
+        includeBlocked: true,
+        includeFailedEvade: true,
+      },
+      poison: { stacks: 1, damagePerStack: 3 },
+    },
+  },
+
   attacks: [
     {
       id: "mina-acid-veil",
