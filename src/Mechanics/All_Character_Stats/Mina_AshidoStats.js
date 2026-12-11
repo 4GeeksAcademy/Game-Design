@@ -8,9 +8,9 @@ import AlmaImage from "../../assets/img/Attack_IMAGES/Alma.jpeg"
 
 // Canonical Mina move references. Kept as direct image sources so each move
 // has distinct artwork without duplicating an unrelated local attack asset.
-const AcidVeilImage = "https://i.pinimg.com/736x/a4/00/6c/a4006c0e3a19c3fabf8a99f93ee81cf0.jpg";
-const AcidLaybackImage = "https://www.crank-in.net/img/db/1476281_1200.jpg";
-const AcidmanImage = "https://static.wikia.nocookie.net/bokunoheroacademia/images/1/18/Acid.png/revision/latest/scale-to-width-down/1200?cb=20250613060636";
+const AcidVeilImage = "https://miro.medium.com/v2/resize%3Afit%3A1400/1%2Ajz2115V1XzDln-u00Urd1g.png";
+const AcidLaybackImage = "https://static.deltiasgaming.com/2025/01/Mina.jpg";
+const AcidmanImage = "https://myheroui.com/assets/card_arts/chara_l_1114006_01.webp";
 
 const mina = {
   name: "Mina Ashido",
@@ -128,7 +128,7 @@ const mina = {
         stacks: 2,
         damagePerStack: 2,
       },
-      poisonRequiresHit: true,
+
       state: true,
     },
 
@@ -161,7 +161,7 @@ const mina = {
         stacks: 4,
         damagePerStack: 4,
       },
-      poisonRequiresHit: true,
+
       state: true,
     },
 
@@ -195,7 +195,7 @@ const mina = {
         stacks: 9,
         damagePerStack: 2,
       },
-      poisonRequiresHit: true,
+
     },
     {
       id: "mina-festival-alma",
@@ -223,7 +223,7 @@ const mina = {
         stacks: 4,
         damagePerStack: 7,
       },
-      poisonRequiresHit: true,
+
        debuff: { health: 20, defense: 10, agility: 10, cooldown: 3, recovery: 1 },
     },
   ],
