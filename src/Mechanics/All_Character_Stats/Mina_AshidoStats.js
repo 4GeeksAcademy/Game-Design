@@ -43,7 +43,7 @@ const mina = {
       activeWhile: { sourceAttackId: "mina-acidman" },
       poison: {
         stacks: 1,
-        damagePerStack: 3,
+        damagePerStack: 5,
         durationTurns: 3, // Each stack deals 3 damage at the start of 3 affected turns.
       },
     }),
