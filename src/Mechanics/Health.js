@@ -5,7 +5,26 @@ import {
   activateSelfModifiers,
 } from "./Modifiers.js";
 
-// function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
+// function applyActiveTransformationPassives(defender, attacker) {
+  if (!defender || !attacker || defender.health <= 0 || attacker.health <= 0) return [];
+
+  const appliedStacks = [];
+  Object.values(defender.passives ?? {}).forEach((passive) => {
+    if (!passive?.enabled || passive.trigger?.event !== "when-attacked") return;
+
+    const requiredSourceId = passive.activeWhile?.sourceAttackId;
+    const transformationIsActive = !requiredSourceId ||
+      (defender.activeModifiers ?? []).some((modifier) =>
+        modifier.sourceAttackId === requiredSourceId || modifier.id === requiredSourceId
+      );
+    if (!transformationIsActive) return;
+
+    appliedStacks.push(...applyPoison(passive.poison, defender, attacker));
+  });
+  return appliedStacks;
+}
+
+function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
 //   if (!ATK || !attacker || !defender) {
 //     return null;
 //   }
@@ -682,6 +701,8 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
   // Poison is independent from ordinary debuffs and ignores defense.
   const poisonNotAppliedReason = ATK.poisonRequiresHit && blocked ? "blocked" : null;
   const poisonApplied = poisonNotAppliedReason ? [] : applyPoison(ATK.poison, attacker, defender);
+  // Reactive transformation passives trigger on attacks that connect or are blocked.
+  const passivePoisonApplied = applyActiveTransformationPassives(defender, attacker);
 
   // A cleanse without an explicit target is self-directed. This prevents
   // support moves from accidentally removing the opponent's poison stacks.
@@ -726,6 +747,7 @@ function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
     debuffNotAppliedReason,
     stunnedAttacks,
     poisonApplied,
+    passivePoisonApplied,
     poisonNotAppliedReason,
     cleanseResult,
     stunNotAppliedReason,
@@ -837,6 +859,8 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
 
   // Poison and cleanses resolve only when the attack connects.
   const poisonApplied = evaded ? [] : applyPoison(ATK.poison, attacker, defender);
+  // A successful evade avoids contact; a failed evade still triggers Acidman's retaliation.
+  const passivePoisonApplied = evaded ? [] : applyActiveTransformationPassives(defender, attacker);
   const cleanseTarget = ATK.cleanse?.target === "opponent"
     ? defender
     : ATK.cleanse?.target === "self" || !ATK.cleanse?.target
@@ -873,6 +897,7 @@ function evadeAttack(ATK, attacker, defender, options = {}) {
     debuffsApplied,
     stunnedAttacks,
     poisonApplied,
+    passivePoisonApplied,
     cleanseResult,
     stunNotAppliedReason,
     buffNotAppliedReason,
