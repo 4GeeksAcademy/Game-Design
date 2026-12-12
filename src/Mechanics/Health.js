@@ -5,7 +5,7 @@ import {
   activateSelfModifiers,
 } from "./Modifiers.js";
 
-// function resolveCombo(ATK, attacker, defender, defense = 0, options = {}) {
+function resolveCombo(ATK, attacker, defender, defense = 0, options = {}) {
   const combo = ATK?.combo;
   const hitCount = Math.max(1, Math.floor(Number(combo?.hits) || 1));
   if (!combo || hitCount <= 1) {
@@ -45,122 +45,122 @@ import {
 }
 
 function attackCharacter(ATK, attacker, defender, defense = 0, options = {}) {
-//   if (!ATK || !attacker || !defender) {
-//     return null;
-//   }
+  if (!ATK || !attacker || !defender) {
+    return null;
+  }
 
-//   if (attacker.mana < ATK.cost) {
-//     console.log("Not enough mana!");
-//     return null;
-//   }
+  if (attacker.mana < ATK.cost) {
+    console.log("Not enough mana!");
+    return null;
+  }
 
-//   if (ATK.state !== true) {
-//     console.log("Attack already used!");
-//     return null;
-//   }
+  if (ATK.state !== true) {
+    console.log("Attack already used!");
+    return null;
+  }
 
-//   // Pay the mana cost once.
-//   attacker.mana -= ATK.cost;
+  // Pay the mana cost once.
+  attacker.mana -= ATK.cost;
 
-//   // Apply a buff instead of dealing damage.
-//   if (ATK.buff) {
-//     if (ATK.buff.defense) {
-//       attacker.defense = {
-//         ...attacker.defense,
-//         amount: attacker.defense.amount + ATK.buff.defense,
-//       };
-//     }
+  // Apply a buff instead of dealing damage.
+  if (ATK.buff) {
+    if (ATK.buff.defense) {
+      attacker.defense = {
+        ...attacker.defense,
+        amount: attacker.defense.amount + ATK.buff.defense,
+      };
+    }
 
-//     ATK.state = false;
+    ATK.state = false;
 
-//     return {
-//       attacker,
-//       defender,
-//       damageReceived: 0,
-//       action: "buff",
-//     };
-//   }
+    return {
+      attacker,
+      defender,
+      damageReceived: 0,
+      action: "buff",
+    };
+  }
 
-//   // Calculate and apply normal attack damage.
-//   const damageReceived = Math.max(0, ATK.damage - defense);
+  // Calculate and apply normal attack damage.
+  const damageReceived = Math.max(0, ATK.damage - defense);
 
-//   currentHealth(ATK, defender, defense);
+  currentHealth(ATK, defender, defense);
 
-//   ATK.state = false;
+  ATK.state = false;
 
-//   return {
-//     attacker,
-//     defender,
-//     damageReceived,
-//   };
-// }
+  return {
+    attacker,
+    defender,
+    damageReceived,
+  };
+}
 
-// function currentHealth(ATK, character, defense = 0) {
-//   if (ATK.state == true && ATK.damage > 0 && character.health > 0) {
-//     let damage = ATK.damage - defense;
+function currentHealth(ATK, character, defense = 0) {
+  if (ATK.state == true && ATK.damage > 0 && character.health > 0) {
+    let damage = ATK.damage - defense;
 
-//     if (damage < 0) {
-//       damage = 0;
-//     }
+    if (damage < 0) {
+      damage = 0;
+    }
 
-//     character.health = character.health - damage;
+    character.health = character.health - damage;
 
-//     if (character.health <= 0) {
-//       character.health = 0;
-//       console.log("Game over");
-//     }
-//   }
-// }
+    if (character.health <= 0) {
+      character.health = 0;
+      console.log("Game over");
+    }
+  }
+}
 
-// function evadeAttack(ATK, attacker, defender) {
-//   if (!ATK || !attacker || !defender || ATK.state !== true) {
-//     return null;
-//   }
+function evadeAttack(ATK, attacker, defender) {
+  if (!ATK || !attacker || !defender || ATK.state !== true) {
+    return null;
+  }
 
-//   if (attacker.mana < ATK.cost) {
-//     console.log("Not enough attacker mana!");
-//     return null;
-//   }
+  if (attacker.mana < ATK.cost) {
+    console.log("Not enough attacker mana!");
+    return null;
+  }
 
-//   // Pay the attacker's mana cost.
-//   attacker.mana -= ATK.cost;
+  // Pay the attacker's mana cost.
+  attacker.mana -= ATK.cost;
 
-//   // Calculate the agility needed to evade.
-//   const agilityNeeded = Math.max(0, ATK.speed - defender.agility);
+  // Calculate the agility needed to evade.
+  const agilityNeeded = Math.max(0, ATK.speed - defender.agility);
 
-//   let evaded = false;
-//   let manaSpent = 0;
+  let evaded = false;
+  let manaSpent = 0;
 
-//   if (agilityNeeded === 0) {
-//     evaded = true;
-//   } else if (defender.mana >= agilityNeeded) {
-//     defender.mana -= agilityNeeded;
-//     manaSpent = agilityNeeded;
-//     evaded = true;
-//   } else {
-//     // Spend all remaining mana, but the evade fails.
-//     manaSpent = defender.mana;
-//     defender.mana = 0;
+  if (agilityNeeded === 0) {
+    evaded = true;
+  } else if (defender.mana >= agilityNeeded) {
+    defender.mana -= agilityNeeded;
+    manaSpent = agilityNeeded;
+    evaded = true;
+  } else {
+    // Spend all remaining mana, but the evade fails.
+    manaSpent = defender.mana;
+    defender.mana = 0;
 
-//     currentHealth(ATK, defender);
-//   }
+    currentHealth(ATK, defender);
+  }
 
-//   // Prevent this attack from being resolved a second time.
-//   ATK.state = false;
+  // Prevent this attack from being resolved a second time.
+  ATK.state = false;
 
-//   console.log("Evade successful:", evaded);
-//   console.log("Mana spent on evasion:", manaSpent);
+  console.log("Evade successful:", evaded);
+  console.log("Mana spent on evasion:", manaSpent);
 
-//   return {
-//     attacker: attacker,
-//     defender: defender,
-//     evaded: evaded,
-//     manaSpent: manaSpent,
-//     damageReceived: evaded ? 0 : ATK.damage,
-//   };
-// }
+  return {
+    attacker: attacker,
+    defender: defender,
+    evaded: evaded,
+    manaSpent: manaSpent,
+    damageReceived: evaded ? 0 : ATK.damage,
+  };
+}
 
-// export { attackCharacter, currentHealth, evadeAttack };
+export { attackCharacter, currentHealth, evadeAttack };
 
 // Persistent poison is stored as individual stacks so every application can
 // produce its own damage event, animation and combo hit.
