@@ -5,7 +5,7 @@ import {
   activateSelfModifiers,
 } from "./Modifiers.js";
 
-// function resolveCombo(ATK, attacker, defender, defense = 0, options = {}) {
+function resolveCombo(ATK, attacker, defender, defense = 0, options = {}) {
   const combo = ATK?.combo;
   const hitCount = Math.max(1, Math.floor(Number(combo?.hits) || 1));
   if (!combo || hitCount <= 1) {
@@ -22,7 +22,7 @@ import {
   let damageReceived = 0;
   let comboHits = 0;
   const canConnect = !options.evaded && !options.blocked && defender?.health > 0;
-  for (let hit = 0; hit < hitCount && defender?.health > 0 && !options.evaded; hit += 1) {
+  for (let hit = 0; hit < hitCount && defender?.health > 0 && !options.evaded && !options.blocked; hit += 1) {
     const damage = Math.max(0, perHit - (options.ignoreDefense ? 0 : Number(defense) || 0));
     const dealt = Math.min(defender.health, damage);
     defender.health = Math.max(0, defender.health - dealt);
